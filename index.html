@@ -214,11 +214,13 @@
   /* ===================================================== HOME */
   .ben{
     position: fixed;
-    left: calc(5vw - 0.25em);
-    /* Cap the wordmark's layout box at the 70vw mark so it shares the
+    left: calc(var(--canvas-pad-x) - 0.25em);
+    /* Cap the wordmark's layout box at the gutter so it shares the
        same composition rule as every sub-page. */
-    right: var(--page-gutter);
-    bottom: calc(4vw - 0.25em);
+    right: var(--canvas-gutter);
+    /* Bottom equalized to --canvas-pad-x (was 4vw). If the heavy
+       letterform reads as sitting too low, retune with a comment. */
+    bottom: calc(var(--canvas-pad-x) - 0.25em);
     padding: 0.25em;
     color: var(--ink);
     font-weight: 400;
@@ -257,7 +259,7 @@
   .bottom-spacer{ height: var(--space-2xl); }
 
   .section-label{
-    padding: var(--space-xl) var(--pad-r) var(--space-sm) var(--pad-x);
+    padding: var(--space-xl) var(--canvas-gutter) var(--space-sm) var(--canvas-pad-x);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: var(--fs-meta);
     letter-spacing: var(--ls-caps-wide);
@@ -268,7 +270,7 @@
   .entry + .section-label{ padding-top: var(--space-lg); }
 
   .entry{
-    padding: var(--space-sm) var(--pad-r) var(--space-md) var(--pad-x);
+    padding: var(--space-sm) var(--canvas-gutter) var(--space-md) var(--canvas-pad-x);
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     column-gap: 1.5vw;
@@ -342,7 +344,7 @@
        within 100vh on common laptop heights (720–800px). Scroll
        routes use --space-2xl for their spacer because they can
        absorb arbitrary height; centered routes can't. */
-    padding: var(--space-lg) var(--pad-r) var(--space-lg) var(--pad-x);
+    padding: var(--space-lg) var(--canvas-gutter) var(--space-lg) var(--canvas-pad-x);
   }
 
   /* Shared body-prose recipe: entry copy, about copy, blog list, socials list.
@@ -399,7 +401,7 @@
      horizontal padding; vertical breathing room comes from top/bottom
      spacers, same as the Work route. */
   .post{
-    padding: 0 var(--pad-r) 0 var(--pad-x);
+    padding: 0 var(--canvas-gutter) 0 var(--canvas-pad-x);
   }
   .post article{
     width: 100%;
