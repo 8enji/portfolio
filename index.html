@@ -51,8 +51,7 @@
     --fs-micro:    clamp(10px, 0.85vw, 12px);  /* tweak headers, signoff */
     --fs-meta:     clamp(11px, 0.9vw, 13px);   /* section labels, entry meta, post h2 */
     --fs-link:     clamp(11px, 0.92vw, 13px);  /* rail nav, entry link button */
-    --fs-body:     clamp(17px, 1.15vw, 19px);  /* post long-form body */
-    --fs-prose:    clamp(20px, 1.65vw, 28px);  /* entry/about/blog/socials prose */
+    --fs-prose:    clamp(20px, 1.65vw, 28px);  /* entry/about/blog/socials/post prose */
     --fs-dek:      clamp(20px, 1.7vw, 26px);   /* post dek */
     --fs-h1-page:  clamp(56px, 9.5vw, 160px);  /* about/blog/socials h1 + entry h2 */
     --fs-h1-post:  clamp(48px, 7.6vw, 124px);  /* h1.title */
@@ -157,6 +156,14 @@
     outline: 2px solid currentColor;
     outline-offset: 4px;
   }
+
+  /* The router moves focus to the route's <main tabindex="-1"> on every
+     navigation so screen readers announce the new region. On the home
+     route the wordmark is position:fixed, so <main class="home"> has
+     zero in-flow height — the default focus ring then paints as a thin
+     rectangle pinned to the top of the viewport. Suppress it: this is
+     programmatic landmark focus, not user-initiated interaction. */
+  main:focus{ outline: none; }
 
   /* The wordmark and the rail share z-stack rules: both sit under
      the grain (z 5) so the speckle blends over them. */
@@ -363,13 +370,12 @@
   }
 
   /* ===================================================== POST */
-  /* Normalized vertical padding from 12vh to --space-v-4 (14vh) for parity
-     with the about/blog/socials routes. */
+  /* Shares the .scroll container pattern with Work — fixed-viewport
+     overflow with a top/bottom fade mask. .post here only contributes
+     horizontal padding; vertical breathing room comes from top/bottom
+     spacers, same as the Work route. */
   .post{
-    min-height: 100vh;
-    padding: var(--space-v-4) var(--pad-r) var(--space-v-4) var(--pad-x);
-    display: flex;
-    justify-content: flex-start;
+    padding: 0 var(--pad-r) 0 var(--pad-x);
   }
   .post article{
     width: 100%;
@@ -402,10 +408,14 @@
     text-wrap: pretty;
   }
 
+  /* Body prose matches the shared about/entry/blog/socials recipe —
+     --fs-prose at 1.55 leading — so long-form reading uses the same
+     type voice as the rest of the site. Block children (blockquote,
+     code, pre) use em-relative sizes, so they scale with this. */
   .post .body{
     font-family: 'Newsreader', Georgia, serif;
-    font-size: var(--fs-body);
-    line-height: 1.6;
+    font-size: var(--fs-prose);
+    line-height: 1.55;
     letter-spacing: -0.003em;
     max-width: var(--measure-wide);
   }
@@ -527,9 +537,9 @@
     .about p{ font-size: clamp(19px, 5vw, 24px); max-width: 36ch; }
     .blog ul, .socials ul{ font-size: clamp(19px, 5vw, 24px); }
 
-    .post{ padding: 18vh 5vw 16vh; }
+    .post{ padding: 0 5vw; }
     h1.title{ font-size: clamp(40px, 11vw, 80px); }
-    .post .body{ font-size: clamp(16px, 4.4vw, 18px); max-width: 100%; }
+    .post .body{ font-size: clamp(19px, 5vw, 24px); max-width: 100%; }
   }
 
   /* ================================================ TWEAK PANEL */
@@ -742,7 +752,8 @@ charest</h1>
 </template>
 
 <template id="t-post">
-  <main class="post">
+  <main class="scroll post">
+    <div class="top-spacer" aria-hidden="true"></div>
     <article>
       <h1 class="title">notes on writing a dns resolver in a weekend</h1>
       <p class="dek">How 350 lines of C and one stubborn assumption about UDP ate a Saturday afternoon and most of Sunday.</p>
@@ -759,6 +770,7 @@ charest</h1>
       </div>
       <div class="signoff">— bc · brooklyn · april 2026</div>
     </article>
+    <div class="bottom-spacer" aria-hidden="true"></div>
   </main>
 </template>
 
@@ -801,6 +813,18 @@ charest</h1>
       a.classList.toggle('current', isActive);
       if (isActive) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
+    });
+
+    // External links open in a new tab. Anything that isn't a #/route
+    // (internal SPA navigation) or a mailto: (OS hand-off — adding
+    // target there just leaves an empty tab) is treated as external,
+    // which covers both real https URLs and the # placeholders that
+    // semantically point off-site (veil.dev, GitHub, glue records …).
+    mount.querySelectorAll('a[href]').forEach(function (a) {
+      const href = a.getAttribute('href');
+      if (!href || href.startsWith('#/') || href.startsWith('mailto:')) return;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
     });
 
     window.scrollTo(0, 0);
