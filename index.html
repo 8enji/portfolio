@@ -547,6 +547,57 @@
     }
   }
 
+  /* ================================================ MENU TOGGLE
+     Mobile-only hamburger button. Hidden on Desktop+Large by the
+     default `display: none` here — the Mobile media query re-displays
+     it. The SVG draws three horizontal lines that morph to an X
+     when the button is in its open state (aria-expanded="true"). */
+  .menu-toggle{
+    display: none;
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    right: 12px;
+    z-index: 6;        /* above grain (5), above rail/overlay */
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .menu-toggle:focus-visible{
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+  .menu-icon{
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .menu-line{
+    stroke: currentColor;
+    stroke-width: 2px;
+    stroke-linecap: round;
+    transform-origin: center;
+    transition:
+      transform var(--dur) var(--ease),
+      opacity   var(--dur) var(--ease);
+  }
+  /* Open state — three lines morph to X. Top line drops 6px (from
+     y=6 to y=12) and rotates +45°; bottom rises 6px and rotates -45°;
+     middle fades. */
+  .menu-toggle[aria-expanded="true"] .menu-line--top{
+    transform: translateY(6px) rotate(45deg);
+  }
+  .menu-toggle[aria-expanded="true"] .menu-line--middle{
+    opacity: 0;
+  }
+  .menu-toggle[aria-expanded="true"] .menu-line--bottom{
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
   /* ================================================ RESPONSIVE TIERS
      Two breakpoints, three viewport tiers — derived from content's
      stress points, not device classes:
@@ -618,13 +669,52 @@
       display: block;
     }
 
-    /* Bottom-horizontal Mobile rail (legacy — replaced by hamburger in Task 4). */
+    /* Show the hamburger toggle. */
+    .menu-toggle{ display: block; }
+
+    /* Hamburger overlay: the rail becomes a full-viewport menu when
+       the toggle is open. Paper gradient stays visible — no scrim,
+       no blur. Five links vertically centered in Archivo Black caps
+       at 32px (a step up from --fs-link, still labels-voice). */
     .rail{
-      top: auto; bottom: 1.4vw; right: auto; left: 50%;
-      transform: translateX(-50%) rotate(0deg);
-      transform-origin: center;
-      gap: 1.6em;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: var(--space-md);
+      position: fixed;
+      inset: 0;
+      z-index: 4;        /* above page content, below grain (5) and toggle (6) */
+      top: 0;
+      right: 0;
+      transform: none;
+      font-size: 32px;
+      letter-spacing: var(--ls-caps-wide);
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        opacity    var(--dur) var(--ease),
+        visibility 0s linear var(--dur);
     }
+    body[data-menu-open="true"] .rail{
+      opacity: 1;
+      visibility: visible;
+      transition:
+        opacity    var(--dur) var(--ease),
+        visibility 0s linear 0s;
+    }
+    .rail a{
+      padding: var(--space-xs) var(--space-sm);
+    }
+
+    /* Hide the home wordmark while the overlay is open — the
+       overlay's background is transparent (paper gradient shows
+       through), so without this, the wordmark would peek through
+       the menu and visually compete with the links. */
+    .ben{
+      transition: opacity var(--dur) var(--ease);
+    }
+    body[data-menu-open="true"] .ben{ opacity: 0; }
 
     /* Entry breathing room and meta-stack (carried over from old block). */
     .entry{ padding-bottom: var(--space-md); }
@@ -703,7 +793,19 @@
 </head>
 <body data-page="home">
 
-<nav class="rail" aria-label="Primary">
+<button class="menu-toggle"
+        type="button"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="primary-nav">
+  <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <line class="menu-line menu-line--top"    x1="3" y1="6"  x2="21" y2="6"  />
+    <line class="menu-line menu-line--middle" x1="3" y1="12" x2="21" y2="12" />
+    <line class="menu-line menu-line--bottom" x1="3" y1="18" x2="21" y2="18" />
+  </svg>
+</button>
+
+<nav id="primary-nav" class="rail" aria-label="Primary">
   <a href="#/"        data-route="home">Home</a>
   <a href="#/work"    data-route="work">Work</a>
   <a href="#/about"   data-route="about">About</a>
@@ -930,6 +1032,73 @@
     if (!a) return;
     a.classList.add('clicked');
     setTimeout(function () { a.classList.remove('clicked'); }, DUR_MS);
+  });
+})();
+</script>
+
+<!-- ==================== MENU TOGGLE ==================== -->
+<script>
+(function () {
+  const toggle = document.querySelector('.menu-toggle');
+  const rail   = document.getElementById('primary-nav');
+  const body   = document.body;
+  if (!toggle || !rail) return;
+
+  function setOpen(open) {
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    body.dataset.menuOpen = open ? 'true' : 'false';
+    // Lock body scroll while overlay is open so swipes don't drag the
+    // page underneath. Restored when closed.
+    body.style.overflow = open ? 'hidden' : '';
+    if (open) {
+      const firstLink = rail.querySelector('a');
+      if (firstLink) firstLink.focus();
+    } else {
+      toggle.focus();
+    }
+  }
+
+  toggle.addEventListener('click', function () {
+    const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+    setOpen(!isOpen);
+  });
+
+  // Tap any nav link → router navigates; auto-close overlay.
+  rail.addEventListener('click', function (e) {
+    if (e.target.closest('a[href]')) setOpen(false);
+  });
+
+  // Escape closes when overlay is open.
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      setOpen(false);
+    }
+  });
+
+  // Focus trap: when overlay is open, Tab cycles within toggle + links.
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    if (toggle.getAttribute('aria-expanded') !== 'true') return;
+    const focusables = [toggle, ...rail.querySelectorAll('a')];
+    const first = focusables[0];
+    const last  = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+
+  // If the viewport grows past Mobile (rotation, window resize), close
+  // any stale open-state and clear body scroll lock.
+  const desktopMQ = window.matchMedia('(min-width: 1024px)');
+  desktopMQ.addEventListener('change', function (e) {
+    if (e.matches && toggle.getAttribute('aria-expanded') === 'true') {
+      setOpen(false);
+    }
   });
 })();
 </script>
