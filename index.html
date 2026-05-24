@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Ben Charest</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="preload" href="fonts/Drowner-Free.otf" as="font" type="font/otf" crossorigin />
+
+<style>
+  /* =====================================================
+     PORTFOLIO SPA
+     Shell owns the paper (gradient + grain), rail nav, and
+     SVG filters — they persist across every route. Only the
+     contents of <div id="page"> swap on navigation.
+     ===================================================== */
+
+  @font-face{
+    font-family: 'Drowner';
+    src: url('fonts/Drowner-Free.otf') format('opentype');
+    font-display: swap;
+  }
+
+  :root{
+    --sun:       #ffe600;
+    --amber:     #ffb300;
+    --orange:    #ff6a00;
+    --ember:     #d83a14;
+    --red:       #ff1a00;
+    --ink:       #0a0a0a;
+    --ink-soft:  rgba(10,10,10,0.62);
+
+    --measure:   58ch;
+    --pad-x:     5vw;
+    /* Page composition: every route's content lives in the left 70vw;
+       the right 30vw is intentional whitespace where the rail sits. */
+    --page-gutter: 30vw;
+    --pad-r:       var(--page-gutter);
+
+    --bg-gradient:
+      radial-gradient(circle at 18% 22%, var(--ember) 0%, rgba(216,58,20,0) 18%),
+      radial-gradient(circle at 20% 25%, var(--orange) 0%, rgba(255,106,0,0) 32%),
+      radial-gradient(circle at 25% 30%, var(--amber) 0%, rgba(255,179,0,0) 55%),
+      linear-gradient(90deg, rgba(255,26,0,0) 55%, var(--red) 100%),
+      radial-gradient(circle at 50% 50%, var(--sun) 0%, var(--sun) 100%);
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+    background-color: var(--sun);
+    background-image: var(--bg-gradient);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-attachment: fixed;
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 18px;
+    line-height: 1.55;
+  }
+  a{ color: inherit; text-decoration: none; }
+  img{ display: block; max-width: 100%; }
+
+  /* Persistent grain — dark multiply pass + light screen pass. */
+  body::before, body::after{
+    content:""; position:fixed; inset:0;
+    pointer-events:none; z-index:5;
+  }
+  body::before{
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='360'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' stitchTiles='stitch' seed='3'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 -0.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    mix-blend-mode: multiply;
+    opacity: .55;
+  }
+  body::after{
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch' seed='8'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 0.85  0 0 0 0.8 -0.3'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    mix-blend-mode: screen;
+    opacity: .45;
+  }
+
+  /* Persistent rotated right-rail nav. */
+  .rail, .rail a{
+    font-family: 'Archivo Black', system-ui, sans-serif;
+    color: var(--ink);
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    user-select: none;
+  }
+  .rail{
+    position: fixed;
+    z-index: 3;
+    font-size: clamp(11px, 0.95vw, 14px);
+    top: 50%; right: 2vw;
+    transform: translateY(calc(-50% + 3em)) rotate(90deg);
+    transform-origin: right center;
+    display: flex;
+    gap: 2.2em;
+    white-space: nowrap;
+  }
+  .rail a{
+    position: relative;
+    display: inline-block;
+    padding: 0.2em 0;
+    transition: opacity .2s;
+  }
+  .rail a::after{
+    content:"";
+    position: absolute;
+    left: 0; right: 0; bottom: -0.1em;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .25s ease;
+  }
+  .rail a:hover::after,
+  .rail a.current::after{ transform: scaleX(1); }
+
+  /* The wordmark and the rail share z-stack rules: both sit under
+     the grain (z 5) so the speckle blends over them. */
+
+  /* ===================================================== HOME */
+  .ben{
+    position: fixed;
+    left: calc(5vw - 0.25em);
+    /* Cap the wordmark's layout box at the 70vw mark so it shares the
+       same composition rule as every sub-page. */
+    right: var(--page-gutter);
+    bottom: calc(4vw - 0.25em);
+    padding: 0.25em;
+    color: var(--ink);
+    font-weight: 400;
+    line-height: 0.82;
+    letter-spacing: 0;
+    font-size: 16vw;
+    text-align: left;
+    user-select: none;
+    z-index: 2;
+    font-family: 'Drowner', serif;
+    white-space: pre-line;
+    filter: url(#ink-bleed-soak) url(#distress-rough) url(#fill-grain);
+  }
+
+  /* ===================================================== WORK */
+  .scroll{
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    z-index: 1;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 16vh,
+      #000 calc(100% - 12vh),
+      transparent 100%
+    );
+    scrollbar-width: none;
+  }
+  .scroll::-webkit-scrollbar{ display: none; }
+
+  .top-spacer{    height: clamp(160px, 22vh, 280px); }
+  .bottom-spacer{ height: clamp(140px, 20vh, 240px); }
+
+  .section-label{
+    padding: 9vw var(--pad-r) 1.2vw var(--pad-x);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: clamp(10px, 0.85vw, 12px);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .top-spacer + .section-label{ padding-top: 0; }
+  .entry + .section-label{ padding-top: 5vw; }
+
+  .entry{
+    padding: 1.4vw var(--pad-r) 6vw var(--pad-x);
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    column-gap: 1.5vw;
+    row-gap: 0;
+    position: relative;
+  }
+  .entry:last-of-type{ padding-bottom: 2vw; }
+
+  .entry .meta{
+    grid-column: 1 / span 12;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1.6em;
+    margin-bottom: 0.6vw;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: clamp(11px, 0.92vw, 13px);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .entry .meta .when{ color: var(--ink); }
+
+  .entry h2{ grid-column: 1 / span 12; }
+
+  .entry .body{
+    grid-column: 1 / span 7;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7em;
+  }
+  .entry .body p{
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: clamp(17px, 1.2vw, 21px);
+    line-height: 1.55;
+    max-width: var(--measure);
+  }
+
+  .entry .body .link{
+    position: relative;
+    font-family: 'Archivo Black', system-ui, sans-serif;
+    font-size: clamp(11px, 0.92vw, 12px);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    padding-bottom: 2px;
+    align-self: start;
+    margin-top: 0.6em;
+  }
+  .entry .body .link::before{
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .25s ease;
+  }
+  .entry .body .link:hover::before{ transform: scaleX(1); }
+  .entry .body .link::after{
+    content: "↗";
+    font-family: serif;
+    letter-spacing: 0;
+  }
+
+  /* =========================== ABOUT / BLOG / SOCIALS */
+  .entry h2,
+  .about h1, .blog h1, .socials h1{
+    font-family: 'Drowner', serif;
+    font-weight: 400;
+    font-size: clamp(56px, 9.5vw, 160px);
+    line-height: 0.88;
+    letter-spacing: -0.015em;
+    text-transform: lowercase;
+    padding: 0.25em;
+    margin: -0.25em -0.25em 0.07em -0.25em;
+    filter: url(#fill-grain);
+  }
+
+  .about, .blog, .socials{
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 14vh var(--pad-r) 14vh var(--pad-x);
+  }
+
+  .about p{
+    font-family: 'Newsreader', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(20px, 1.65vw, 28px);
+    line-height: 1.55;
+    letter-spacing: -0.003em;
+    max-width: 42ch;
+    text-wrap: pretty;
+  }
+  .about p em{ font-style: italic; }
+  .about p a{
+    border-bottom: 1px solid currentColor;
+    padding-bottom: 1px;
+  }
+
+  .blog ul{
+    list-style: none;
+    font-family: 'Newsreader', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(20px, 1.65vw, 28px);
+    line-height: 1.35;
+    letter-spacing: -0.003em;
+  }
+  .blog li{
+    display: grid;
+    grid-template-columns: 8.5em 1fr;
+    column-gap: 0;
+    align-items: start;
+    margin-bottom: 0.55em;
+  }
+  .blog li:last-child{ margin-bottom: 0; }
+  .blog li .category{
+    color: rgba(10,10,10,0.5);
+    font-style: italic;
+  }
+  .blog li a.title{
+    display: block;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    transition: text-decoration-color .25s ease;
+  }
+  .blog li a.title:hover{ text-decoration-color: currentColor; }
+
+  .socials ul{
+    list-style: none;
+    font-family: 'Newsreader', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(20px, 1.65vw, 28px);
+    line-height: 1.7;
+    letter-spacing: -0.003em;
+  }
+  .socials li a{
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    padding-bottom: 2px;
+  }
+  .socials li a::after{
+    content:"";
+    position: absolute;
+    left: 0; right: 0; bottom: -1px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .25s ease;
+  }
+  .socials li a:hover::after{ transform: scaleX(1); }
+  .socials li a .handle{
+    color: rgba(10,10,10,0.5);
+    margin-left: 0.5em;
+    font-style: italic;
+  }
+
+  /* ===================================================== POST */
+  .post{
+    min-height: 100vh;
+    padding: 12vh var(--pad-r) 12vh var(--pad-x);
+    display: flex;
+    justify-content: flex-start;
+  }
+  .post article{
+    width: 100%;
+    max-width: 980px;
+  }
+
+  h1.title{
+    font-family: 'Drowner', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(48px, 7.6vw, 124px);
+    line-height: 0.92;
+    letter-spacing: -0.015em;
+    text-transform: lowercase;
+    max-width: 14ch;
+    padding: 0.25em;
+    margin: -0.25em -0.25em 0.4em -0.25em;
+    filter: url(#fill-grain);
+    text-wrap: balance;
+  }
+
+  .dek{
+    font-family: 'Newsreader', Georgia, serif;
+    font-style: italic;
+    font-size: clamp(20px, 1.7vw, 26px);
+    line-height: 1.38;
+    max-width: 32ch;
+    color: rgba(10,10,10,0.78);
+    margin-bottom: 5vh;
+    text-wrap: pretty;
+  }
+
+  .post .body{
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 17.5px;
+    line-height: 1.6;
+    letter-spacing: -0.003em;
+    max-width: 63ch;
+  }
+  .post .body p{ margin: 0 0 1em 0; text-wrap: pretty; }
+  .post .body p:last-child{ margin-bottom: 0; }
+  .post .body em{ font-style: italic; }
+  .post .body strong{ font-weight: 600; }
+  .post .body a{
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    text-decoration-color: rgba(10,10,10,0.55);
+    transition: text-decoration-color .2s ease;
+  }
+  .post .body a:hover{ text-decoration-color: currentColor; }
+
+  .post .body h2{
+    font-family: 'Archivo Black', system-ui, sans-serif;
+    font-size: clamp(11px, 0.85vw, 13px);
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    font-weight: normal;
+    margin: 2.4em 0 0.8em;
+    padding-top: 1.2em;
+    border-top: 1px solid rgba(10,10,10,0.35);
+  }
+  .post .body blockquote{
+    font-style: italic;
+    font-size: 1.15em;
+    line-height: 1.4;
+    margin: 1.4em 0;
+    padding-left: 1.1em;
+    border-left: 1px solid var(--ink);
+    color: rgba(10,10,10,0.85);
+  }
+  .post .body pre{
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.78em;
+    line-height: 1.6;
+    padding: 1em 1.1em;
+    margin: 1em 0 1.4em;
+    border-top: 1px solid rgba(10,10,10,0.55);
+    border-bottom: 1px solid rgba(10,10,10,0.55);
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .post .body code{
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.88em;
+    padding: 0.05em 0.25em;
+    background: rgba(10,10,10,0.07);
+  }
+  .post .body pre code{ padding: 0; background: transparent; }
+
+  .signoff{
+    margin-top: 5vh;
+    padding-top: 1.4em;
+    border-top: 1px solid rgba(10,10,10,0.35);
+    max-width: 63ch;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: clamp(11px, 0.85vw, 13px);
+    color: rgba(10,10,10,0.7);
+    letter-spacing: 0.02em;
+  }
+
+  /* ================================================ RESPONSIVE */
+  @media (max-width: 900px){
+    /* Rail moves to the bottom on mobile, so the right gutter
+       collapses — content uses the full width. */
+    :root{ --page-gutter: 5vw; }
+    .ben{ right: auto; }
+    .rail{
+      top: auto; bottom: 1.4vw; right: auto; left: 50%;
+      transform: translateX(-50%) rotate(0deg);
+      transform-origin: center;
+      gap: 1.6em;
+    }
+    .entry{ padding-bottom: 8vw; }
+    .entry .body{ grid-column: 1 / span 12; }
+    .entry h2,
+    .about h1, .blog h1, .socials h1{ font-size: clamp(48px, 14vw, 96px); }
+    .entry h2{ margin-bottom: 0.5em; }
+    .entry .meta{ grid-template-columns: 1fr; gap: 0.4em; }
+
+    .about, .blog, .socials{ padding: 22vh 5vw 18vh; }
+    .about p{ font-size: clamp(19px, 5vw, 24px); max-width: 36ch; }
+    .blog ul, .socials ul{ font-size: clamp(19px, 5vw, 24px); }
+
+    .post{ padding: 18vh 5vw 16vh; }
+    h1.title{ font-size: clamp(40px, 11vw, 80px); }
+    .post .body{ font-size: clamp(16px, 4.4vw, 18px); max-width: 100%; }
+  }
+</style>
+</head>
+<body data-page="home">
+
+<nav class="rail" aria-label="Primary">
+  <a href="#/"        data-route="home">Home</a>
+  <a href="#/work"    data-route="work">Work</a>
+  <a href="#/about"   data-route="about">About</a>
+  <a href="#/blog"    data-route="blog">Blog</a>
+  <a href="#/socials" data-route="socials">Socials</a>
+</nav>
+
+<div id="page"></div>
+
+<!-- ==================== ROUTE TEMPLATES ==================== -->
+
+<template id="t-home">
+  <div class="ben">ben
+charest</div>
+</template>
+
+<template id="t-work">
+  <main class="scroll">
+    <div class="top-spacer" aria-hidden="true"></div>
+    <div class="section-label">Experience</div>
+
+    <article class="entry">
+      <div class="meta">
+        <span class="when">2023 — Present</span>
+        <span>Senior Software Engineer</span>
+      </div>
+      <h2>netflix</h2>
+      <div class="body">
+        <p>Playback systems behind every stream. Owned the adaptive-bitrate decision engine for live events (−31% rebuffer at peak concurrency), and led the migration of session telemetry to a streaming pipeline serving 240M+ devices.</p>
+      </div>
+    </article>
+
+    <article class="entry">
+      <div class="meta">
+        <span class="when">2020 — 2023</span>
+        <span>Software Engineer II</span>
+      </div>
+      <h2>amazon</h2>
+      <div class="body">
+        <p>Three years on Prime Video's content-ingest pipeline. Rewrote the manifest generator in Rust (p99 cold-start 4.2s → 380ms) and shipped the first just-in-time transcode path for live sports.</p>
+      </div>
+    </article>
+
+    <div class="section-label">Projects</div>
+
+    <article class="entry">
+      <div class="meta">
+        <span class="when">2025 — Now</span>
+        <span>veil.dev</span>
+      </div>
+      <h2>veil</h2>
+      <div class="body">
+        <p>A privacy-first DNS resolver you run on your own hardware in fifteen minutes. Single binary, zero telemetry, drop-in blocklists. ~1.2k weekly active installs.</p>
+        <a class="link" href="#">veil.dev</a>
+      </div>
+    </article>
+
+    <article class="entry">
+      <div class="meta">
+        <span class="when">2024</span>
+        <span>github.com/bc/parallax</span>
+      </div>
+      <h2>parallax</h2>
+      <div class="body">
+        <p>A terminal multiplexer that mirrors your session across machines in real time. CRDT-backed protocol that survives flaky networks and replays the last 30 seconds on reconnect.</p>
+        <a class="link" href="#">GitHub</a>
+      </div>
+    </article>
+
+    <article class="entry">
+      <div class="meta">
+        <span class="when">2023</span>
+        <span>powered.dev</span>
+      </div>
+      <h2>powered-dev</h2>
+      <div class="body">
+        <p>A static-site framework for engineers who want a blog without a build step they can't read in one sitting. ~1,400 lines of Go. Powers about a hundred personal sites including this one.</p>
+        <a class="link" href="#">powered.dev</a>
+      </div>
+    </article>
+
+    <div class="bottom-spacer" aria-hidden="true"></div>
+  </main>
+</template>
+
+<template id="t-about">
+  <main class="about">
+    <div>
+      <h1>about</h1>
+      <p>
+        I'm Ben — a senior software engineer based in Brooklyn. I've spent the last decade on the parts of software you're supposed to forget: playback at <em>Netflix</em>, ingest pipelines at <em>Amazon</em>, set-top firmware before that. Outside the day job I keep one personal project moving at a time, currently a privacy-first DNS resolver called <em>veil</em>. Off the clock: long-distance cycling, letterpress at the Arm most Sundays, and a record collection biased toward Canadian post-rock. The best way to reach me is <a href="mailto:ben@charest.dev">ben@charest.dev</a>.
+      </p>
+    </div>
+  </main>
+</template>
+
+<template id="t-blog">
+  <main class="blog">
+    <div>
+      <h1>blog</h1>
+      <ul>
+        <li><span class="category">Engineering</span><a class="title" href="#/post">Notes on writing a DNS resolver in a weekend</a></li>
+        <li><span class="category">Print</span><a class="title" href="#/post">A year of letterpress, observed from the side</a></li>
+        <li><span class="category">Engineering</span><a class="title" href="#/post">CRDTs explained without the math (mostly)</a></li>
+        <li><span class="category">Cycling</span><a class="title" href="#/post">Brooklyn to Montréal by bicycle</a></li>
+        <li><span class="category">Career</span><a class="title" href="#/post">On reading firmware after a decade of writing it</a></li>
+        <li><span class="category">Music</span><a class="title" href="#/post">Records I played too much this year</a></li>
+      </ul>
+    </div>
+  </main>
+</template>
+
+<template id="t-socials">
+  <main class="socials">
+    <div>
+      <h1>socials</h1>
+      <ul>
+        <li><a href="mailto:ben@charest.dev">Email <span class="handle">ben@charest.dev</span></a></li>
+        <li><a href="https://linkedin.com/in/bcharest">LinkedIn <span class="handle">in/bcharest</span></a></li>
+        <li><a href="https://github.com/bcharest">GitHub <span class="handle">@bcharest</span></a></li>
+        <li><a href="https://x.com/bcharest">Twitter <span class="handle">@bcharest</span></a></li>
+        <li><a href="https://open.spotify.com/user/bcharest">Spotify <span class="handle">@bcharest</span></a></li>
+      </ul>
+    </div>
+  </main>
+</template>
+
+<template id="t-post">
+  <main class="post">
+    <article>
+      <h1 class="title">notes on writing a dns resolver in a weekend</h1>
+      <p class="dek">How 350 lines of C and one stubborn assumption about UDP ate a Saturday afternoon and most of Sunday.</p>
+      <div class="body">
+        <p>It started, like most weekend projects, with a small lie I told myself: "DNS is just a key-value lookup, how hard can it be." The honest answer is that it isn't hard, exactly — it's that the spec was written in 1987 and every assumption in it has aged in a slightly different direction.</p>
+        <p>By Saturday lunchtime I had a UDP socket open on port 53 and a hand-rolled label parser that mostly worked, except when it didn't. The trick with the wire format is that labels can point backward into the same packet to compress repeated suffixes. The first time you walk into one of those pointers you discover you've written a program that reads its own tail forever.</p>
+        <h2>The Recursion That Wasn't</h2>
+        <p>The fix was obvious in retrospect: keep a set of offsets you've already visited and bail when you see one twice. The non-obvious part was that the bug presented as a hang, not a crash, and my first instinct was to look at the socket layer. There's a small lesson tucked in there about where you look first when something is wrong — usually it's the layer you understand least.</p>
+        <blockquote>The wire format wants you to trust it. The trust is the bug.</blockquote>
+        <p>Resolution itself turned out to be the easy part — you start at the root, follow referrals, and stop when something answers authoritatively. The hard part is everything that surrounds it: caching, retries, timeouts, the careful dance of trusting a server just enough to use its answer but not enough to let it lie about somebody else's name.</p>
+        <h2>What Held It Together</h2>
+        <p>What surprised me most wasn't the protocol. It was how much of the system is held together by social agreements between operators — that nobody will set a TTL to ten years, that <a href="#">glue records</a> will be correct, that the <code>.com</code> servers will reliably answer. None of this is enforced. It just works because everyone agrees it should.</p>
+        <p>I shipped 350 lines of C that handle the happy path and exactly three of the unhappy ones. That, I think, is the actual answer to "how hard can it be" — it's not the protocol, it's deciding which failures you're going to handle and which you're going to let propagate.</p>
+      </div>
+      <div class="signoff">— bc · brooklyn · april 2026</div>
+    </article>
+  </main>
+</template>
+
+<!-- ==================== SHARED SVG FILTERS ==================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="ink-bleed-soak" x="-30%" y="-50%" width="160%" height="260%" color-interpolation-filters="sRGB">
+      <feMorphology operator="dilate" radius="1.4" in="SourceGraphic" result="thick" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="3" seed="11" result="noiseA" />
+      <feDisplacementMap in="thick" in2="noiseA" scale="6.5" result="warp" />
+      <feGaussianBlur in="warp" stdDeviation="0.9" result="soft" />
+      <feColorMatrix in="soft" type="matrix"
+        values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 10 -4" result="hardened" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="21" result="specks" />
+      <feDisplacementMap in="hardened" in2="specks" scale="3" result="halo" />
+      <feMerge>
+        <feMergeNode in="halo" />
+        <feMergeNode in="hardened" />
+      </feMerge>
+    </filter>
+
+    <filter id="distress-rough" x="-30%" y="-50%" width="160%" height="260%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="2" seed="13" result="jagged" />
+      <feDisplacementMap in="SourceGraphic" in2="jagged" scale="0.8" />
+    </filter>
+
+    <filter id="fill-grain" x="-30%" y="-50%" width="160%" height="260%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="5" result="blobs" />
+      <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" stitchTiles="stitch" seed="3" result="fine" />
+      <feComposite in="fine" in2="blobs" operator="arithmetic" k1="1.7" k2="0" k3="0" k4="-0.25" result="varied" />
+      <feColorMatrix in="varied" type="matrix"
+        values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.1 0.9" result="mask" />
+      <feComposite in="SourceGraphic" in2="mask" operator="in" />
+    </filter>
+  </defs>
+</svg>
+
+<!-- ==================== ROUTER ==================== -->
+<script>
+(function () {
+  const routes = {
+    '#/work':    'work',
+    '#/about':   'about',
+    '#/blog':    'blog',
+    '#/socials': 'socials',
+    '#/post':    'post',
+  };
+
+  const titles = {
+    home:    'Ben Charest',
+    work:    'Work — Ben Charest',
+    about:   'About — Ben Charest',
+    blog:    'Blog — Ben Charest',
+    socials: 'Socials — Ben Charest',
+    post:    'Notes on writing a DNS resolver in a weekend — Ben Charest',
+  };
+
+  const mount = document.getElementById('page');
+  let first = true;
+
+  function render(key) {
+    const tpl = document.getElementById('t-' + key);
+    if (!tpl) return;
+
+    mount.replaceChildren(tpl.content.cloneNode(true));
+    document.body.dataset.page = key;
+    document.title = titles[key] || 'Ben Charest';
+
+    // Post lives under Blog in the nav.
+    const active = key === 'post' ? 'blog' : key;
+    document.querySelectorAll('.rail a').forEach(function (a) {
+      a.classList.toggle('current', a.dataset.route === active);
+    });
+
+    window.scrollTo(0, 0);
+    mount.querySelector('.scroll')?.scrollTo(0, 0);
+
+    // Tiny cross-fade on every route change after first paint. Skipped
+    // on initial render so the home wordmark doesn't fade in cold.
+    if (!first) {
+      mount.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 280, easing: 'ease' }
+      );
+    }
+    first = false;
+  }
+
+  function route() { render(routes[location.hash] || 'home'); }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+
+</body>
+</html>
