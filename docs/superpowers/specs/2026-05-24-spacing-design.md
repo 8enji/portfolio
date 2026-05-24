@@ -16,19 +16,22 @@ Same relationships across the page are expressed in different units with no shar
 
 ## Goal
 
-One spacing scale, em-based, used everywhere. Layout composition (page padding, right gutter) kept separate and named, expressed in `vw` because its job is dividing canvas, not aligning to text rhythm.
+One spacing scale, `rem`-based and anchored to body type (`html { font-size: 18px }` so `1rem = 18px = 1em on body`), used everywhere. Layout composition (page padding, right gutter) kept separate and named, expressed in `vw` because its job is dividing canvas, not aligning to text rhythm.
+
+`rem` rather than `em` so values are consistent regardless of which element the token is used on. Element-local `em` would make `.section-label` (font 12px) treat `8em` as 96px while the post body treats it as 168px — the same token meaning different gaps depending on context. `rem` anchors the scale to one number.
 
 ## The system
 
 ### Spacing scale — six tokens, doubling
 
 ```css
---space-xs:   0.5em;   /* hairline, inline gaps */
---space-sm:   1em;     /* component-internal */
---space-md:   2em;     /* heading → body, sibling gaps */
---space-lg:   4em;     /* between sections within a route */
---space-xl:   8em;     /* major region breaks */
---space-2xl:  12em;    /* page edges, scroll-route inset */
+/* Anchor: html { font-size: 18px } so 1rem = body type. */
+--space-xs:   0.5rem;   /*   9px — hairline, inline gaps */
+--space-sm:   1rem;     /*  18px — component-internal */
+--space-md:   2rem;     /*  36px — heading → body, sibling gaps */
+--space-lg:   4rem;     /*  72px — between sections within a route */
+--space-xl:   8rem;     /* 144px — major region breaks */
+--space-2xl:  12rem;    /* 216px — page edges, scroll-route inset */
 ```
 
 Same ramp horizontally and vertically. Every gap reads as a multiple of body type. Each step is 2× the last; neighbors are subtly different, any-other-step is decisively different.
