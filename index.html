@@ -76,9 +76,9 @@
     --measure-narrow: 42ch;
     --measure-wide:   63ch;
 
-    /* Link motion. */
-    --dur-link:         240ms;
-    --ease-link:        cubic-bezier(.2, .7, .2, 1);
+    /* Motion. */
+    --dur:              240ms;
+    --ease:             cubic-bezier(.2, .7, .2, 1);
     --underline-offset: 0.40em;
 
     --ls-hero: -0.015em;
@@ -152,7 +152,6 @@
     position: relative;
     display: inline-block;
     padding: 0.2em 0;
-    transition: opacity .2s;
   }
   .rail a:focus-visible{
     outline: 2px solid currentColor;
@@ -505,7 +504,7 @@
     text-decoration-thickness: 1px;
     text-decoration-color: transparent;
     text-underline-offset: var(--underline-offset);
-    transition: text-decoration-color var(--dur-link) var(--ease-link);
+    transition: text-decoration-color var(--dur) var(--ease);
   }
   .about p a,
   .post .body a{ text-decoration-color: var(--ink-faint); }
@@ -524,16 +523,16 @@
   .post .body a:hover,
   .post .body a:focus-visible{ text-decoration-color: currentColor; }
 
-  /* Click flash — text drops 1px and back, ~180ms, while the underline
-     stays put. The trick: shift the whole link down via `top: 1px`,
-     then compensate the underline by reducing text-underline-offset
-     by the same 1px — text follows the box, underline cancels out.
-     Uses `top` (not transform) because transform doesn't apply to
-     non-replaced inline elements, and prose links are inline. The
-     global prefers-reduced-motion rule below clamps this to ~0ms. */
+  /* Click flash — text drops 1px and back while the underline stays
+     put. The trick: shift the whole link down via `top: 1px`, then
+     compensate the underline by reducing text-underline-offset by the
+     same 1px — text follows the box, underline cancels out. Uses `top`
+     (not transform) because transform doesn't apply to non-replaced
+     inline elements, and prose links are inline. The global
+     prefers-reduced-motion rule below clamps this to ~0ms. */
   a.clicked{
     position: relative;
-    animation: linkPress 180ms var(--ease-link);
+    animation: linkPress var(--dur) var(--ease);
   }
   @keyframes linkPress{
     50% {
@@ -668,6 +667,9 @@
 (function () {
   const mount = document.getElementById('page');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const cs = getComputedStyle(document.documentElement);
+  const DUR_MS = parseFloat(cs.getPropertyValue('--dur'));
+  const EASE   = cs.getPropertyValue('--ease').trim();
   let first = true;
 
   function parseRoute() {
@@ -839,7 +841,7 @@
     if (!first && !reduceMotion.matches) {
       mount.animate(
         [{ opacity: 0 }, { opacity: 1 }],
-        { duration: 280, easing: 'ease' }
+        { duration: DUR_MS, easing: EASE }
       );
     }
     first = false;
@@ -853,13 +855,14 @@
 <!-- ==================== CLICK FLASH ==================== -->
 <script>
 (function () {
+  const DUR_MS = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur'));
   // Delegated so it survives every route render — links inside #page
   // are wiped on navigation, but this listener lives on the document.
   document.addEventListener('click', function (e) {
     const a = e.target.closest('a[href]');
     if (!a) return;
     a.classList.add('clicked');
-    setTimeout(function () { a.classList.remove('clicked'); }, 180);
+    setTimeout(function () { a.classList.remove('clicked'); }, DUR_MS);
   });
 })();
 </script>
