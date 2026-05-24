@@ -33,6 +33,7 @@
     --ink:       #0a0a0a;
     --ink-soft:  rgba(10,10,10,0.62);
     --ink-faint: rgba(10,10,10,0.55);
+    --ink-dim:   rgba(10,10,10,0.5);
 
     --pad-x:     5vw;
     /* Page composition: every route's content lives in the left 70vw;
@@ -257,6 +258,8 @@
   }
   .entry:last-of-type{ padding-bottom: 2vw; }
 
+  /* Italic-dim recipe — same as .blog .category and .socials .handle.
+     Single voice for "secondary/supporting" text across the site. */
   .entry .meta{
     grid-column: 1 / span 12;
     display: flex;
@@ -264,13 +267,11 @@
     align-items: baseline;
     gap: 1.6em;
     margin-bottom: var(--space-1);
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: var(--fs-meta);
-    letter-spacing: var(--ls-caps-tight);
-    text-transform: uppercase;
-    color: var(--ink-soft);
+    font-family: 'Newsreader', Georgia, serif;
+    font-style: italic;
+    font-size: var(--fs-prose);
+    color: var(--ink-dim);
   }
-  .entry .meta .when{ color: var(--ink); }
 
   .entry h2{ grid-column: 1 / span 12; }
 
@@ -353,7 +354,7 @@
   }
   .blog li:last-child{ margin-bottom: 0; }
   .blog li .category{
-    color: rgba(10,10,10,0.5);
+    color: var(--ink-dim);
     font-style: italic;
   }
   .blog li a.title{ display: block; }
@@ -365,7 +366,7 @@
   .socials li a .handle{
     display: inline-block;
     margin-left: 0.5em;
-    color: rgba(10,10,10,0.5);
+    color: var(--ink-dim);
     font-style: italic;
   }
 
@@ -527,7 +528,9 @@
     }
     .entry{ padding-bottom: 8vw; }
     .entry .body{ grid-column: 1 / span 12; }
-    .entry .body p{ font-size: clamp(19px, 5vw, 24px); max-width: 36ch; }
+    .entry .body p,
+    .entry .meta{ font-size: clamp(19px, 5vw, 24px); }
+    .entry .body p{ max-width: 36ch; }
     .entry h2,
     .about h1, .blog h1, .socials h1{ font-size: clamp(48px, 14vw, 96px); }
     .entry h2{ margin-bottom: 0.5em; }
@@ -646,22 +649,22 @@ charest</h1>
     <div class="section-label">Experience</div>
 
     <article class="entry">
+      <h2>netflix</h2>
       <div class="meta">
         <span class="when">2023 — Present</span>
         <span>Senior Software Engineer</span>
       </div>
-      <h2>netflix</h2>
       <div class="body">
         <p>Playback systems behind every stream. Owned the adaptive-bitrate decision engine for live events (−31% rebuffer at peak concurrency), and led the migration of session telemetry to a streaming pipeline serving 240M+ devices.</p>
       </div>
     </article>
 
     <article class="entry">
+      <h2>amazon</h2>
       <div class="meta">
         <span class="when">2020 — 2023</span>
         <span>Software Engineer II</span>
       </div>
-      <h2>amazon</h2>
       <div class="body">
         <p>Three years on Prime Video's content-ingest pipeline. Rewrote the manifest generator in Rust (p99 cold-start 4.2s → 380ms) and shipped the first just-in-time transcode path for live sports.</p>
       </div>
@@ -670,11 +673,11 @@ charest</h1>
     <div class="section-label">Projects</div>
 
     <article class="entry">
+      <h2>veil</h2>
       <div class="meta">
         <span class="when">2025 — Now</span>
         <span>veil.dev</span>
       </div>
-      <h2>veil</h2>
       <div class="body">
         <p>A privacy-first DNS resolver you run on your own hardware in fifteen minutes. Single binary, zero telemetry, drop-in blocklists. ~1.2k weekly active installs.</p>
         <a class="link" href="#">veil.dev</a>
@@ -682,11 +685,11 @@ charest</h1>
     </article>
 
     <article class="entry">
+      <h2>parallax</h2>
       <div class="meta">
         <span class="when">2024</span>
         <span>github.com/bc/parallax</span>
       </div>
-      <h2>parallax</h2>
       <div class="body">
         <p>A terminal multiplexer that mirrors your session across machines in real time. CRDT-backed protocol that survives flaky networks and replays the last 30 seconds on reconnect.</p>
         <a class="link" href="#">GitHub</a>
@@ -694,11 +697,11 @@ charest</h1>
     </article>
 
     <article class="entry">
+      <h2>powered-dev</h2>
       <div class="meta">
         <span class="when">2023</span>
         <span>powered.dev</span>
       </div>
-      <h2>powered-dev</h2>
       <div class="body">
         <p>A static-site framework for engineers who want a blog without a build step they can't read in one sitting. ~1,400 lines of Go. Powers about a hundred personal sites including this one.</p>
         <a class="link" href="#">powered.dev</a>
