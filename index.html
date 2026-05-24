@@ -524,6 +524,24 @@
   .post .body a:hover,
   .post .body a:focus-visible{ text-decoration-color: currentColor; }
 
+  /* Click flash — text drops 1px and back, ~180ms, while the underline
+     stays put. The trick: shift the whole link down via `top: 1px`,
+     then compensate the underline by reducing text-underline-offset
+     by the same 1px — text follows the box, underline cancels out.
+     Uses `top` (not transform) because transform doesn't apply to
+     non-replaced inline elements, and prose links are inline. The
+     global prefers-reduced-motion rule below clamps this to ~0ms. */
+  a.clicked{
+    position: relative;
+    animation: linkPress 180ms var(--ease-link);
+  }
+  @keyframes linkPress{
+    50% {
+      top: 1px;
+      text-underline-offset: calc(var(--underline-offset) - 1px);
+    }
+  }
+
   /* ================================================ RESPONSIVE */
   @media (max-width: 900px){
     /* Rail moves to the bottom on mobile, so the right gutter
@@ -829,6 +847,20 @@
 
   window.addEventListener('hashchange', render);
   render();
+})();
+</script>
+
+<!-- ==================== CLICK FLASH ==================== -->
+<script>
+(function () {
+  // Delegated so it survives every route render — links inside #page
+  // are wiped on navigation, but this listener lives on the document.
+  document.addEventListener('click', function (e) {
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    a.classList.add('clicked');
+    setTimeout(function () { a.classList.remove('clicked'); }, 180);
+  });
 })();
 </script>
 
