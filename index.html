@@ -338,7 +338,11 @@
     min-height: 100vh;
     display: flex;
     align-items: center;
-    padding: var(--space-v-4) var(--pad-r) var(--space-v-4) var(--pad-x);
+    /* --space-lg (not --space-2xl): centered routes need to fit
+       within 100vh on common laptop heights (720–800px). Scroll
+       routes use --space-2xl for their spacer because they can
+       absorb arbitrary height; centered routes can't. */
+    padding: var(--space-lg) var(--pad-r) var(--space-lg) var(--pad-x);
   }
 
   /* Shared body-prose recipe: entry copy, about copy, blog list, socials list.
@@ -369,7 +373,7 @@
     grid-template-columns: 8.5em 1fr;
     column-gap: 0;
     align-items: start;
-    margin-bottom: 0.55em;
+    margin-bottom: var(--space-xs);
   }
   .blog li:last-child{ margin-bottom: 0; }
   .blog li .category{
@@ -384,7 +388,7 @@
      breathing room since the handle no longer sits in the underlined run. */
   .socials li a .handle{
     display: inline-block;
-    margin-left: 0.5em;
+    margin-left: var(--space-xs);
     color: var(--ink-dim);
     font-style: italic;
   }

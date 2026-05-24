@@ -457,11 +457,15 @@ Replace with:
     min-height: 100vh;
     display: flex;
     align-items: center;
-    padding: var(--space-2xl) var(--pad-r) var(--space-2xl) var(--pad-x);
+    /* --space-lg (not --space-2xl): centered routes need to fit
+       within 100vh on common laptop heights (720–800px). Scroll
+       routes use --space-2xl for their spacer because they can
+       absorb arbitrary height; centered routes can't. */
+    padding: var(--space-lg) var(--pad-r) var(--space-lg) var(--pad-x);
   }
 ```
 
-Note: visible padding will only show on viewports short enough that content + 2× padding exceeds 100vh. On typical desktops the block stays centered.
+Note: visible padding shows only when content + 2× padding exceeds 100vh. With `--space-lg` (72px × 2 = 144px total), About (content ~436px), Blog (~357px), and Socials (~305px) all fit at 720h and above.
 
 - [ ] **Step 2: Migrate `.blog li`**
 

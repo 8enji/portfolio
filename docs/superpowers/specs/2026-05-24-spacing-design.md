@@ -82,9 +82,11 @@ The fade mask length equalling the spacer length is deliberate: content emerges 
 
 | Site | Today | New |
 |---|---|---|
-| Block padding-top/bottom | `--space-v-4` (14vh) | `--space-2xl` |
+| Block padding-top/bottom | `--space-v-4` (14vh, ≈100–150px) | `--space-lg` (72px) |
 | `.blog li` margin-bottom | `0.55em` | `--space-xs` |
 | `.socials li a .handle` margin-left | `0.5em` | `--space-xs` |
+
+Centered-route padding uses `--space-lg`, not `--space-2xl`. Scroll routes can absorb the larger spacer because they're scroll containers; centered routes need to leave room for content within `100vh` on common laptop heights (720–800px). The principle is "use the largest token that doesn't push content off the screen on a typical laptop."
 
 ### Post
 
