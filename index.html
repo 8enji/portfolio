@@ -35,12 +35,6 @@
     --ink-faint: rgba(10,10,10,0.55);
     --ink-dim:   rgba(10,10,10,0.5);
 
-    --pad-x:     5vw;
-    /* Page composition: every route's content lives in the left 70vw;
-       the right 30vw is intentional whitespace where the rail sits. */
-    --page-gutter: 30vw;
-    --pad-r:       var(--page-gutter);
-
     --bg-gradient:
       radial-gradient(circle at 18% 22%, var(--ember) 0%, rgba(216,58,20,0) 18%),
       radial-gradient(circle at 20% 25%, var(--orange) 0%, rgba(255,106,0,0) 32%),
@@ -77,15 +71,6 @@
        not a rhythm rule about text. Stays in vw on purpose. */
     --canvas-pad-x:  5vw;   /* left content edge */
     --canvas-gutter: 30vw;  /* right gutter (rail lives here) */
-
-    /* Legacy tokens — removed in Task 6 once nothing references them. */
-    --space-1: 0.6vw;
-    --space-2: 1.4vw;
-    --space-3: 3vw;
-    --space-4: 5vw;
-    --space-5: 9vw;
-    --space-v-3: 12vh;
-    --space-v-4: 14vh;
 
     /* Measures. */
     --measure-narrow: 42ch;
@@ -543,7 +528,7 @@
   @media (max-width: 900px){
     /* Rail moves to the bottom on mobile, so the right gutter
        collapses — content uses the full width. */
-    :root{ --page-gutter: 5vw; }
+    :root{ --canvas-gutter: 5vw; }
     .ben{ right: auto; }
     .rail{
       top: auto; bottom: 1.4vw; right: auto; left: 50%;
@@ -561,11 +546,11 @@
     .entry h2{ margin-bottom: 0.5em; }
     .entry .meta{ grid-template-columns: 1fr; gap: 0.4em; }
 
-    .about, .blog, .socials{ padding: 22vh 5vw 18vh; }
+    .about, .blog, .socials{ padding: var(--space-lg) var(--canvas-pad-x); }
     .about p{ font-size: clamp(19px, 5vw, 24px); max-width: 36ch; }
     .blog ul, .socials ul{ font-size: clamp(19px, 5vw, 24px); }
 
-    .post{ padding: 0 5vw; }
+    .post{ padding: 0 var(--canvas-pad-x); }
     h1.title{ font-size: clamp(40px, 11vw, 80px); }
     .post .body{ font-size: clamp(19px, 5vw, 24px); max-width: 100%; }
   }
