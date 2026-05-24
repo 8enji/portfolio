@@ -417,7 +417,7 @@
     text-transform: lowercase;
     max-width: 14ch;
     padding: 0.25em;
-    margin: -0.25em -0.25em 0.4em -0.25em;
+    margin: -0.25em -0.25em var(--space-md) -0.25em;
     text-wrap: balance;
   }
 
@@ -428,7 +428,7 @@
     line-height: 1.38;
     max-width: 32ch;
     color: rgba(10,10,10,0.78);
-    margin-bottom: 5vh;
+    margin-bottom: var(--space-md);
     text-wrap: pretty;
   }
 
@@ -443,7 +443,7 @@
     letter-spacing: -0.003em;
     max-width: var(--measure-wide);
   }
-  .post .body p{ margin: 0 0 1em 0; text-wrap: pretty; }
+  .post .body p{ margin: 0 0 var(--space-sm) 0; text-wrap: pretty; }
   .post .body p:last-child{ margin-bottom: 0; }
   .post .body em{ font-style: italic; }
   .post .body strong{ font-weight: 600; }
@@ -454,15 +454,15 @@
     letter-spacing: var(--ls-caps-wide);
     text-transform: uppercase;
     font-weight: normal;
-    margin: 2.4em 0 0.8em;
-    padding-top: 1.2em;
+    margin: var(--space-md) 0 var(--space-sm);
+    padding-top: var(--space-sm);
     border-top: 1px solid rgba(10,10,10,0.35);
   }
   .post .body blockquote{
     font-style: italic;
     font-size: 1.15em;
     line-height: 1.4;
-    margin: 1.4em 0;
+    margin: var(--space-md) 0;
     padding-left: 1.1em;
     border-left: 1px solid var(--ink);
     color: rgba(10,10,10,0.85);
@@ -472,7 +472,7 @@
     font-size: 0.78em;
     line-height: 1.6;
     padding: 1em 1.1em;
-    margin: 1em 0 1.4em;
+    margin: var(--space-sm) 0 var(--space-md);
     border-top: 1px solid rgba(10,10,10,0.55);
     border-bottom: 1px solid rgba(10,10,10,0.55);
     white-space: pre;
@@ -487,8 +487,8 @@
   .post .body pre code{ padding: 0; background: transparent; }
 
   .signoff{
-    margin-top: 5vh;
-    padding-top: 1.4em;
+    margin-top: var(--space-md);
+    padding-top: var(--space-sm);
     border-top: 1px solid rgba(10,10,10,0.35);
     max-width: var(--measure-wide);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
