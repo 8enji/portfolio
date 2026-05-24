@@ -76,7 +76,7 @@ The fade mask length equalling the spacer length is deliberate: content emerges 
 | `.entry .meta` margin-bottom | `--space-1` (0.6vw) | `--space-xs` |
 | `.entry .meta` inline gap | `1.6em` | `--space-md` |
 | `.entry .body` gap | `0.7em` | `--space-sm` |
-| `.entry .body .link` margin-top | `0.6em` | `--space-sm` |
+| `.entry .body .link` margin-top | `0.6em` (≈7px) | `--space-xs` (9px) |
 
 ### About / Blog / Socials (centered)
 
@@ -90,7 +90,7 @@ The fade mask length equalling the spacer length is deliberate: content emerges 
 
 | Site | Today | New |
 |---|---|---|
-| `h1.title` margin-bottom | `0.4em` | `--space-xs` |
+| `h1.title` margin-bottom | `0.4em` (≈39px) | `--space-md` (36px) |
 | `.dek` margin-bottom | `5vh` | `--space-md` |
 | `.post .body p` margin-bottom | `1em` | `--space-sm` |
 | `.post .body h2` margin-top | `2.4em` | `--space-md` |
@@ -111,7 +111,7 @@ Today: `left: calc(5vw - 0.25em)`, `bottom: calc(4vw - 0.25em)`. The 4-vs-5 asym
 
 `.entry h2`, `.about h1`, `.blog h1`, `.socials h1` use `margin: -0.25em -0.25em 0.07em -0.25em`. The negative margins are the inverse of the heading's own `padding: 0.25em` (which exists so the mask textures don't clip glyph edges). The `0.07em` bottom margin is the tiny correction that cancels descender overlap from the tightened 0.84 line-height. These are not spacing decisions — they are typographic glue. They stay.
 
-`h1.title` (post) uses similar `margin: -0.25em -0.25em 0.4em -0.25em`. The negative sides stay; the bottom changes from `0.4em` → `--space-xs` (0.5em — essentially identical).
+`h1.title` (post) uses similar `margin: -0.25em -0.25em 0.4em -0.25em`. The negative sides stay; the bottom changes from `0.4em` → `--space-md` (36px, ≈ today's 39px).
 
 ### Mobile rail — observed, not changed
 
