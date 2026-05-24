@@ -42,15 +42,19 @@
       linear-gradient(90deg, rgba(255,26,0,0) 55%, var(--red) 100%),
       radial-gradient(circle at 50% 50%, var(--sun) 0%, var(--sun) 100%);
 
-    /* Type scale. One clamp() per role; collapsed near-duplicates. */
-    --fs-micro:    clamp(10px, 0.85vw, 12px);  /* tweak headers, signoff */
-    --fs-meta:     clamp(11px, 0.9vw, 13px);   /* section labels, entry meta, post h2 */
-    --fs-link:     clamp(11px, 0.92vw, 13px);  /* rail nav, entry link button */
-    --fs-prose:    clamp(20px, 1.65vw, 28px);  /* entry/about/blog/socials/post prose */
-    --fs-dek:      clamp(20px, 1.7vw, 26px);   /* post dek */
-    --fs-h1-page:  clamp(56px, 9.5vw, 160px);  /* about/blog/socials h1 + entry h2 */
-    --fs-h1-post:  clamp(48px, 7.6vw, 124px);  /* h1.title */
-    --fs-hero:     16vw;                       /* wordmark */
+    /* === TYPE SCALE (stepped, one value per role per tier) ===
+       Defaults are the Desktop tier (1024–1599px viewport). Mobile
+       (≤1023px) and Large (≥1600px) values are set in their media
+       queries below. Text never continuously resizes — it snaps
+       once at each breakpoint. */
+    --fs-micro:    12px;    /* tweak headers, signoff */
+    --fs-meta:     13px;    /* section labels, entry meta, post h2 */
+    --fs-link:     13px;    /* rail nav, entry link button */
+    --fs-prose:    24px;    /* entry/about/blog/socials/post prose */
+    --fs-dek:      25px;    /* post dek */
+    --fs-h1-page:  120px;   /* about/blog/socials h1 + entry h2 */
+    --fs-h1-post:  96px;    /* h1.title */
+    --fs-hero:     160px;   /* wordmark */
 
     /* Caps tracking. Two values — tight for inline meta, wide for labels. */
     --ls-caps-tight: 0.14em;
@@ -67,10 +71,12 @@
     --space-2xl:  12rem;    /* 216px — page edges, scroll-route inset */
 
     /* === CANVAS COMPOSITION (viewport-bound) ===
-       The 70/30 page split — composition rule about dividing canvas,
-       not a rhythm rule about text. Stays in vw on purpose. */
+       Fluid in vw so the canvas breathes with the viewport. Empty
+       space, not text — these resize continuously without resizing
+       any text. Gutter tightened from 30vw → 22vw so post-body
+       hits its full 63ch measure even at the 1024px Desktop floor. */
     --canvas-pad-x:  5vw;   /* left content edge */
-    --canvas-gutter: 30vw;  /* right gutter (rail lives here) */
+    --canvas-gutter: 22vw;  /* right gutter (rail lives here) */
 
     /* Measures. */
     --measure-narrow: 42ch;
@@ -541,7 +547,34 @@
     }
   }
 
-  /* ================================================ RESPONSIVE */
+  /* ================================================ RESPONSIVE TIERS
+     Two breakpoints, three viewport tiers — derived from content's
+     stress points, not device classes:
+       Mobile ≤1023px  — rotated rail can no longer share space with
+                         body at target measure; layout switches to
+                         document-scroll + hamburger overlay.
+       Large  ≥1600px  — desktop type starts feeling underweight
+                         against canvas; type steps up.
+     Type stepped once per tier. Canvas tokens stepped at Mobile.
+     The legacy ≤900px block below is replaced in Tasks 2–4. */
+
+  /* --- LARGE (≥1600px) --- type tier overrides --- */
+  @media (min-width: 1600px){
+    :root{
+      --fs-micro:    13px;
+      --fs-meta:     14px;
+      --fs-link:     14px;
+      --fs-prose:    28px;
+      --fs-dek:      29px;
+      --fs-h1-page:  160px;
+      --fs-h1-post:  128px;
+      --fs-hero:     240px;
+    }
+  }
+
+  /* ================================================ RESPONSIVE
+     [unchanged in this task — replaced by the new ≤1023px Mobile
+      tier in Tasks 2–4] */
   @media (max-width: 900px){
     /* Rail moves to the bottom on mobile, so the right gutter
        collapses — content uses the full width. */
