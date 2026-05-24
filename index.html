@@ -595,6 +595,29 @@
     /* Wordmark fills width — no rail gutter to respect. */
     .ben{ right: auto; }
 
+    /* Scroll containers (Work, Post) drop the fixed-inset model on
+       Mobile. The page is a regular document — body scrolls. The
+       fade mask would eat ~30% of a phone viewport and is removed.
+       top-spacer / bottom-spacer become normal page padding. */
+    .scroll{
+      position: static;
+      inset: auto;
+      overflow: visible;
+      mask-image: none;
+      -webkit-mask-image: none;
+    }
+    .top-spacer,
+    .bottom-spacer{ height: var(--space-md); }
+
+    /* Centered routes (About, Blog, Socials) lose vertical centering.
+       At Mobile, short viewports squeeze the centered model — content
+       reads better top-anchored. The padding rule below already handles
+       horizontal symmetry; this rule adds the layout flip. */
+    .about, .blog, .socials{
+      min-height: 0;
+      display: block;
+    }
+
     /* Bottom-horizontal Mobile rail (legacy — replaced by hamburger in Task 4). */
     .rail{
       top: auto; bottom: 1.4vw; right: auto; left: 50%;
