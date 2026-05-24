@@ -572,37 +572,48 @@
     }
   }
 
-  /* ================================================ RESPONSIVE
-     [unchanged in this task — replaced by the new ≤1023px Mobile
-      tier in Tasks 2–4] */
-  @media (max-width: 900px){
-    /* Rail moves to the bottom on mobile, so the right gutter
-       collapses — content uses the full width. */
-    :root{ --canvas-gutter: 5vw; }
+  /* --- MOBILE (≤1023px) --- type, canvas, and (legacy) layout overrides --- */
+  @media (max-width: 1023px){
+    :root{
+      /* Type tier — stepped, one fixed value per role. */
+      --fs-micro:    11px;
+      --fs-meta:     12px;
+      --fs-link:     12px;
+      --fs-prose:    18px;
+      --fs-dek:      19px;
+      --fs-h1-page:  64px;
+      --fs-h1-post:  52px;
+      --fs-hero:     72px;
+
+      /* Canvas tier — no rail, so gutter collapses to match pad-x.
+         Fixed pixels (not vw) so margins stay consistent across the
+         360–1023px Mobile range — content edges don't drift. */
+      --canvas-pad-x:  24px;
+      --canvas-gutter: 24px;
+    }
+
+    /* Wordmark fills width — no rail gutter to respect. */
     .ben{ right: auto; }
+
+    /* Bottom-horizontal Mobile rail (legacy — replaced by hamburger in Task 4). */
     .rail{
       top: auto; bottom: 1.4vw; right: auto; left: 50%;
       transform: translateX(-50%) rotate(0deg);
       transform-origin: center;
       gap: 1.6em;
     }
-    .entry{ padding-bottom: 8vw; }
-    .entry .body{ grid-column: 1 / span 12; }
-    .entry .body p,
-    .entry .meta{ font-size: clamp(19px, 5vw, 24px); }
-    .entry .body p{ max-width: 36ch; }
-    .entry h2,
-    .about h1, .blog h1, .socials h1{ font-size: clamp(48px, 14vw, 96px); }
-    .entry h2{ margin-bottom: 0.5em; }
-    .entry .meta{ grid-template-columns: 1fr; gap: 0.4em; }
 
+    /* Entry breathing room and meta-stack (carried over from old block). */
+    .entry{ padding-bottom: var(--space-md); }
+    .entry h2{ margin-bottom: var(--space-xs); }
+    .entry .meta{ flex-direction: column; gap: var(--space-xs); }
+
+    /* Centered routes keep their padding spec; layout-flip to top-anchored
+       happens in Task 3. Symmetric horizontal padding (no rail gutter). */
     .about, .blog, .socials{ padding: var(--space-lg) var(--canvas-pad-x); }
-    .about p{ font-size: clamp(19px, 5vw, 24px); max-width: 36ch; }
-    .blog ul, .socials ul{ font-size: clamp(19px, 5vw, 24px); }
 
+    /* Post horizontal padding becomes symmetric. */
     .post{ padding: 0 var(--canvas-pad-x); }
-    h1.title{ font-size: clamp(40px, 11vw, 80px); }
-    .post .body{ font-size: clamp(19px, 5vw, 24px); max-width: 100%; }
   }
 
   /* ================================================ TWEAK PANEL */
