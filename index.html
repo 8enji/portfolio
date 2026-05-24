@@ -239,22 +239,25 @@
     overflow-y: auto;
     overflow-x: hidden;
     z-index: 1;
+    /* Fade length equals spacer height (--space-2xl) so the first
+       piece of content emerges from the fade exactly when the spacer
+       ends. */
     mask-image: linear-gradient(
       to bottom,
       transparent 0,
-      #000 16vh,
-      #000 calc(100% - 12vh),
+      #000 var(--space-2xl),
+      #000 calc(100% - var(--space-2xl)),
       transparent 100%
     );
     scrollbar-width: none;
   }
   .scroll::-webkit-scrollbar{ display: none; }
 
-  .top-spacer{    height: clamp(160px, 22vh, 280px); }
-  .bottom-spacer{ height: clamp(140px, 20vh, 240px); }
+  .top-spacer,
+  .bottom-spacer{ height: var(--space-2xl); }
 
   .section-label{
-    padding: var(--space-5) var(--pad-r) var(--space-2) var(--pad-x);
+    padding: var(--space-xl) var(--pad-r) var(--space-sm) var(--pad-x);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: var(--fs-meta);
     letter-spacing: var(--ls-caps-wide);
@@ -262,17 +265,17 @@
     color: var(--ink-soft);
   }
   .top-spacer + .section-label{ padding-top: 0; }
-  .entry + .section-label{ padding-top: var(--space-4); }
+  .entry + .section-label{ padding-top: var(--space-lg); }
 
   .entry{
-    padding: var(--space-2) var(--pad-r) var(--space-3) var(--pad-x);
+    padding: var(--space-sm) var(--pad-r) var(--space-md) var(--pad-x);
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     column-gap: 1.5vw;
     row-gap: 0;
     position: relative;
   }
-  .entry:last-of-type{ padding-bottom: 2vw; }
+  .entry:last-of-type{ padding-bottom: var(--space-md); }
 
   /* Italic-dim recipe — same as .blog .category and .socials .handle.
      Single voice for "secondary/supporting" text across the site. */
@@ -281,8 +284,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 1.6em;
-    margin-bottom: var(--space-1);
+    gap: var(--space-md);
+    margin-bottom: var(--space-xs);
     font-family: 'Newsreader', Georgia, serif;
     font-style: italic;
     font-size: var(--fs-prose);
@@ -295,7 +298,7 @@
     grid-column: 1 / span 7;
     display: flex;
     flex-direction: column;
-    gap: 0.7em;
+    gap: var(--space-sm);
   }
 
   /* Inline-block so margin-top and align-self still work inside the
@@ -308,7 +311,7 @@
     text-transform: uppercase;
     display: inline-block;
     align-self: start;
-    margin-top: 0.6em;
+    margin-top: var(--space-xs);
   }
   .entry .body .link::after{
     content: " ↗";
