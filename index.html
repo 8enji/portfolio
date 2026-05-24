@@ -634,180 +634,148 @@
   <footer>press ` to hide</footer>
 </aside>
 
-<!-- ==================== ROUTE TEMPLATES ==================== -->
-
-<template id="t-home">
-  <main class="home">
-    <h1 class="ben">ben
-charest</h1>
-  </main>
-</template>
-
-<template id="t-work">
-  <main class="scroll">
-    <div class="top-spacer" aria-hidden="true"></div>
-    <div class="section-label">Experience</div>
-
-    <article class="entry">
-      <h2>netflix</h2>
-      <div class="meta">
-        <span class="when">2023 — Present</span>
-        <span>Senior Software Engineer</span>
-      </div>
-      <div class="body">
-        <p>Playback systems behind every stream. Owned the adaptive-bitrate decision engine for live events (−31% rebuffer at peak concurrency), and led the migration of session telemetry to a streaming pipeline serving 240M+ devices.</p>
-      </div>
-    </article>
-
-    <article class="entry">
-      <h2>amazon</h2>
-      <div class="meta">
-        <span class="when">2020 — 2023</span>
-        <span>Software Engineer II</span>
-      </div>
-      <div class="body">
-        <p>Three years on Prime Video's content-ingest pipeline. Rewrote the manifest generator in Rust (p99 cold-start 4.2s → 380ms) and shipped the first just-in-time transcode path for live sports.</p>
-      </div>
-    </article>
-
-    <div class="section-label">Projects</div>
-
-    <article class="entry">
-      <h2>veil</h2>
-      <div class="meta">
-        <span class="when">2025 — Now</span>
-        <span>veil.dev</span>
-      </div>
-      <div class="body">
-        <p>A privacy-first DNS resolver you run on your own hardware in fifteen minutes. Single binary, zero telemetry, drop-in blocklists. ~1.2k weekly active installs.</p>
-        <a class="link" href="#">veil.dev</a>
-      </div>
-    </article>
-
-    <article class="entry">
-      <h2>parallax</h2>
-      <div class="meta">
-        <span class="when">2024</span>
-        <span>github.com/bc/parallax</span>
-      </div>
-      <div class="body">
-        <p>A terminal multiplexer that mirrors your session across machines in real time. CRDT-backed protocol that survives flaky networks and replays the last 30 seconds on reconnect.</p>
-        <a class="link" href="#">GitHub</a>
-      </div>
-    </article>
-
-    <article class="entry">
-      <h2>powered-dev</h2>
-      <div class="meta">
-        <span class="when">2023</span>
-        <span>powered.dev</span>
-      </div>
-      <div class="body">
-        <p>A static-site framework for engineers who want a blog without a build step they can't read in one sitting. ~1,400 lines of Go. Powers about a hundred personal sites including this one.</p>
-        <a class="link" href="#">powered.dev</a>
-      </div>
-    </article>
-
-    <div class="bottom-spacer" aria-hidden="true"></div>
-  </main>
-</template>
-
-<template id="t-about">
-  <main class="about">
-    <div>
-      <h1>about</h1>
-      <p>
-        I'm Ben — a senior software engineer based in Brooklyn. I've spent the last decade on the parts of software you're supposed to forget: playback at <em>Netflix</em>, ingest pipelines at <em>Amazon</em>, set-top firmware before that. Outside the day job I keep one personal project moving at a time, currently a privacy-first DNS resolver called <em>veil</em>. Off the clock: long-distance cycling, letterpress at the Arm most Sundays, and a record collection biased toward Canadian post-rock. The best way to reach me is <a href="mailto:ben@charest.dev">ben@charest.dev</a>.
-      </p>
-    </div>
-  </main>
-</template>
-
-<template id="t-blog">
-  <main class="blog">
-    <div>
-      <h1>blog</h1>
-      <ul>
-        <li><span class="category">Engineering</span><a class="title" href="#/post">Notes on writing a DNS resolver in a weekend</a></li>
-        <li><span class="category">Print</span><a class="title" href="#/post">A year of letterpress, observed from the side</a></li>
-        <li><span class="category">Engineering</span><a class="title" href="#/post">CRDTs explained without the math (mostly)</a></li>
-        <li><span class="category">Cycling</span><a class="title" href="#/post">Brooklyn to Montréal by bicycle</a></li>
-        <li><span class="category">Career</span><a class="title" href="#/post">On reading firmware after a decade of writing it</a></li>
-        <li><span class="category">Music</span><a class="title" href="#/post">Records I played too much this year</a></li>
-      </ul>
-    </div>
-  </main>
-</template>
-
-<template id="t-socials">
-  <main class="socials">
-    <div>
-      <h1>socials</h1>
-      <ul>
-        <li><a href="mailto:ben@charest.dev">Email <span class="handle">ben@charest.dev</span></a></li>
-        <li><a href="https://linkedin.com/in/bcharest">LinkedIn <span class="handle">in/bcharest</span></a></li>
-        <li><a href="https://github.com/bcharest">GitHub <span class="handle">@bcharest</span></a></li>
-        <li><a href="https://x.com/bcharest">Twitter <span class="handle">@bcharest</span></a></li>
-        <li><a href="https://open.spotify.com/user/bcharest">Spotify <span class="handle">@bcharest</span></a></li>
-      </ul>
-    </div>
-  </main>
-</template>
-
-<template id="t-post">
-  <main class="scroll post">
-    <div class="top-spacer" aria-hidden="true"></div>
-    <article>
-      <h1 class="title">notes on writing a dns resolver in a weekend</h1>
-      <p class="dek">How 350 lines of C and one stubborn assumption about UDP ate a Saturday afternoon and most of Sunday.</p>
-      <div class="body">
-        <p>It started, like most weekend projects, with a small lie I told myself: "DNS is just a key-value lookup, how hard can it be." The honest answer is that it isn't hard, exactly — it's that the spec was written in 1987 and every assumption in it has aged in a slightly different direction.</p>
-        <p>By Saturday lunchtime I had a UDP socket open on port 53 and a hand-rolled label parser that mostly worked, except when it didn't. The trick with the wire format is that labels can point backward into the same packet to compress repeated suffixes. The first time you walk into one of those pointers you discover you've written a program that reads its own tail forever.</p>
-        <h2>The Recursion That Wasn't</h2>
-        <p>The fix was obvious in retrospect: keep a set of offsets you've already visited and bail when you see one twice. The non-obvious part was that the bug presented as a hang, not a crash, and my first instinct was to look at the socket layer. There's a small lesson tucked in there about where you look first when something is wrong — usually it's the layer you understand least.</p>
-        <blockquote>The wire format wants you to trust it. The trust is the bug.</blockquote>
-        <p>Resolution itself turned out to be the easy part — you start at the root, follow referrals, and stop when something answers authoritatively. The hard part is everything that surrounds it: caching, retries, timeouts, the careful dance of trusting a server just enough to use its answer but not enough to let it lie about somebody else's name.</p>
-        <h2>What Held It Together</h2>
-        <p>What surprised me most wasn't the protocol. It was how much of the system is held together by social agreements between operators — that nobody will set a TTL to ten years, that <a href="#">glue records</a> will be correct, that the <code>.com</code> servers will reliably answer. None of this is enforced. It just works because everyone agrees it should.</p>
-        <p>I shipped 350 lines of C that handle the happy path and exactly three of the unhappy ones. That, I think, is the actual answer to "how hard can it be" — it's not the protocol, it's deciding which failures you're going to handle and which you're going to let propagate.</p>
-      </div>
-      <div class="signoff">— bc · brooklyn · april 2026</div>
-    </article>
-    <div class="bottom-spacer" aria-hidden="true"></div>
-  </main>
-</template>
-
 <!-- ==================== ROUTER ==================== -->
+<script src="content.js"></script>
 <script>
 (function () {
-  const routes = {
-    '#/work':    'work',
-    '#/about':   'about',
-    '#/blog':    'blog',
-    '#/socials': 'socials',
-    '#/post':    'post',
-  };
-
-  const titles = {
-    home:    'Ben Charest',
-    work:    'Work — Ben Charest',
-    about:   'About — Ben Charest',
-    blog:    'Blog — Ben Charest',
-    socials: 'Socials — Ben Charest',
-    post:    'Notes on writing a DNS resolver in a weekend — Ben Charest',
-  };
-
   const mount = document.getElementById('page');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let first = true;
 
-  function render(key) {
-    const tpl = document.getElementById('t-' + key);
-    if (!tpl) return;
+  function parseRoute() {
+    const h = location.hash;
+    if (!h || h === '#/' || h === '') return { key: 'home' };
+    const m = h.match(/^#\/post(?:\/(.+))?$/);
+    if (m) return { key: 'post', slug: m[1] || null };
+    const map = { '#/work': 'work', '#/about': 'about', '#/blog': 'blog', '#/socials': 'socials' };
+    return { key: map[h] || 'home' };
+  }
 
-    mount.replaceChildren(tpl.content.cloneNode(true));
+  function resolvePost(slug) {
+    if (slug && SITE.posts[slug]) return { slug, post: SITE.posts[slug] };
+    const firstSlug = Object.keys(SITE.posts)[0];
+    return { slug: firstSlug, post: SITE.posts[firstSlug] };
+  }
+
+  function renderHome() {
+    const main = document.createElement('main');
+    main.className = 'home';
+    const h1 = document.createElement('h1');
+    h1.className = 'ben';
+    h1.textContent = SITE.home.wordmark;
+    main.appendChild(h1);
+    return main;
+  }
+
+  function renderWork() {
+    const main = document.createElement('main');
+    main.className = 'scroll';
+    main.innerHTML = `
+      <div class="top-spacer" aria-hidden="true"></div>
+      ${SITE.work.sections.map(section => `
+        <div class="section-label">${section.label}</div>
+        ${section.entries.map(e => `
+          <article class="entry">
+            <h2>${e.name}</h2>
+            <div class="meta">
+              <span class="when">${e.when}</span>
+              <span>${e.role}</span>
+            </div>
+            <div class="body">
+              <p>${e.body}</p>
+              ${e.linkHref ? `<a class="link" href="${e.linkHref}">${e.linkText}</a>` : ''}
+            </div>
+          </article>
+        `).join('')}
+      `).join('')}
+      <div class="bottom-spacer" aria-hidden="true"></div>
+    `;
+    return main;
+  }
+
+  function renderAbout() {
+    const main = document.createElement('main');
+    main.className = 'about';
+    main.innerHTML = `
+      <div>
+        <h1>${SITE.about.h1}</h1>
+        <p>${SITE.about.bodyHtml}</p>
+      </div>
+    `;
+    return main;
+  }
+
+  function renderBlog() {
+    const main = document.createElement('main');
+    main.className = 'blog';
+    main.innerHTML = `
+      <div>
+        <h1>${SITE.blog.h1}</h1>
+        <ul>
+          ${SITE.blog.items.map(it => `
+            <li><span class="category">${it.category}</span><a class="title" href="#/post/${it.slug}">${it.title}</a></li>
+          `).join('')}
+        </ul>
+      </div>
+    `;
+    return main;
+  }
+
+  function renderSocials() {
+    const main = document.createElement('main');
+    main.className = 'socials';
+    main.innerHTML = `
+      <div>
+        <h1>${SITE.socials.h1}</h1>
+        <ul>
+          ${SITE.socials.items.map(it => `
+            <li><a href="${it.href}">${it.name} <span class="handle">${it.handle}</span></a></li>
+          `).join('')}
+        </ul>
+      </div>
+    `;
+    return main;
+  }
+
+  function renderPost(slug) {
+    const { post } = resolvePost(slug);
+    const main = document.createElement('main');
+    main.className = 'scroll post';
+    main.innerHTML = `
+      <div class="top-spacer" aria-hidden="true"></div>
+      <article>
+        <h1 class="title">${post.title}</h1>
+        <p class="dek">${post.dek}</p>
+        <div class="body">${post.bodyHtml}</div>
+        <div class="signoff">${post.signoff}</div>
+      </article>
+      <div class="bottom-spacer" aria-hidden="true"></div>
+    `;
+    return main;
+  }
+
+  const renderers = {
+    home:    renderHome,
+    work:    renderWork,
+    about:   renderAbout,
+    blog:    renderBlog,
+    socials: renderSocials,
+    post:    renderPost
+  };
+
+  function render() {
+    const { key, slug } = parseRoute();
+    const renderer = renderers[key] || renderHome;
+    const main = renderer(slug);
+
+    mount.replaceChildren(main);
     document.body.dataset.page = key;
-    document.title = titles[key] || 'Ben Charest';
+
+    if (key === 'post') {
+      document.title = resolvePost(slug).post.browserTitle;
+    } else {
+      document.title = SITE.titles[key] || SITE.titles.home;
+    }
 
     // Post lives under Blog in the nav.
     const active = key === 'post' ? 'blog' : key;
@@ -819,10 +787,8 @@ charest</h1>
     });
 
     // External links open in a new tab. Anything that isn't a #/route
-    // (internal SPA navigation) or a mailto: (OS hand-off — adding
-    // target there just leaves an empty tab) is treated as external,
-    // which covers both real https URLs and the # placeholders that
-    // semantically point off-site (veil.dev, GitHub, glue records …).
+    // (internal SPA navigation) or a mailto: (OS hand-off) is treated
+    // as external.
     mount.querySelectorAll('a[href]').forEach(function (a) {
       const href = a.getAttribute('href');
       if (!href || href.startsWith('#/') || href.startsWith('mailto:')) return;
@@ -833,20 +799,15 @@ charest</h1>
     window.scrollTo(0, 0);
     mount.querySelector('.scroll')?.scrollTo(0, 0);
 
-    // Move focus to the new landmark so screen readers announce the
-    // new region. Skipped on the very first render — the page just
-    // loaded, no announcement needed.
+    // Move focus to the new landmark for screen readers. Skipped on
+    // the very first render — the page just loaded, no announcement
+    // needed.
     if (!first) {
-      const main = mount.querySelector('main');
-      if (main) {
-        main.tabIndex = -1;
-        main.focus({ preventScroll: true });
-      }
+      main.tabIndex = -1;
+      main.focus({ preventScroll: true });
     }
 
-    // Tiny cross-fade on every route change after first paint. Skipped
-    // on initial render so the home wordmark doesn't fade in cold, and
-    // skipped entirely for users who prefer reduced motion.
+    // Tiny cross-fade on every route change after first paint.
     if (!first && !reduceMotion.matches) {
       mount.animate(
         [{ opacity: 0 }, { opacity: 1 }],
@@ -856,9 +817,8 @@ charest</h1>
     first = false;
   }
 
-  function route() { render(routes[location.hash] || 'home'); }
-  window.addEventListener('hashchange', route);
-  route();
+  window.addEventListener('hashchange', render);
+  render();
 })();
 </script>
 
