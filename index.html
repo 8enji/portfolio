@@ -32,8 +32,8 @@
     --red:       #ff1a00;
     --ink:       #0a0a0a;
     --ink-soft:  rgba(10,10,10,0.62);
+    --ink-faint: rgba(10,10,10,0.55);
 
-    --measure:   58ch;
     --pad-x:     5vw;
     /* Page composition: every route's content lives in the left 70vw;
        the right 30vw is intentional whitespace where the rail sits. */
@@ -47,6 +47,42 @@
       linear-gradient(90deg, rgba(255,26,0,0) 55%, var(--red) 100%),
       radial-gradient(circle at 50% 50%, var(--sun) 0%, var(--sun) 100%);
 
+    /* Type scale. One clamp() per role; collapsed near-duplicates. */
+    --fs-micro:    clamp(10px, 0.85vw, 12px);  /* tweak headers, signoff */
+    --fs-meta:     clamp(11px, 0.9vw, 13px);   /* section labels, entry meta, post h2 */
+    --fs-link:     clamp(11px, 0.92vw, 13px);  /* rail nav, entry link button */
+    --fs-body:     clamp(17px, 1.15vw, 19px);  /* post long-form body */
+    --fs-prose:    clamp(20px, 1.65vw, 28px);  /* entry/about/blog/socials prose */
+    --fs-dek:      clamp(20px, 1.7vw, 26px);   /* post dek */
+    --fs-h1-page:  clamp(56px, 9.5vw, 160px);  /* about/blog/socials h1 + entry h2 */
+    --fs-h1-post:  clamp(48px, 7.6vw, 124px);  /* h1.title */
+    --fs-hero:     16vw;                       /* wordmark */
+
+    /* Caps tracking. Two values — tight for inline meta, wide for labels. */
+    --ls-caps-tight: 0.14em;
+    --ls-caps-wide:  0.22em;
+
+    /* Spacing scale (horizontal vw ramp). */
+    --space-1: 0.6vw;
+    --space-2: 1.4vw;
+    --space-3: 3vw;
+    --space-4: 5vw;
+    --space-5: 9vw;
+    /* Vertical equivalent — route block padding. */
+    --space-v-3: 12vh;
+    --space-v-4: 14vh;
+
+    /* Measures. */
+    --measure-narrow: 42ch;
+    --measure-wide:   63ch;
+
+    /* Link motion. */
+    --dur-link:         240ms;
+    --ease-link:        cubic-bezier(.2, .7, .2, 1);
+    --underline-offset: 0.40em;
+
+    --ls-hero: -0.015em;
+    --ls-page: -0.015em;
   }
 
   *{ box-sizing:border-box; margin:0; padding:0; }
@@ -97,13 +133,13 @@
     color: var(--ink);
     text-decoration: none;
     text-transform: uppercase;
-    letter-spacing: 0.18em;
+    letter-spacing: var(--ls-caps-wide);
     user-select: none;
   }
   .rail{
     position: fixed;
     z-index: 3;
-    font-size: clamp(11px, 0.95vw, 14px);
+    font-size: var(--fs-link);
     top: 50%; right: 2vw;
     transform: translateY(calc(-50% + 3em)) rotate(90deg);
     transform-origin: right center;
@@ -117,18 +153,10 @@
     padding: 0.2em 0;
     transition: opacity .2s;
   }
-  .rail a::after{
-    content:"";
-    position: absolute;
-    left: 0; right: 0; bottom: -0.1em;
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform .25s ease;
+  .rail a:focus-visible{
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
   }
-  .rail a:hover::after,
-  .rail a.current::after{ transform: scaleX(1); }
 
   /* The wordmark and the rail share z-stack rules: both sit under
      the grain (z 5) so the speckle blends over them. */
@@ -171,12 +199,12 @@
     color: var(--ink);
     font-weight: 400;
     line-height: 0.82;
-    letter-spacing: 0;
-    font-size: 16vw;
+    letter-spacing: var(--ls-hero);
+    font-size: var(--fs-hero);
     text-align: left;
     user-select: none;
     z-index: 2;
-    font-family: 'Drowner', serif;
+    font-family: 'Drowner', Georgia, serif;
     white-space: pre-line;
   }
 
@@ -202,18 +230,18 @@
   .bottom-spacer{ height: clamp(140px, 20vh, 240px); }
 
   .section-label{
-    padding: 9vw var(--pad-r) 1.2vw var(--pad-x);
+    padding: var(--space-5) var(--pad-r) var(--space-2) var(--pad-x);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: clamp(10px, 0.85vw, 12px);
-    letter-spacing: 0.24em;
+    font-size: var(--fs-meta);
+    letter-spacing: var(--ls-caps-wide);
     text-transform: uppercase;
     color: var(--ink-soft);
   }
   .top-spacer + .section-label{ padding-top: 0; }
-  .entry + .section-label{ padding-top: 5vw; }
+  .entry + .section-label{ padding-top: var(--space-4); }
 
   .entry{
-    padding: 1.4vw var(--pad-r) 6vw var(--pad-x);
+    padding: var(--space-2) var(--pad-r) var(--space-3) var(--pad-x);
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     column-gap: 1.5vw;
@@ -228,10 +256,10 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 1.6em;
-    margin-bottom: 0.6vw;
+    margin-bottom: var(--space-1);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: clamp(11px, 0.92vw, 13px);
-    letter-spacing: 0.14em;
+    font-size: var(--fs-meta);
+    letter-spacing: var(--ls-caps-tight);
     text-transform: uppercase;
     color: var(--ink-soft);
   }
@@ -245,51 +273,35 @@
     flex-direction: column;
     gap: 0.7em;
   }
-  .entry .body p{
-    font-family: 'Newsreader', Georgia, serif;
-    font-size: clamp(17px, 1.2vw, 21px);
-    line-height: 1.55;
-    max-width: var(--measure);
-  }
 
+  /* Inline-block so margin-top and align-self still work inside the
+     .entry .body flex column, but inline content flows naturally — the
+     underline draws one continuous line through label + arrow. */
   .entry .body .link{
-    position: relative;
     font-family: 'Archivo Black', system-ui, sans-serif;
-    font-size: clamp(11px, 0.92vw, 12px);
-    letter-spacing: 0.2em;
+    font-size: var(--fs-link);
+    letter-spacing: var(--ls-caps-wide);
     text-transform: uppercase;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.4em;
-    padding-bottom: 2px;
+    display: inline-block;
     align-self: start;
     margin-top: 0.6em;
   }
-  .entry .body .link::before{
-    content: "";
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform .25s ease;
-  }
-  .entry .body .link:hover::before{ transform: scaleX(1); }
   .entry .body .link::after{
-    content: "↗";
-    font-family: serif;
+    content: " ↗";
+    font-family: 'Newsreader', Georgia, serif;
     letter-spacing: 0;
   }
 
   /* =========================== ABOUT / BLOG / SOCIALS */
+  /* Page H1s and entry H2s share the same display size (--fs-h1-page).
+     Tightened from 0.88 to 0.84 to echo the wordmark's 0.82 compression. */
   .entry h2,
   .about h1, .blog h1, .socials h1{
-    font-family: 'Drowner', serif;
+    font-family: 'Drowner', Georgia, serif;
     font-weight: 400;
-    font-size: clamp(56px, 9.5vw, 160px);
-    line-height: 0.88;
-    letter-spacing: -0.015em;
+    font-size: var(--fs-h1-page);
+    line-height: 0.84;
+    letter-spacing: var(--ls-page);
     text-transform: lowercase;
     padding: 0.25em;
     margin: -0.25em -0.25em 0.07em -0.25em;
@@ -299,32 +311,32 @@
     min-height: 100vh;
     display: flex;
     align-items: center;
-    padding: 14vh var(--pad-r) 14vh var(--pad-x);
+    padding: var(--space-v-4) var(--pad-r) var(--space-v-4) var(--pad-x);
   }
 
-  .about p{
+  /* Shared body-prose recipe: entry copy, about copy, blog list, socials list.
+     Line-height normalized to 1.55 except .blog ul (1.35 — dense title list). */
+  .entry .body p,
+  .about p,
+  .blog ul,
+  .socials ul{
     font-family: 'Newsreader', Georgia, serif;
     font-weight: 400;
-    font-size: clamp(20px, 1.65vw, 28px);
+    font-size: var(--fs-prose);
     line-height: 1.55;
     letter-spacing: -0.003em;
-    max-width: 42ch;
+  }
+  .entry .body p,
+  .about p{
+    max-width: var(--measure-narrow);
     text-wrap: pretty;
   }
-  .about p em{ font-style: italic; }
-  .about p a{
-    border-bottom: 1px solid currentColor;
-    padding-bottom: 1px;
-  }
+  .blog ul,
+  .socials ul{ list-style: none; }
+  .blog ul{ line-height: 1.35; }
 
-  .blog ul{
-    list-style: none;
-    font-family: 'Newsreader', Georgia, serif;
-    font-weight: 400;
-    font-size: clamp(20px, 1.65vw, 28px);
-    line-height: 1.35;
-    letter-spacing: -0.003em;
-  }
+  .about p em{ font-style: italic; }
+
   .blog li{
     display: grid;
     grid-template-columns: 8.5em 1fr;
@@ -337,52 +349,25 @@
     color: rgba(10,10,10,0.5);
     font-style: italic;
   }
-  .blog li a.title{
-    display: block;
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.18em;
-    transition: text-decoration-color .25s ease;
-  }
-  .blog li a.title:hover{ text-decoration-color: currentColor; }
+  .blog li a.title{ display: block; }
 
-  .socials ul{
-    list-style: none;
-    font-family: 'Newsreader', Georgia, serif;
-    font-weight: 400;
-    font-size: clamp(20px, 1.65vw, 28px);
-    line-height: 1.7;
-    letter-spacing: -0.003em;
-  }
-  .socials li a{
-    position: relative;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.4em;
-    padding-bottom: 2px;
-  }
-  .socials li a::after{
-    content:"";
-    position: absolute;
-    left: 0; right: 0; bottom: -1px;
-    height: 1px;
-    background: currentColor;
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform .25s ease;
-  }
-  .socials li a:hover::after{ transform: scaleX(1); }
+  /* Only the social name gets underlined — the handle is set as an
+     atomic inline-block box, which the parent's text-decoration line
+     does not extend across (per CSS Text Decoration spec). Margin gives
+     breathing room since the handle no longer sits in the underlined run. */
   .socials li a .handle{
-    color: rgba(10,10,10,0.5);
+    display: inline-block;
     margin-left: 0.5em;
+    color: rgba(10,10,10,0.5);
     font-style: italic;
   }
 
   /* ===================================================== POST */
+  /* Normalized vertical padding from 12vh to --space-v-4 (14vh) for parity
+     with the about/blog/socials routes. */
   .post{
     min-height: 100vh;
-    padding: 12vh var(--pad-r) 12vh var(--pad-x);
+    padding: var(--space-v-4) var(--pad-r) var(--space-v-4) var(--pad-x);
     display: flex;
     justify-content: flex-start;
   }
@@ -391,12 +376,14 @@
     max-width: 980px;
   }
 
+  /* Post H1 stays at line-height 0.92 — wraps to multiple lines, so the
+     tighter 0.84 used on single-line page H1s would crowd descenders. */
   h1.title{
     font-family: 'Drowner', Georgia, serif;
     font-weight: 400;
-    font-size: clamp(48px, 7.6vw, 124px);
+    font-size: var(--fs-h1-post);
     line-height: 0.92;
-    letter-spacing: -0.015em;
+    letter-spacing: var(--ls-page);
     text-transform: lowercase;
     max-width: 14ch;
     padding: 0.25em;
@@ -407,7 +394,7 @@
   .dek{
     font-family: 'Newsreader', Georgia, serif;
     font-style: italic;
-    font-size: clamp(20px, 1.7vw, 26px);
+    font-size: var(--fs-dek);
     line-height: 1.38;
     max-width: 32ch;
     color: rgba(10,10,10,0.78);
@@ -417,28 +404,20 @@
 
   .post .body{
     font-family: 'Newsreader', Georgia, serif;
-    font-size: 17.5px;
+    font-size: var(--fs-body);
     line-height: 1.6;
     letter-spacing: -0.003em;
-    max-width: 63ch;
+    max-width: var(--measure-wide);
   }
   .post .body p{ margin: 0 0 1em 0; text-wrap: pretty; }
   .post .body p:last-child{ margin-bottom: 0; }
   .post .body em{ font-style: italic; }
   .post .body strong{ font-weight: 600; }
-  .post .body a{
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.18em;
-    text-decoration-color: rgba(10,10,10,0.55);
-    transition: text-decoration-color .2s ease;
-  }
-  .post .body a:hover{ text-decoration-color: currentColor; }
 
   .post .body h2{
     font-family: 'Archivo Black', system-ui, sans-serif;
-    font-size: clamp(11px, 0.85vw, 13px);
-    letter-spacing: 0.24em;
+    font-size: var(--fs-meta);
+    letter-spacing: var(--ls-caps-wide);
     text-transform: uppercase;
     font-weight: normal;
     margin: 2.4em 0 0.8em;
@@ -477,12 +456,52 @@
     margin-top: 5vh;
     padding-top: 1.4em;
     border-top: 1px solid rgba(10,10,10,0.35);
-    max-width: 63ch;
+    max-width: var(--measure-wide);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: clamp(11px, 0.85vw, 13px);
+    font-size: var(--fs-meta);
     color: rgba(10,10,10,0.7);
     letter-spacing: 0.02em;
   }
+
+  /* ===================== LINK RECIPE ==================== */
+
+  /* Single underline recipe across the entire page: text-decoration with
+     a color crossfade. Picked over a scaleX pseudo-element so inline prose
+     links wrap correctly across line breaks. One offset, one thickness,
+     one duration, one easing — every link on the page reads the same.
+
+     Rest state: transparent (revealed on hover/focus).
+     Exception: .about p a and .post .body a sit in prose where readers
+     need the underline visible without interaction — these start at
+     --ink-faint so they're discoverable while scanning. */
+  .rail a,
+  .entry .body .link,
+  .socials li a,
+  .blog li a.title,
+  .about p a,
+  .post .body a{
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: transparent;
+    text-underline-offset: var(--underline-offset);
+    transition: text-decoration-color var(--dur-link) var(--ease-link);
+  }
+  .about p a,
+  .post .body a{ text-decoration-color: var(--ink-faint); }
+
+  .rail a:hover,
+  .rail a:focus-visible,
+  .rail a.current,
+  .entry .body .link:hover,
+  .entry .body .link:focus-visible,
+  .socials li a:hover,
+  .socials li a:focus-visible,
+  .blog li a.title:hover,
+  .blog li a.title:focus-visible,
+  .about p a:hover,
+  .about p a:focus-visible,
+  .post .body a:hover,
+  .post .body a:focus-visible{ text-decoration-color: currentColor; }
 
   /* ================================================ RESPONSIVE */
   @media (max-width: 900px){
@@ -498,6 +517,7 @@
     }
     .entry{ padding-bottom: 8vw; }
     .entry .body{ grid-column: 1 / span 12; }
+    .entry .body p{ font-size: clamp(19px, 5vw, 24px); max-width: 36ch; }
     .entry h2,
     .about h1, .blog h1, .socials h1{ font-size: clamp(48px, 14vw, 96px); }
     .entry h2{ margin-bottom: 0.5em; }
@@ -510,6 +530,66 @@
     .post{ padding: 18vh 5vw 16vh; }
     h1.title{ font-size: clamp(40px, 11vw, 80px); }
     .post .body{ font-size: clamp(16px, 4.4vw, 18px); max-width: 100%; }
+  }
+
+  /* ================================================ TWEAK PANEL */
+  #tweak{
+    position: fixed;
+    bottom: 18px;
+    left: 18px;
+    z-index: 100;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: #f4f0e6;
+    background: rgba(10,10,10,0.86);
+    backdrop-filter: blur(6px);
+    padding: 12px 14px;
+    border-radius: 6px;
+    display: grid;
+    gap: 8px;
+    min-width: 260px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+  }
+  #tweak[hidden]{ display: none; }
+  #tweak header{
+    text-transform: uppercase;
+    letter-spacing: var(--ls-caps-wide);
+    font-size: 10px;
+    opacity: 0.55;
+  }
+  #tweak label{
+    display: grid;
+    grid-template-columns: 42px 1fr 64px;
+    align-items: center;
+    gap: 10px;
+  }
+  #tweak label > span{
+    text-transform: lowercase;
+    opacity: 0.75;
+  }
+  #tweak input[type="range"]{
+    width: 100%;
+    accent-color: var(--sun);
+  }
+  #tweak output{
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.9;
+  }
+  #tweak footer{
+    font-size: 10px;
+    opacity: 0.4;
+    text-transform: lowercase;
+    letter-spacing: 0.1em;
+    margin-top: 2px;
+  }
+
+  /* ================================================ A11Y */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
 
 </style>
@@ -526,11 +606,28 @@
 
 <div id="page"></div>
 
+<aside id="tweak" hidden aria-label="Letter-spacing tweak panel">
+  <header>letter-spacing</header>
+  <label>
+    <span>hero</span>
+    <input type="range" id="ls-hero" min="-0.05" max="0.05" step="0.001" value="-0.015" />
+    <output for="ls-hero">-0.015em</output>
+  </label>
+  <label>
+    <span>page</span>
+    <input type="range" id="ls-page" min="-0.05" max="0.05" step="0.001" value="-0.015" />
+    <output for="ls-page">-0.015em</output>
+  </label>
+  <footer>press ` to hide</footer>
+</aside>
+
 <!-- ==================== ROUTE TEMPLATES ==================== -->
 
 <template id="t-home">
-  <div class="ben">ben
-charest</div>
+  <main class="home">
+    <h1 class="ben">ben
+charest</h1>
+  </main>
 </template>
 
 <template id="t-work">
@@ -686,6 +783,7 @@ charest</div>
   };
 
   const mount = document.getElementById('page');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let first = true;
 
   function render(key) {
@@ -699,15 +797,30 @@ charest</div>
     // Post lives under Blog in the nav.
     const active = key === 'post' ? 'blog' : key;
     document.querySelectorAll('.rail a').forEach(function (a) {
-      a.classList.toggle('current', a.dataset.route === active);
+      const isActive = a.dataset.route === active;
+      a.classList.toggle('current', isActive);
+      if (isActive) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
     });
 
     window.scrollTo(0, 0);
     mount.querySelector('.scroll')?.scrollTo(0, 0);
 
-    // Tiny cross-fade on every route change after first paint. Skipped
-    // on initial render so the home wordmark doesn't fade in cold.
+    // Move focus to the new landmark so screen readers announce the
+    // new region. Skipped on the very first render — the page just
+    // loaded, no announcement needed.
     if (!first) {
+      const main = mount.querySelector('main');
+      if (main) {
+        main.tabIndex = -1;
+        main.focus({ preventScroll: true });
+      }
+    }
+
+    // Tiny cross-fade on every route change after first paint. Skipped
+    // on initial render so the home wordmark doesn't fade in cold, and
+    // skipped entirely for users who prefer reduced motion.
+    if (!first && !reduceMotion.matches) {
       mount.animate(
         [{ opacity: 0 }, { opacity: 1 }],
         { duration: 280, easing: 'ease' }
@@ -719,6 +832,39 @@ charest</div>
   function route() { render(routes[location.hash] || 'home'); }
   window.addEventListener('hashchange', route);
   route();
+})();
+</script>
+
+<!-- ==================== TWEAK PANEL ==================== -->
+<script>
+(function () {
+  const panel = document.getElementById('tweak');
+  const root  = document.documentElement;
+
+  const bindings = [
+    { input: document.getElementById('ls-hero'), varName: '--ls-hero' },
+    { input: document.getElementById('ls-page'), varName: '--ls-page' },
+  ];
+
+  function fmt(v) { return Number(v).toFixed(3) + 'em'; }
+
+  bindings.forEach(function (b) {
+    const out = panel.querySelector('output[for="' + b.input.id + '"]');
+    function apply() {
+      root.style.setProperty(b.varName, b.input.value + 'em');
+      out.textContent = fmt(b.input.value);
+    }
+    b.input.addEventListener('input', apply);
+    out.textContent = fmt(b.input.value);
+  });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      panel.hidden = !panel.hidden;
+    }
+  });
 })();
 </script>
 
