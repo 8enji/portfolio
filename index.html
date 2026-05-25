@@ -595,18 +595,43 @@
     /* Wordmark fills width — no rail gutter to respect. */
     .ben{ right: auto; }
 
-    /* Scroll containers (Work, Post) drop the fixed-inset model on
-       Mobile. The page is a regular document — body scrolls. The
-       fade mask would eat ~30% of a phone viewport and is removed.
-       top-spacer / bottom-spacer become normal page padding. */
-    .scroll{
+    /* Scroll containers (Post .scroll, primary-route .stack) use the
+       same fixed-inset + mask model as Desktop. On Mobile the mask
+       is TOP only — the nav bar sits in the fade region, so content
+       scrolling up dissolves behind it. No bottom fade. */
+    .scroll,
+    .stack{
+      position: fixed;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 1;
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 var(--space-lg),
+        #000 100%
+      );
+      scrollbar-width: none;
+    }
+    .scroll::-webkit-scrollbar,
+    .stack::-webkit-scrollbar{ display: none; }
+
+    /* Work renders with class="scroll" (from renderWork), which made
+       it a contained scroll container on Desktop. Inside the stack,
+       that's wrong — the stack owns the scroll. Reset it to a normal
+       block so it flows as a stack child. */
+    .stack > .scroll{
       position: static;
       inset: auto;
       overflow: visible;
       mask-image: none;
-      -webkit-mask-image: none;
     }
-    .top-spacer,
+
+    /* Top-spacer matches fade length so content emerges from the
+       fade exactly when the spacer ends (same trick as Desktop).
+       Bottom-spacer is just edge padding now — no bottom fade. */
+    .top-spacer{ height: var(--space-lg); }
     .bottom-spacer{ height: var(--space-md); }
 
     /* Centered routes (About, Blog, Socials) lose vertical centering.
@@ -971,6 +996,11 @@
   // at any scroll position, which makes the transition unambiguous.
   function attachScrollSpy() {
     if (scrollSpy) scrollSpy.disconnect();
+    // The .stack is now a contained scroll container (fixed inset:0 on
+    // Mobile), so the IO root must be the .stack — not the document
+    // viewport, which doesn't scroll.
+    const stackEl = mount.querySelector('.stack');
+    if (!stackEl) return;
     scrollSpy = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
@@ -984,7 +1014,7 @@
           document.title = SITE.titles[key] || SITE.titles.home;
         }
       });
-    }, { rootMargin: '-50% 0px -49% 0px', threshold: 0 });
+    }, { root: stackEl, rootMargin: '-50% 0px -49% 0px', threshold: 0 });
     STACK_KEYS.forEach(function (key) {
       const el = document.getElementById(key);
       if (el) scrollSpy.observe(el);
