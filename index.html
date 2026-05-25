@@ -655,6 +655,14 @@
       right: auto;
       bottom: auto;
     }
+
+    /* Last section is short on Mobile (5 social links). Without enough
+       document height after it, tapping "Socials" in the nav can't
+       scroll the section to the viewport top — the doc has run out of
+       room. min-height:100svh guarantees enough scroll runway. */
+    .stack > section:last-child{
+      min-height: 100svh;
+    }
   }
 
   /* Top nav bar replaces the rotated rail on narrow or short
