@@ -629,6 +629,26 @@
        per-route padding provides between-section rhythm. */
     .stack{ display: block; }
     .stack > section{ display: block; }
+
+    /* Home as a stack section. min-height 100svh so the wordmark reads
+       as a hero filling roughly one viewport; flex bottom-left anchoring
+       preserves the same composition as the Desktop fixed wordmark.
+       The .ben element has its own 0.25em padding (letterpress mask
+       area). Subtract that from the canvas inset so the visible glyph
+       edge sits at --canvas-pad-x — same math as the Desktop fixed
+       positioning. */
+    .stack > section.home{
+      min-height: 100svh;
+      display: flex;
+      align-items: flex-end;
+      padding: calc(var(--canvas-pad-x) - 0.25em);
+    }
+    .stack > section.home .ben{
+      position: static;
+      left: auto;
+      right: auto;
+      bottom: auto;
+    }
   }
 
   /* Top nav bar replaces the rotated rail on narrow or short
