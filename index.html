@@ -955,6 +955,34 @@
     }
   }
 
+  let scrollSpy = null;
+
+  // Section becomes "active" when its top crosses the middle of the
+  // viewport. rootMargin of `-50% 0px -49% 0px` creates a ~1%-tall
+  // slab at the vertical midpoint; exactly one section intersects it
+  // at any scroll position, which makes the transition unambiguous.
+  function attachScrollSpy() {
+    if (scrollSpy) scrollSpy.disconnect();
+    scrollSpy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        const key = entry.target.id;
+        updateRailCurrent(key);
+        // home → '#/' (matches the existing route parser's idea of root).
+        const hash = key === 'home' ? '#/' : '#/' + key;
+        if (location.hash !== hash) {
+          history.replaceState(null, '', hash);
+          document.body.dataset.page = key;
+          document.title = SITE.titles[key] || SITE.titles.home;
+        }
+      });
+    }, { rootMargin: '-50% 0px -49% 0px', threshold: 0 });
+    STACK_KEYS.forEach(function (key) {
+      const el = document.getElementById(key);
+      if (el) scrollSpy.observe(el);
+    });
+  }
+
   function render() {
     const { key, slug } = parseRoute();
 
@@ -964,6 +992,7 @@
       if (justMounted) {
         mount.replaceChildren(buildStack());
         stackMounted = true;
+        attachScrollSpy();
       }
       document.body.dataset.page = key;
       document.title = SITE.titles[key] || SITE.titles.home;
