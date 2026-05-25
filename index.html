@@ -570,6 +570,12 @@
 
   /* --- MOBILE (≤1023px) --- type, canvas, and (legacy) layout overrides --- */
   @media (max-width: 1023px){
+    /* Smooth scroll for nav-tap and any programmatic scrollIntoView.
+       prefers-reduced-motion (handled by the global block at the bottom
+       of this stylesheet) overrides this for users who want instant
+       jumps. */
+    html{ scroll-behavior: smooth; }
+
     :root{
       /* Type tier — stepped, one fixed value per role. */
       --fs-meta:     12px;
@@ -934,6 +940,21 @@
     });
   }
 
+  // Instant on first paint and when re-mounting the stack from Post.
+  // For nav taps (instant=false) we omit the behavior arg and let the
+  // CSS `scroll-behavior: smooth` rule animate. Passing 'smooth'
+  // explicitly would override any test/test-runner that's neutralized
+  // the CSS, so we keep the source of truth in one place.
+  function scrollToSection(key, opts) {
+    const target = document.getElementById(key);
+    if (!target) return;
+    if (opts && opts.instant) {
+      target.scrollIntoView({ behavior: 'instant', block: 'start' });
+    } else {
+      target.scrollIntoView({ block: 'start' });
+    }
+  }
+
   function render() {
     const { key, slug } = parseRoute();
 
@@ -948,6 +969,7 @@
       document.title = SITE.titles[key] || SITE.titles.home;
       updateRailCurrent(key);
       rewriteExternalLinks();
+      scrollToSection(key, { instant: first || justMounted });
       // Focus the stack landmark on mount so screen readers announce
       // the new region. Scroll-spy updates (Task 4) do NOT refocus —
       // that would yank focus on every scroll.
