@@ -47,14 +47,12 @@
        (≤1023px) and Large (≥1600px) values are set in their media
        queries below. Text never continuously resizes — it snaps
        once at each breakpoint. */
-    --fs-micro:    12px;    /* tweak headers, signoff */
-    --fs-meta:     13px;    /* section labels, entry meta, post h2 */
+    --fs-meta:     13px;    /* section labels, post h2, signoff */
     --fs-link:     13px;    /* rail nav, entry link button */
-    --fs-prose:    24px;    /* entry/about/blog/socials/post prose */
-    --fs-dek:      25px;    /* post dek */
+    --fs-prose:    24px;    /* entry/about/blog/socials/post prose + dek */
     --fs-h1-page:  120px;   /* about/blog/socials h1 + entry h2 */
     --fs-h1-post:  96px;    /* h1.title */
-    --fs-hero:     160px;   /* wordmark */
+    --fs-hero:     200px;   /* wordmark */
 
     /* Caps tracking. Two values — tight for inline meta, wide for labels. */
     --ls-caps-tight: 0.14em;
@@ -75,7 +73,7 @@
        space, not text — these resize continuously without resizing
        any text. Gutter tightened from 30vw → 22vw so post-body
        hits its full 63ch measure even at the 1024px Desktop floor. */
-    --canvas-pad-x:  5vw;   /* left content edge */
+    --canvas-pad-x:  3vw;   /* left content edge */
     --canvas-gutter: 22vw;  /* right gutter (rail lives here) */
 
     /* Measures. */
@@ -147,9 +145,9 @@
     position: fixed;
     z-index: 3;
     font-size: var(--fs-link);
-    top: 50%; right: 2vw;
-    transform: translateY(calc(-50% + 3em)) rotate(90deg);
-    transform-origin: right center;
+    top: 33.33%; right: 2vw;
+    transform: translateY(-33.33%);
+    writing-mode: vertical-rl;
     display: flex;
     gap: 2.2em;
     white-space: nowrap;
@@ -416,7 +414,7 @@
   .dek{
     font-family: 'Newsreader', Georgia, serif;
     font-style: italic;
-    font-size: var(--fs-dek);
+    font-size: var(--fs-prose);
     line-height: 1.38;
     max-width: 32ch;
     color: rgba(10,10,10,0.78);
@@ -547,57 +545,6 @@
     }
   }
 
-  /* ================================================ MENU TOGGLE
-     Mobile-only hamburger button. Hidden on Desktop+Large by the
-     default `display: none` here — the Mobile media query re-displays
-     it. The SVG draws three horizontal lines that morph to an X
-     when the button is in its open state (aria-expanded="true"). */
-  .menu-toggle{
-    display: none;
-    position: fixed;
-    top: calc(env(safe-area-inset-top, 0px) + 12px);
-    right: 12px;
-    z-index: 6;        /* above grain (5), above rail/overlay */
-    width: 44px;
-    height: 44px;
-    padding: 10px;
-    background: transparent;
-    border: 0;
-    cursor: pointer;
-    color: var(--ink);
-    -webkit-tap-highlight-color: transparent;
-  }
-  .menu-toggle:focus-visible{
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-  }
-  .menu-icon{
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  .menu-line{
-    stroke: currentColor;
-    stroke-width: 2px;
-    stroke-linecap: round;
-    transform-origin: center;
-    transition:
-      transform var(--dur) var(--ease),
-      opacity   var(--dur) var(--ease);
-  }
-  /* Open state — three lines morph to X. Top line drops 6px (from
-     y=6 to y=12) and rotates +45°; bottom rises 6px and rotates -45°;
-     middle fades. */
-  .menu-toggle[aria-expanded="true"] .menu-line--top{
-    transform: translateY(6px) rotate(45deg);
-  }
-  .menu-toggle[aria-expanded="true"] .menu-line--middle{
-    opacity: 0;
-  }
-  .menu-toggle[aria-expanded="true"] .menu-line--bottom{
-    transform: translateY(-6px) rotate(-45deg);
-  }
-
   /* ================================================ RESPONSIVE TIERS
      Two breakpoints, three viewport tiers — derived from content's
      stress points, not device classes:
@@ -612,14 +559,12 @@
   /* --- LARGE (≥1600px) --- type tier overrides --- */
   @media (min-width: 1600px){
     :root{
-      --fs-micro:    13px;
       --fs-meta:     14px;
       --fs-link:     14px;
       --fs-prose:    28px;
-      --fs-dek:      29px;
       --fs-h1-page:  160px;
       --fs-h1-post:  128px;
-      --fs-hero:     240px;
+      --fs-hero:     260px;
     }
   }
 
@@ -627,14 +572,12 @@
   @media (max-width: 1023px){
     :root{
       /* Type tier — stepped, one fixed value per role. */
-      --fs-micro:    11px;
       --fs-meta:     12px;
       --fs-link:     12px;
       --fs-prose:    18px;
-      --fs-dek:      19px;
       --fs-h1-page:  64px;
       --fs-h1-post:  52px;
-      --fs-hero:     72px;
+      --fs-hero:     108px;
 
       /* Canvas tier — no rail, so gutter collapses to match pad-x.
          Fixed pixels (not vw) so margins stay consistent across the
@@ -669,53 +612,6 @@
       display: block;
     }
 
-    /* Show the hamburger toggle. */
-    .menu-toggle{ display: block; }
-
-    /* Hamburger overlay: the rail becomes a full-viewport menu when
-       the toggle is open. Paper gradient stays visible — no scrim,
-       no blur. Five links vertically centered in Archivo Black caps
-       at 32px (a step up from --fs-link, still labels-voice). */
-    .rail{
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: var(--space-md);
-      position: fixed;
-      inset: 0;
-      z-index: 4;        /* above page content, below grain (5) and toggle (6) */
-      top: 0;
-      right: 0;
-      transform: none;
-      font-size: 32px;
-      letter-spacing: var(--ls-caps-wide);
-      opacity: 0;
-      visibility: hidden;
-      transition:
-        opacity    var(--dur) var(--ease),
-        visibility 0s linear var(--dur);
-    }
-    body[data-menu-open="true"] .rail{
-      opacity: 1;
-      visibility: visible;
-      transition:
-        opacity    var(--dur) var(--ease),
-        visibility 0s linear 0s;
-    }
-    .rail a{
-      padding: var(--space-xs) var(--space-sm);
-    }
-
-    /* Hide the home wordmark while the overlay is open — the
-       overlay's background is transparent (paper gradient shows
-       through), so without this, the wordmark would peek through
-       the menu and visually compete with the links. */
-    .ben{
-      transition: opacity var(--dur) var(--ease);
-    }
-    body[data-menu-open="true"] .ben{ opacity: 0; }
-
     /* Entry breathing room and meta-stack (carried over from old block). */
     .entry{ padding-bottom: var(--space-md); }
     .entry h2{ margin-bottom: var(--space-xs); }
@@ -727,6 +623,24 @@
 
     /* Post horizontal padding becomes symmetric. */
     .post{ padding: 0 var(--canvas-pad-x); }
+  }
+
+  /* Top nav bar replaces the rotated rail on narrow or short
+     viewports. Same Archivo Black caps and underline recipe — just
+     laid out horizontally across the top instead of rotated down
+     the side. Spans the full top edge so wrapping right-aligns
+     cleanly if a very narrow viewport can't fit one row. */
+  @media (max-width: 1023px), (max-height: 600px){
+    .rail{
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: 12px;
+      right: 12px;
+      transform: none;
+      writing-mode: horizontal-tb;
+      gap: 1em;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
   }
 
   /* ================================================ TWEAK PANEL */
@@ -793,22 +707,10 @@
 </head>
 <body data-page="home">
 
-<button class="menu-toggle"
-        type="button"
-        aria-label="Open menu"
-        aria-expanded="false"
-        aria-controls="primary-nav">
-  <svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-    <line class="menu-line menu-line--top"    x1="3" y1="6"  x2="21" y2="6"  />
-    <line class="menu-line menu-line--middle" x1="3" y1="12" x2="21" y2="12" />
-    <line class="menu-line menu-line--bottom" x1="3" y1="18" x2="21" y2="18" />
-  </svg>
-</button>
-
 <nav id="primary-nav" class="rail" aria-label="Primary">
   <a href="#/"        data-route="home">Home</a>
-  <a href="#/work"    data-route="work">Work</a>
   <a href="#/about"   data-route="about">About</a>
+  <a href="#/work"    data-route="work">Work</a>
   <a href="#/blog"    data-route="blog">Blog</a>
   <a href="#/socials" data-route="socials">Socials</a>
 </nav>
@@ -1032,73 +934,6 @@
     if (!a) return;
     a.classList.add('clicked');
     setTimeout(function () { a.classList.remove('clicked'); }, DUR_MS);
-  });
-})();
-</script>
-
-<!-- ==================== MENU TOGGLE ==================== -->
-<script>
-(function () {
-  const toggle = document.querySelector('.menu-toggle');
-  const rail   = document.getElementById('primary-nav');
-  const body   = document.body;
-  if (!toggle || !rail) return;
-
-  function setOpen(open) {
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    body.dataset.menuOpen = open ? 'true' : 'false';
-    // Lock body scroll while overlay is open so swipes don't drag the
-    // page underneath. Restored when closed.
-    body.style.overflow = open ? 'hidden' : '';
-    if (open) {
-      const firstLink = rail.querySelector('a');
-      if (firstLink) firstLink.focus();
-    } else {
-      toggle.focus();
-    }
-  }
-
-  toggle.addEventListener('click', function () {
-    const isOpen = toggle.getAttribute('aria-expanded') === 'true';
-    setOpen(!isOpen);
-  });
-
-  // Tap any nav link → router navigates; auto-close overlay.
-  rail.addEventListener('click', function (e) {
-    if (e.target.closest('a[href]')) setOpen(false);
-  });
-
-  // Escape closes when overlay is open.
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
-      setOpen(false);
-    }
-  });
-
-  // Focus trap: when overlay is open, Tab cycles within toggle + links.
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Tab') return;
-    if (toggle.getAttribute('aria-expanded') !== 'true') return;
-    const focusables = [toggle, ...rail.querySelectorAll('a')];
-    const first = focusables[0];
-    const last  = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  });
-
-  // If the viewport grows past Mobile (rotation, window resize), close
-  // any stale open-state and clear body scroll lock.
-  const desktopMQ = window.matchMedia('(min-width: 1024px)');
-  desktopMQ.addEventListener('change', function (e) {
-    if (e.matches && toggle.getAttribute('aria-expanded') === 'true') {
-      setOpen(false);
-    }
   });
 })();
 </script>
