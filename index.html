@@ -1014,7 +1014,13 @@
     }
 
     // Desktop branch (and Post on any tier): paged routing as before.
-    stackMounted = false;
+    // Tearing down the stack (entering Post on Mobile, or switching to
+    // Desktop). Disconnect the scroll-spy so it doesn't try to observe
+    // detached sections.
+    if (stackMounted) {
+      if (scrollSpy) { scrollSpy.disconnect(); scrollSpy = null; }
+      stackMounted = false;
+    }
     const renderer = renderers[key] || renderHome;
     const main = renderer(slug);
 
