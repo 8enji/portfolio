@@ -623,6 +623,12 @@
 
     /* Post horizontal padding becomes symmetric. */
     .post{ padding: 0 var(--canvas-pad-x); }
+
+    /* Stacked layout — all five primary routes live in one scrolling
+       document on Mobile. Sections are normal blocks; their existing
+       per-route padding provides between-section rhythm. */
+    .stack{ display: block; }
+    .stack > section{ display: block; }
   }
 
   /* Top nav bar replaces the rotated rail on narrow or short
@@ -742,6 +748,7 @@
   const DUR_MS = parseFloat(cs.getPropertyValue('--dur'));
   const EASE   = cs.getPropertyValue('--ease').trim();
   let first = true;
+  let stackMounted = false;
 
   function parseRoute() {
     const h = location.hash;
@@ -864,8 +871,79 @@
     post:    renderPost
   };
 
+  function isMobile() {
+    return window.matchMedia('(max-width: 1023px)').matches;
+  }
+
+  // Compose all five primary routes into one stack. Each section gets:
+  //   - id matching the route key (used by scroll-spy + scrollIntoView)
+  //   - className from the per-route renderer (preserves .home/.scroll/etc.)
+  //   - innerHTML from the per-route renderer
+  // We strip the outer <main> the renderer produces and re-wrap as <section>.
+  const STACK_KEYS = ['home', 'about', 'work', 'blog', 'socials'];
+
+  function buildStack() {
+    const stack = document.createElement('main');
+    stack.className = 'stack';
+    STACK_KEYS.forEach(function (key) {
+      const rendered = renderers[key]();
+      const sec = document.createElement('section');
+      sec.id = key;
+      sec.className = rendered.className;
+      sec.innerHTML = rendered.innerHTML;
+      stack.appendChild(sec);
+    });
+    return stack;
+  }
+
+  function updateRailCurrent(active) {
+    document.querySelectorAll('.rail a').forEach(function (a) {
+      const isActive = a.dataset.route === active;
+      a.classList.toggle('current', isActive);
+      if (isActive) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  function rewriteExternalLinks() {
+    mount.querySelectorAll('a[href]').forEach(function (a) {
+      const href = a.getAttribute('href');
+      if (!href || href.startsWith('#/') || href.startsWith('mailto:')) return;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    });
+  }
+
   function render() {
     const { key, slug } = parseRoute();
+
+    // Mobile branch: primary routes share one stacked document.
+    if (isMobile() && key !== 'post') {
+      const justMounted = !stackMounted;
+      if (justMounted) {
+        mount.replaceChildren(buildStack());
+        stackMounted = true;
+      }
+      document.body.dataset.page = key;
+      document.title = SITE.titles[key] || SITE.titles.home;
+      updateRailCurrent(key);
+      rewriteExternalLinks();
+      // Focus the stack landmark on mount so screen readers announce
+      // the new region. Scroll-spy updates (Task 4) do NOT refocus —
+      // that would yank focus on every scroll.
+      if (justMounted && !first) {
+        const stackEl = mount.firstElementChild;
+        if (stackEl) {
+          stackEl.tabIndex = -1;
+          stackEl.focus({ preventScroll: true });
+        }
+      }
+      first = false;
+      return;
+    }
+
+    // Desktop branch (and Post on any tier): paged routing as before.
+    stackMounted = false;
     const renderer = renderers[key] || renderHome;
     const main = renderer(slug);
 
@@ -880,22 +958,8 @@
 
     // Post lives under Blog in the nav.
     const active = key === 'post' ? 'blog' : key;
-    document.querySelectorAll('.rail a').forEach(function (a) {
-      const isActive = a.dataset.route === active;
-      a.classList.toggle('current', isActive);
-      if (isActive) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
-
-    // External links open in a new tab. Anything that isn't a #/route
-    // (internal SPA navigation) or a mailto: (OS hand-off) is treated
-    // as external.
-    mount.querySelectorAll('a[href]').forEach(function (a) {
-      const href = a.getAttribute('href');
-      if (!href || href.startsWith('#/') || href.startsWith('mailto:')) return;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-    });
+    updateRailCurrent(active);
+    rewriteExternalLinks();
 
     window.scrollTo(0, 0);
     mount.querySelector('.scroll')?.scrollTo(0, 0);
