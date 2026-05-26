@@ -476,7 +476,7 @@
   }
   .post .body pre code{ padding: 0; background: transparent; }
 
-  .signoff{
+  .post .signoff{
     margin-top: var(--space-md);
     padding-top: var(--space-sm);
     border-top: 1px solid rgba(10,10,10,0.35);
@@ -485,6 +485,20 @@
     font-size: var(--fs-meta);
     color: rgba(10,10,10,0.7);
     letter-spacing: 0.02em;
+  }
+
+  /* Socials signoff — pre-rendered by renderSocials() and hidden by
+     default. The mobile @media block below flips display:block and
+     pins it to the viewport bottom; desktop socials stays unchanged.
+     Lives here (above the @media) so the mobile override wins on
+     source order. */
+  .socials .signoff{
+    display: none;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: var(--fs-meta);
+    letter-spacing: var(--ls-caps-wide);
+    text-transform: uppercase;
+    color: var(--ink-soft);
   }
 
   /* ===================== LINK RECIPE ==================== */
@@ -679,14 +693,131 @@
       bottom: auto;
     }
 
-    /* Last section is short on Mobile (5 social links). Without enough
-       document height after it, tapping "Socials" in the nav can't
-       scroll the section to the viewport top — the doc has run out of
-       room. min-height:100svh guarantees enough scroll runway. */
-    .stack > section:last-child{
-      min-height: 100svh;
+    /* ============ MOBILE REFINEMENTS (baked-in defaults) ============
+       Originally prototyped via the tweak panel; the variants the
+       design landed on are applied unconditionally here. Comments keep
+       the original "fix-*" names so each rule's intent is traceable
+       back to the design review. Four leftover experiments still live
+       in the toggle block below this one. */
+
+    /* hero-clamp + word-tight — scale the wordmark to viewport (76px
+       floor, 108px ceiling) and tighten tracking so "charest" fits
+       inside narrow viewports without clipping. */
+    .ben{
+      font-size: clamp(76px, 28vw, 108px);
+      letter-spacing: -0.04em;
     }
+
+    /* hero-center — vertically center the wordmark instead of bottom-
+       anchoring it; recovers the upper void into a deliberate centered
+       composition. */
+    .stack > section.home{ align-items: center; }
+
+    /* taps — touch targets ≥44×44 (Apple HIG / WCAG 2.5.5). Nav uses
+       line-height for vertical hit area without breaking the wrap row;
+       socials/blog links become padded inline-blocks. Rail gap is
+       tightened in the rail media query below (the rail's own rule
+       comes later in source and would otherwise win the cascade). */
+    .rail a{ line-height: 44px; padding: 0 0.3em; }
+    .socials li a,
+    .blog li a.title{
+      display: inline-block;
+      padding: 12px 0;
+      min-height: 44px;
+    }
+    .socials li{ margin-bottom: 0; }
+
+    /* blog-stack — collapse two-column grid to single column; category
+       above title, title uses full content width. Margin/align overrides
+       from `taps` are folded in here since both touch .blog li. */
+    .blog li{
+      grid-template-columns: 1fr;
+      row-gap: 2px;
+      margin-bottom: var(--space-sm);
+      align-items: center;
+    }
+    .blog li .category{ font-size: 14px; }
+
+    /* meta-role — differentiate role (entry headline) from date (context).
+       Date stays italic; role goes upright + weight 500. Overrides the
+       earlier mobile column-flex rule via cascade order. */
+    .entry .meta{ flex-direction: row; flex-wrap: wrap; }
+    .entry .meta .when{ font-style: italic; }
+    .entry .meta > span:not(.when){
+      font-style: normal;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+
+    /* label-tight — pull section-label toward its first entry so the
+       label reads as a header, not an orphan. (Originally also drew
+       a hairline above; removed so work feels lighter against the
+       gradient.) */
+    .section-label{
+      padding-bottom: 6px;
+      padding-top: var(--space-sm);
+    }
+    .entry{ padding-top: var(--space-xs); }
+
+    /* prose-tight — body leading 1.45 on mobile (was 1.55). Tighter
+       columns read more poetic; desktop measure stays at 1.55. */
+    .entry .body p,
+    .about p,
+    .post .body{
+      line-height: 1.45;
+    }
+
+    /* section-min — uniform 50svh trailing air below about / blog /
+       work so the gap before the next section is the same everywhere.
+       Home is excluded (hero is bottom-anchored on purpose).
+       Socials is excluded too — being the last section, it handles
+       its tail differently below (signoff pinned to viewport bottom). */
+    .stack > section.about,
+    .stack > section.blog{
+      padding-bottom: 50svh;
+    }
+    .stack > section.scroll .bottom-spacer{
+      height: 50svh;
+    }
+
+    /* Socials layout — min-height:100svh so the section spans the
+       viewport when scrolled to; the inner wrapper is a flex column
+       that lets the signoff push itself to the bottom via
+       margin-top:auto. Padding stays at --space-lg so the signoff sits
+       72px from the viewport bottom, not flush against the edge. */
+    .stack > section.socials{
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      /* Override desktop's `align-items: center` — that rule is for
+         horizontal vertical-centering in row flex; in column flex it
+         would center children on the cross axis (horizontal), which
+         would shrink the inner div to its content width. */
+      align-items: stretch;
+    }
+    .stack > section.socials > div{
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .socials .signoff{
+      display: block;
+      margin-top: auto;
+      text-align: right;
+    }
+
+    /* ============ TOGGLEABLE EXPERIMENTS (driven by tweak panel) ============ */
+
+    /* grain-soft — reduce both grain layers ~20% so the noise competes
+       less with the letterpress mask on small viewports. */
+    body.fix-grain-soft::before{ opacity: 0.45; }
+    body.fix-grain-soft::after{ opacity: 0.35; }
+
+    /* scroll-instant — disable smooth-scroll on nav-taps; useful for
+       comparing the 4–5-viewport animated travel against an instant jump. */
+    body.fix-scroll-instant .stack{ scroll-behavior: auto; }
   }
+
 
   /* Top nav bar replaces the rotated rail on narrow or short
      viewports. Same Archivo Black caps and underline recipe — just
@@ -700,7 +831,10 @@
       right: 12px;
       transform: none;
       writing-mode: horizontal-tb;
-      gap: 1em;
+      /* Tighter than the original 1em — compensates for the per-link
+         horizontal padding added by the taps refinement above so all
+         five labels fit on one row at 375px. */
+      gap: 0.4em;
       flex-wrap: wrap;
       justify-content: flex-end;
     }
@@ -741,6 +875,34 @@
     text-transform: lowercase;
     opacity: 0.75;
   }
+  /* Checkbox rows in the "mobile fixes" section: tighter, two-column
+     so the fix name sits next to the toggle and the description fills
+     the remaining width as a dim hint. */
+  #tweak label.fix{
+    grid-template-columns: 16px auto 1fr;
+    gap: 8px;
+    font-size: 11px;
+  }
+  #tweak label.fix > span{
+    opacity: 0.95;
+    text-transform: lowercase;
+  }
+  #tweak label.fix > em{
+    font-style: normal;
+    opacity: 0.45;
+    text-transform: lowercase;
+    text-align: right;
+    font-size: 10px;
+  }
+  #tweak label.fix input[type="checkbox"]{
+    accent-color: var(--sun);
+    margin: 0;
+  }
+  #tweak > header:not(:first-child){
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(244,240,230,0.12);
+  }
   #tweak input[type="range"]{
     width: 100%;
     accent-color: var(--sun);
@@ -780,7 +942,7 @@
 
 <div id="page"></div>
 
-<aside id="tweak" hidden aria-label="Letter-spacing tweak panel">
+<aside id="tweak" hidden aria-label="Tweak panel">
   <header>letter-spacing</header>
   <label>
     <span>hero</span>
@@ -792,6 +954,11 @@
     <input type="range" id="ls-page" min="-0.05" max="0.05" step="0.001" value="-0.015" />
     <output for="ls-page">-0.015em</output>
   </label>
+
+  <header>experiments</header>
+  <label class="fix"><input type="checkbox" data-fix="grain-soft"><span>grain-soft</span><em>softer grain layers</em></label>
+  <label class="fix"><input type="checkbox" data-fix="scroll-instant"><span>scroll-instant</span><em>no smooth scroll on tap</em></label>
+
   <footer>press ` to hide</footer>
 </aside>
 
@@ -889,6 +1056,9 @@
   function renderSocials() {
     const main = document.createElement('main');
     main.className = 'socials';
+    // Signoff is always rendered. On mobile it's pinned to the bottom
+    // of the socials section (flex margin-top:auto, see CSS); on
+    // desktop it stays hidden via the default .signoff display:none.
     main.innerHTML = `
       <div>
         <h1>${SITE.socials.h1}</h1>
@@ -897,6 +1067,7 @@
             <li><a href="${it.href}">${it.name} <span class="handle">${it.handle}</span></a></li>
           `).join('')}
         </ul>
+        <div class="signoff">© Ben Charest</div>
       </div>
     `;
     return main;
@@ -1157,6 +1328,38 @@
     }
     b.input.addEventListener('input', apply);
     out.textContent = fmt(b.input.value);
+  });
+
+  /* Mobile fix toggles. Each checkbox flips a body.fix-<name> class.
+     State persists in localStorage so refreshes preserve the testing
+     setup. Initial DOM state is restored before the user sees the
+     panel, so toggles always read what the CSS is doing. */
+  /* Storage key versioned (v2) so the old v1 entries — which held the
+     9 toggles that are now baked-in defaults — don't re-apply stale
+     state. The 4 remaining experiments start fresh. */
+  const FIX_STORE_KEY = 'mobile-fixes-v2';
+  const fixInputs = panel.querySelectorAll('input[type="checkbox"][data-fix]');
+  function loadFixState() {
+    try { return JSON.parse(localStorage.getItem(FIX_STORE_KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+  function saveFixState(state) {
+    try { localStorage.setItem(FIX_STORE_KEY, JSON.stringify(state)); }
+    catch (e) { /* private mode / disabled storage — ignore */ }
+  }
+  const fixState = loadFixState();
+  fixInputs.forEach(function (cb) {
+    const name = cb.dataset.fix;
+    const cls = 'fix-' + name;
+    if (fixState[name]) {
+      cb.checked = true;
+      document.body.classList.add(cls);
+    }
+    cb.addEventListener('change', function () {
+      document.body.classList.toggle(cls, cb.checked);
+      fixState[name] = cb.checked;
+      saveFixState(fixState);
+    });
   });
 
   window.addEventListener('keydown', function (e) {
