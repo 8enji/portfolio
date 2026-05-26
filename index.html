@@ -570,12 +570,6 @@
 
   /* --- MOBILE (≤1023px) --- type, canvas, and (legacy) layout overrides --- */
   @media (max-width: 1023px){
-    /* Smooth scroll for nav-tap and any programmatic scrollIntoView.
-       prefers-reduced-motion (handled by the global block at the bottom
-       of this stylesheet) overrides this for users who want instant
-       jumps. */
-    html{ scroll-behavior: smooth; }
-
     :root{
       /* Type tier — stepped, one fixed value per role. */
       --fs-meta:     12px;
@@ -606,6 +600,10 @@
       overflow-y: auto;
       overflow-x: hidden;
       z-index: 1;
+      /* Smooth nav-tap scrolls. scroll-behavior is read from the
+         scroll container — `html` doesn't apply here. Browsers
+         skip the animation when the OS has reduce-motion set. */
+      scroll-behavior: smooth;
       mask-image: linear-gradient(
         to bottom,
         transparent 0,
@@ -974,21 +972,32 @@
   }
 
   // Instant on first paint and when re-mounting the stack from Post.
-  // For nav taps (instant=false) we omit the behavior arg and let the
-  // CSS `scroll-behavior: smooth` rule animate. Passing 'smooth'
-  // explicitly would override any test/test-runner that's neutralized
-  // the CSS, so we keep the source of truth in one place.
+  // We drive the stack scroller directly instead of scrollIntoView —
+  // scrollIntoView's smooth behavior on a non-root container is flaky
+  // across browsers (e.g. Chrome silently no-ops some adjacent jumps).
+  // Suppress scroll-spy while a smooth scroll is in flight: the spy and
+  // render() both write to the active rail link, and the spy fires for
+  // every section the slab crosses during the animation — left
+  // unsuppressed it can overwrite the destination set by render().
   function scrollToSection(key, opts) {
     const target = document.getElementById(key);
-    if (!target) return;
-    if (opts && opts.instant) {
-      target.scrollIntoView({ behavior: 'instant', block: 'start' });
-    } else {
-      target.scrollIntoView({ block: 'start' });
+    const stack = mount.querySelector('.stack');
+    if (!target || !stack) return;
+    const instant = opts && opts.instant;
+    if (!instant) {
+      spyLock = true;
+      clearTimeout(spyUnlockTimer);
+      spyUnlockTimer = setTimeout(function () { spyLock = false; }, 1500);
     }
+    stack.scrollTo({
+      top: target.offsetTop,
+      behavior: instant ? 'instant' : 'smooth',
+    });
   }
 
   let scrollSpy = null;
+  let spyLock = false;
+  let spyUnlockTimer = 0;
 
   // Section becomes "active" when its top crosses the middle of the
   // viewport. rootMargin of `-50% 0px -49% 0px` creates a ~1%-tall
@@ -1002,6 +1011,7 @@
     const stackEl = mount.querySelector('.stack');
     if (!stackEl) return;
     scrollSpy = new IntersectionObserver(function (entries) {
+      if (spyLock) return;
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
         const key = entry.target.id;
