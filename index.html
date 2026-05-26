@@ -246,8 +246,10 @@
   .top-spacer,
   .bottom-spacer{ height: var(--space-2xl); }
 
+  /* Tight against the entries below — the label reads as a header
+     for its following entries, not an orphan block above them. */
   .section-label{
-    padding: var(--space-xl) var(--canvas-gutter) var(--space-sm) var(--canvas-pad-x);
+    padding: var(--space-sm) var(--canvas-gutter) 6px var(--canvas-pad-x);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: var(--fs-meta);
     letter-spacing: var(--ls-caps-wide);
@@ -255,10 +257,9 @@
     color: var(--ink-soft);
   }
   .top-spacer + .section-label{ padding-top: 0; }
-  .entry + .section-label{ padding-top: var(--space-lg); }
 
   .entry{
-    padding: var(--space-sm) var(--canvas-gutter) var(--space-md) var(--canvas-pad-x);
+    padding: var(--space-xs) var(--canvas-gutter) var(--space-md) var(--canvas-pad-x);
     display: grid;
     grid-template-columns: repeat(12, 1fr);
     column-gap: 1.5vw;
@@ -268,7 +269,9 @@
   .entry:last-of-type{ padding-bottom: var(--space-md); }
 
   /* Italic-dim recipe — same as .blog .category and .socials .handle.
-     Single voice for "secondary/supporting" text across the site. */
+     Single voice for "secondary/supporting" text across the site.
+     Then role/date are differentiated: date stays italic-dim, role
+     goes upright weight 500 + ink-soft so the headline reads first. */
   .entry .meta{
     grid-column: 1 / span 12;
     display: flex;
@@ -280,6 +283,12 @@
     font-style: italic;
     font-size: var(--fs-prose);
     color: var(--ink-dim);
+  }
+  .entry .meta .when{ font-style: italic; }
+  .entry .meta > span:not(.when){
+    font-style: normal;
+    font-weight: 500;
+    color: var(--ink-soft);
   }
 
   .entry h2{ grid-column: 1 / span 12; }
@@ -655,10 +664,11 @@
       display: block;
     }
 
-    /* Entry breathing room and meta-stack (carried over from old block). */
+    /* Entry breathing room and meta gap (layout direction and role/date
+       typography are universal — see desktop rules above). */
     .entry{ padding-bottom: var(--space-md); }
     .entry h2{ margin-bottom: var(--space-xs); }
-    .entry .meta{ flex-direction: column; gap: var(--space-xs); }
+    .entry .meta{ gap: var(--space-xs); }
 
     /* Centered routes keep their padding spec; layout-flip to top-anchored
        happens in Task 3. Symmetric horizontal padding (no rail gutter). */
@@ -738,27 +748,6 @@
     }
     .blog li .category{ font-size: 14px; }
 
-    /* meta-role — differentiate role (entry headline) from date (context).
-       Date stays italic; role goes upright + weight 500. Overrides the
-       earlier mobile column-flex rule via cascade order. */
-    .entry .meta{ flex-direction: row; flex-wrap: wrap; }
-    .entry .meta .when{ font-style: italic; }
-    .entry .meta > span:not(.when){
-      font-style: normal;
-      font-weight: 500;
-      color: var(--ink-soft);
-    }
-
-    /* label-tight — pull section-label toward its first entry so the
-       label reads as a header, not an orphan. (Originally also drew
-       a hairline above; removed so work feels lighter against the
-       gradient.) */
-    .section-label{
-      padding-bottom: 6px;
-      padding-top: var(--space-sm);
-    }
-    .entry{ padding-top: var(--space-xs); }
-
     /* prose-tight — body leading 1.45 on mobile (was 1.55). Tighter
        columns read more poetic; desktop measure stays at 1.55. */
     .entry .body p,
@@ -767,17 +756,17 @@
       line-height: 1.45;
     }
 
-    /* section-min — uniform 50svh trailing air below about / blog /
+    /* section-min — uniform 40svh trailing air below about / blog /
        work so the gap before the next section is the same everywhere.
        Home is excluded (hero is bottom-anchored on purpose).
        Socials is excluded too — being the last section, it handles
        its tail differently below (signoff pinned to viewport bottom). */
     .stack > section.about,
     .stack > section.blog{
-      padding-bottom: 50svh;
+      padding-bottom: 40svh;
     }
     .stack > section.scroll .bottom-spacer{
-      height: 50svh;
+      height: 40svh;
     }
 
     /* Socials layout — min-height:100svh so the section spans the
