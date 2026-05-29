@@ -77,7 +77,8 @@ window.SITE = {
 
   about: {
     h1: 'about',
-    bodyHtml: `I'm Ben — a senior software engineer based in Brooklyn. I've spent the last decade on the parts of software you're supposed to forget: playback at <em>Netflix</em>, ingest pipelines at <em>Amazon</em>, set-top firmware before that. Outside the day job I keep one personal project moving at a time, currently a privacy-first DNS resolver called <em>veil</em>. Off the clock: long-distance cycling, letterpress at the Arm most Sundays, and a record collection biased toward Canadian post-rock. The best way to reach me is <a href="mailto:bcharest.dev@gmail.com">bcharest.dev@gmail.com</a>.`
+    bodyHtml: `<p>Hey! I'm Ben. I've worked as a backend software engineer at <em>Netflix</em> and <em>Amazon</em>, and I am pretty into coding some projects on the side. I really like turning complex problems into simple, elegant solutions, and I am honestly pretty excited for the future of SWE.</p>
+<p>Outside of work, I am passionate about fitness: rock climbing, lifting, biking, etc. I also love traveling and like going to places less known and exploring. For music, <em>Bladee</em> and <em>Fakemink</em> have been on repeat. And, I am trying to get better at cooking and reading more. Reach me at <a href="mailto:bcharest.dev@gmail.com">bcharest.dev@gmail.com</a> or find my work on <a href="https://github.com/8enji">GitHub</a>.</p>`
   },
 
   blog: {

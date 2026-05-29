@@ -361,6 +361,7 @@
     max-width: var(--measure-narrow);
     text-wrap: pretty;
   }
+  .about p + p{ margin-top: var(--space-sm); }
   .blog ul,
   .socials ul{ list-style: none; }
   .blog ul{ line-height: 1.35; }
@@ -1020,7 +1021,7 @@
     main.innerHTML = `
       <div>
         <h1>${SITE.about.h1}</h1>
-        <p>${SITE.about.bodyHtml}</p>
+        ${SITE.about.bodyHtml}
       </div>
     `;
     return main;
