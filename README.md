@@ -26,3 +26,10 @@ rebuilding. All post slugs must match a post in `content.js`.
 `social-preview.png` is the 1200 × 630 sharing image. Its editable source is
 `social-preview.svg`. After deployment, submit `/sitemap.xml` in Google Search
 Console and inspect the public `/`, `/about/`, and `/work/` URLs.
+
+## Deployment
+
+The `main` branch deploys to the existing `portfolio` project on Vercel in
+`8enjis-projects`. Vercel runs `node scripts/build.mjs` and serves the repository
+root as static files using `vercel.json`. The apex domain redirects to
+`www.bencharest.com`.
