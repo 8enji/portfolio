@@ -3,12 +3,33 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Ben Charest</title>
+<title>Ben Charest — Backend Software Engineer</title>
+<meta name="description" content="Ben Charest is a backend software engineer with experience at Netflix and Amazon, building distributed systems and tools for AI coding agents." />
+<meta name="author" content="Ben Charest" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://www.bencharest.com/" />
+<meta property="og:title" content="Ben Charest — Backend Software Engineer" />
+<meta property="og:description" content="Ben Charest is a backend software engineer with experience at Netflix and Amazon, building distributed systems and tools for AI coding agents." />
+<meta property="og:url" content="https://www.bencharest.com/" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://www.bencharest.com/social-preview.png" />
+<meta property="og:site_name" content="Ben Charest" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Ben Charest — Backend Software Engineer" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:creator" content="@bcharest_dev" />
+<meta name="twitter:title" content="Ben Charest — Backend Software Engineer" />
+<meta name="twitter:description" content="Ben Charest is a backend software engineer with experience at Netflix and Amazon, building distributed systems and tools for AI coding agents." />
+<meta name="twitter:image" content="https://www.bencharest.com/social-preview.png" />
+<meta name="twitter:image:alt" content="Ben Charest — Backend Software Engineer" />
+<script type="application/ld+json" id="structured-data">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://www.bencharest.com/#person","name":"Ben Charest","url":"https://www.bencharest.com/","jobTitle":"Backend Software Engineer","sameAs":["https://www.linkedin.com/in/ben-charest/","https://github.com/8enji","https://x.com/bcharest_dev"]},{"@type":"WebSite","@id":"https://www.bencharest.com/#website","url":"https://www.bencharest.com/","name":"Ben Charest","inLanguage":"en","author":{"@id":"https://www.bencharest.com/#person"}},{"@type":"WebPage","@id":"https://www.bencharest.com/#webpage","url":"https://www.bencharest.com/","name":"Ben Charest — Backend Software Engineer","description":"Ben Charest is a backend software engineer with experience at Netflix and Amazon, building distributed systems and tools for AI coding agents.","inLanguage":"en","isPartOf":{"@id":"https://www.bencharest.com/#website"},"about":{"@id":"https://www.bencharest.com/#person"}}]}</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-<link rel="preload" href="fonts/Drowner-Free.otf" as="font" type="font/otf" crossorigin />
+<link rel="preload" href="/fonts/Drowner-Free.otf" as="font" type="font/otf" crossorigin />
 
 <style>
   /* =====================================================
@@ -20,7 +41,7 @@
 
   @font-face{
     font-family: 'Drowner';
-    src: url('fonts/Drowner-Free.otf') format('opentype');
+    src: url('/fonts/Drowner-Free.otf') format('opentype');
     font-display: swap;
   }
 
@@ -120,13 +141,13 @@
     background-repeat: repeat;
   }
   body::before{
-    background-image: url("grain-dark.png");
+    background-image: url("/grain-dark.png");
     background-size: 360px 360px;
     mix-blend-mode: multiply;
     opacity: .55;
   }
   body::after{
-    background-image: url("grain-light.png");
+    background-image: url("/grain-light.png");
     background-size: 420px 420px;
     mix-blend-mode: screen;
     opacity: .45;
@@ -184,10 +205,10 @@
      - text-shadow  → soft halo behind the glyphs (the "ink bleed").
                       Sized in em so it scales across heading sizes. */
   .ben, .work h1,
-  .about h1, .blog h1, .socials h1,
+  .about h1, .blog h1, .socials h1, .section-title,
   h1.title{
-    -webkit-mask-image: url("letterpress-mask.png"), url("crackle-mask.png");
-            mask-image: url("letterpress-mask.png"), url("crackle-mask.png");
+    -webkit-mask-image: url("/letterpress-mask.png"), url("/crackle-mask.png");
+            mask-image: url("/letterpress-mask.png"), url("/crackle-mask.png");
     -webkit-mask-repeat: repeat, repeat;
             mask-repeat: repeat, repeat;
     -webkit-mask-size: 360px 360px, 960px 960px;
@@ -221,6 +242,21 @@
     z-index: 2;
     font-family: 'Drowner', Georgia, serif;
     white-space: pre-line;
+  }
+
+  .home-summary{
+    position: fixed;
+    top: var(--space-lg);
+    left: var(--canvas-pad-x);
+    max-width: 32ch;
+    margin-right: var(--canvas-gutter);
+    font-size: var(--fs-prose);
+    line-height: 1.45;
+  }
+  @media (max-width: 1023px){
+    .home{ min-height: 100svh; padding: var(--space-lg) var(--canvas-pad-x); display: flex; flex-direction: column; justify-content: center; }
+    .home .ben{ position: static; margin-left: -0.25em; }
+    .home-summary{ position: static; margin: var(--space-md) 0 0; }
   }
 
   /* ===================================================== WORK */
@@ -259,7 +295,7 @@
      names live in the prose; only the page title uses display type. */
   .work > div{ max-width: var(--measure-narrow); font-size: var(--fs-prose); }
   .work-group + .work-group{ margin-top: var(--space-md); }
-  .work-group h2{
+  .work-group h2, .work-group h3{
     margin-bottom: var(--space-sm);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: var(--fs-meta);
@@ -275,7 +311,7 @@
   /* =========================== PRIMARY PAGE TYPOGRAPHY */
   /* All primary pages share one display heading. */
   .work h1,
-  .about h1, .blog h1, .socials h1{
+  .about h1, .blog h1, .socials h1, .section-title{
     font-family: 'Drowner', Georgia, serif;
     font-weight: 400;
     font-size: var(--fs-h1-page);
@@ -604,18 +640,14 @@
       display: flex;
     }
 
-    /* Home as a stack section. min-height 100svh so the wordmark reads
-       as a hero filling roughly one viewport; flex bottom-left anchoring
-       preserves the same composition as the Desktop fixed wordmark.
-       The .ben element has its own 0.25em padding (letterpress mask
-       area). Subtract that from the canvas inset so the visible glyph
-       edge sits at --canvas-pad-x — same math as the Desktop fixed
-       positioning. */
+    /* Keep the wordmark and engineering summary together in the hero. */
     .stack > section.home{
       min-height: 100svh;
       display: flex;
-      align-items: flex-end;
-      padding: calc(var(--canvas-pad-x) - 0.25em);
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: var(--space-lg) var(--canvas-pad-x);
     }
     .stack > section.home .ben{
       position: static;
@@ -638,11 +670,6 @@
       font-size: clamp(76px, 28vw, 108px);
       letter-spacing: -0.04em;
     }
-
-    /* hero-center — vertically center the wordmark instead of bottom-
-       anchoring it; recovers the upper void into a deliberate centered
-       composition. */
-    .stack > section.home{ align-items: center; }
 
     /* taps — touch targets ≥44×44 (Apple HIG / WCAG 2.5.5). Nav uses
        line-height for vertical hit area without breaking the wrap row;
@@ -812,14 +839,15 @@
 <body data-page="home">
 
 <nav id="primary-nav" class="rail" aria-label="Primary">
-  <a href="#/"        data-route="home">Home</a>
-  <a href="#/about"   data-route="about">About</a>
-  <a href="#/work"    data-route="work">Work</a>
-  <a href="#/blog"    data-route="blog">Blog</a>
-  <a href="#/socials" data-route="socials">Socials</a>
+  <a href="/" data-route="home" class="current" aria-current="page">Home</a>
+  <a href="/about/" data-route="about">About</a>
+  <a href="/work/" data-route="work">Work</a>
+  <a href="/blog/" data-route="blog">Blog</a>
+  <a href="/socials/" data-route="socials">Socials</a>
 </nav>
 
-<div id="page"></div>
+<div id="page"><main class="home"><h1 class="ben">ben
+charest</h1><p class="home-summary">Backend software engineer building distributed systems and tools for AI coding agents.</p></main></div>
 <div id="scroll-cue" class="scroll-cue" hidden aria-hidden="true">Scroll to explore ↓</div>
 
 <aside id="tweak" hidden aria-label="Tweak panel">
@@ -843,7 +871,8 @@
 </aside>
 
 <!-- ==================== ROUTER ==================== -->
-<script src="content.js?v=3"></script>
+<script src="/content.js?v=4"></script>
+<script src="/pages.js?v=1"></script>
 <script>
 (function () {
   const mount = document.getElementById('page');
@@ -854,123 +883,35 @@
   let first = true;
   let stackMounted = false;
 
-  function parseRoute() {
-    const h = location.hash;
-    if (!h || h === '#/' || h === '') return { key: 'home' };
-    const m = h.match(/^#\/post(?:\/(.+))?$/);
-    if (m) return { key: 'post', slug: m[1] || null };
-    const map = { '#/work': 'work', '#/about': 'about', '#/blog': 'blog', '#/socials': 'socials' };
-    return { key: map[h] || 'home' };
+  // Migrate bookmarked hash URLs to the corresponding crawlable URL.
+  if (location.hash.startsWith('#/')) {
+    const legacy = Portfolio.route(location.hash.slice(1));
+    history.replaceState(null, '', legacy.key === 'notfound' ? '/404.html' : Portfolio.path(legacy.key, legacy.slug));
   }
 
-  function resolvePost(slug) {
-    if (slug && SITE.posts[slug]) return { slug, post: SITE.posts[slug] };
-    const firstSlug = Object.keys(SITE.posts)[0];
-    return { slug: firstSlug, post: SITE.posts[firstSlug] };
+  function parseRoute() { return Portfolio.route(location.pathname); }
+
+  function renderPage(key, slug) {
+    const template = document.createElement('template');
+    template.innerHTML = Portfolio.render(key, slug);
+    return template.content.firstElementChild;
   }
 
-  function renderHome() {
-    const main = document.createElement('main');
-    main.className = 'home';
-    const h1 = document.createElement('h1');
-    h1.className = 'ben';
-    h1.textContent = SITE.home.wordmark;
-    main.appendChild(h1);
-    return main;
+  function updateMetadata(key, slug) {
+    const meta = Portfolio.metadata(key, slug);
+    document.title = meta.title;
+    document.querySelector('link[rel="canonical"]').href = meta.url;
+    ['description', 'robots'].forEach(name => {
+      document.querySelector('meta[name="' + name + '"]').content = meta[name];
+    });
+    ['title', 'description', 'url', 'type', 'image'].forEach(name => {
+      document.querySelector('meta[property="og:' + name + '"]').content = meta[name];
+    });
+    ['title', 'description', 'image'].forEach(name => {
+      document.querySelector('meta[name="twitter:' + name + '"]').content = meta[name];
+    });
+    document.getElementById('structured-data').textContent = JSON.stringify(Portfolio.structuredData(key, slug));
   }
-
-  function renderWork() {
-    const main = document.createElement('main');
-    main.className = 'scroll work';
-    main.innerHTML = `
-      <div>
-        <h1>${SITE.work.h1}</h1>
-        ${SITE.work.sections.map((section, index) => `
-          <section class="work-group" aria-labelledby="work-group-${index}">
-            <h2 id="work-group-${index}">${section.label}</h2>
-            <ul class="work-list">
-              ${section.entries.map(e => `
-                <li>
-                  <p><strong class="work-name">${e.linkHref ? `<a href="${e.linkHref}">${e.name}</a>` : e.name}</strong> — ${e.body}</p>
-                </li>
-              `).join('')}
-            </ul>
-          </section>
-        `).join('')}
-      </div>
-    `;
-    return main;
-  }
-
-  function renderAbout() {
-    const main = document.createElement('main');
-    main.className = 'about';
-    main.innerHTML = `
-      <div>
-        <h1>${SITE.about.h1}</h1>
-        ${SITE.about.bodyHtml}
-      </div>
-    `;
-    return main;
-  }
-
-  function renderBlog() {
-    const main = document.createElement('main');
-    main.className = 'blog';
-    main.innerHTML = `
-      <div>
-        <h1>${SITE.blog.h1}</h1>
-        <ul>
-          ${SITE.blog.items.map(it => `
-            <li><span class="category">${it.category}</span><a class="title" href="#/post/${it.slug}">${it.title}</a></li>
-          `).join('')}
-        </ul>
-      </div>
-    `;
-    return main;
-  }
-
-  function renderSocials() {
-    const main = document.createElement('main');
-    main.className = 'socials';
-    // The mobile signoff sits below the links; desktop keeps it hidden.
-    main.innerHTML = `
-      <div>
-        <h1>${SITE.socials.h1}</h1>
-        <ul>
-          ${SITE.socials.items.map(it => `
-            <li><a href="${it.href}">${it.name} <span class="handle">${it.handle}</span></a></li>
-          `).join('')}
-        </ul>
-        <div class="signoff">© Ben Charest</div>
-      </div>
-    `;
-    return main;
-  }
-
-  function renderPost(slug) {
-    const { post } = resolvePost(slug);
-    const main = document.createElement('main');
-    main.className = 'scroll post';
-    main.innerHTML = `
-      <article>
-        <h1 class="title">${post.title}</h1>
-        <p class="dek">${post.dek}</p>
-        <div class="body">${post.bodyHtml}</div>
-        <div class="signoff">${post.signoff}</div>
-      </article>
-    `;
-    return main;
-  }
-
-  const renderers = {
-    home:    renderHome,
-    work:    renderWork,
-    about:   renderAbout,
-    blog:    renderBlog,
-    socials: renderSocials,
-    post:    renderPost
-  };
 
   function isMobile() {
     return window.matchMedia('(max-width: 1023px)').matches;
@@ -987,17 +928,30 @@
   //   - className from the per-route renderer (preserves .home/.scroll/etc.)
   //   - innerHTML from the per-route renderer
   // We strip the outer <main> the renderer produces and re-wrap as <section>.
-  const STACK_KEYS = ['home', 'about', 'work', 'blog', 'socials'];
+  const STACK_KEYS = Portfolio.keys;
 
   function buildStack() {
     const stack = document.createElement('main');
     stack.className = 'stack';
     STACK_KEYS.forEach(function (key) {
-      const rendered = renderers[key]();
+      const rendered = renderPage(key);
       const sec = document.createElement('section');
       sec.id = key;
       sec.className = rendered.className;
       sec.innerHTML = rendered.innerHTML;
+      if (key !== 'home') {
+        const heading = sec.querySelector('h1');
+        const h2 = document.createElement('h2');
+        h2.className = 'section-title';
+        h2.textContent = heading.textContent;
+        heading.replaceWith(h2);
+        sec.querySelectorAll('.work-group h2').forEach(function (heading) {
+          const h3 = document.createElement('h3');
+          h3.id = heading.id;
+          h3.textContent = heading.textContent;
+          heading.replaceWith(h3);
+        });
+      }
       stack.appendChild(sec);
     });
     return stack;
@@ -1015,7 +969,7 @@
   function rewriteExternalLinks() {
     mount.querySelectorAll('a[href]').forEach(function (a) {
       const href = a.getAttribute('href');
-      if (!href || href.startsWith('#/') || href.startsWith('mailto:')) return;
+      if (!href || !/^https?:/.test(href)) return;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
     });
@@ -1067,12 +1021,12 @@
         if (!entry.isIntersecting) return;
         const key = entry.target.id;
         updateRailCurrent(key);
-        // home → '#/' (matches the existing route parser's idea of root).
-        const hash = key === 'home' ? '#/' : '#/' + key;
-        if (location.hash !== hash) {
-          history.replaceState(null, '', hash);
+        // Scrolling keeps the address and metadata aligned with the section.
+        const pathname = Portfolio.path(key);
+        if (location.pathname !== pathname) {
+          history.replaceState(null, '', pathname);
           document.body.dataset.page = key;
-          document.title = SITE.titles[key] || SITE.titles.home;
+          updateMetadata(key);
         }
       });
     }, { root: stackEl, rootMargin: '-50% 0px -49% 0px', threshold: 0 });
@@ -1086,7 +1040,7 @@
     const { key, slug } = parseRoute();
 
     // Mobile branch: primary routes share one stacked document.
-    if (isMobile() && key !== 'post') {
+    if (isMobile() && Portfolio.keys.includes(key)) {
       const justMounted = !stackMounted;
       if (justMounted) {
         mount.replaceChildren(buildStack());
@@ -1094,7 +1048,7 @@
         attachScrollSpy();
       }
       document.body.dataset.page = key;
-      document.title = SITE.titles[key] || SITE.titles.home;
+      updateMetadata(key);
       updateRailCurrent(key);
       rewriteExternalLinks();
       scrollToSection(key, { instant: first || justMounted });
@@ -1118,17 +1072,12 @@
       if (scrollSpy) { scrollSpy.disconnect(); scrollSpy = null; }
       stackMounted = false;
     }
-    const renderer = renderers[key] || renderHome;
-    const main = renderer(slug);
+    const main = renderPage(key, slug);
 
     mount.replaceChildren(main);
     document.body.dataset.page = key;
 
-    if (key === 'post') {
-      document.title = resolvePost(slug).post.browserTitle;
-    } else {
-      document.title = SITE.titles[key] || SITE.titles.home;
-    }
+    updateMetadata(key, slug);
 
     // Post lives under Blog in the nav.
     const active = key === 'post' ? 'blog' : key;
@@ -1167,7 +1116,24 @@
     render();
   });
 
-  window.addEventListener('hashchange', render);
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || url.hash || url.search) return;
+    if (Portfolio.route(url.pathname).key === 'notfound') return;
+    event.preventDefault();
+    history.pushState(null, '', url.pathname);
+    render();
+  });
+  window.addEventListener('popstate', render);
+  window.addEventListener('hashchange', function () {
+    if (location.hash.startsWith('#/')) {
+      const route = Portfolio.route(location.hash.slice(1));
+      history.replaceState(null, '', route.key === 'notfound' ? '/404.html' : Portfolio.path(route.key, route.slug));
+      render();
+    }
+  });
   window.addEventListener('resize', updateScrollCue);
   document.fonts.ready.then(updateScrollCue);
   render();

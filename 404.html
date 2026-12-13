@@ -1,0 +1,1223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Page not found — Ben Charest</title>
+<meta name="description" content="The requested page could not be found." />
+<meta name="author" content="Ben Charest" />
+<meta name="robots" content="noindex, follow" />
+<link rel="canonical" href="https://www.bencharest.com/404.html" />
+<meta property="og:title" content="Page not found — Ben Charest" />
+<meta property="og:description" content="The requested page could not be found." />
+<meta property="og:url" content="https://www.bencharest.com/404.html" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://www.bencharest.com/social-preview.png" />
+<meta property="og:site_name" content="Ben Charest" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Ben Charest — Backend Software Engineer" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:creator" content="@bcharest_dev" />
+<meta name="twitter:title" content="Page not found — Ben Charest" />
+<meta name="twitter:description" content="The requested page could not be found." />
+<meta name="twitter:image" content="https://www.bencharest.com/social-preview.png" />
+<meta name="twitter:image:alt" content="Ben Charest — Backend Software Engineer" />
+<script type="application/ld+json" id="structured-data">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://www.bencharest.com/#person","name":"Ben Charest","url":"https://www.bencharest.com/","jobTitle":"Backend Software Engineer","sameAs":["https://www.linkedin.com/in/ben-charest/","https://github.com/8enji","https://x.com/bcharest_dev"]},{"@type":"WebSite","@id":"https://www.bencharest.com/#website","url":"https://www.bencharest.com/","name":"Ben Charest","inLanguage":"en","author":{"@id":"https://www.bencharest.com/#person"}},{"@type":"WebPage","@id":"https://www.bencharest.com/404.html#webpage","url":"https://www.bencharest.com/404.html","name":"Page not found — Ben Charest","description":"The requested page could not be found.","inLanguage":"en","isPartOf":{"@id":"https://www.bencharest.com/#website"},"about":{"@id":"https://www.bencharest.com/#person"}}]}</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="preload" href="/fonts/Drowner-Free.otf" as="font" type="font/otf" crossorigin />
+
+<style>
+  /* =====================================================
+     PORTFOLIO SPA
+     Shell owns the paper (gradient + grain), rail nav, and
+     SVG filters — they persist across every route. Only the
+     contents of <div id="page"> swap on navigation.
+     ===================================================== */
+
+  @font-face{
+    font-family: 'Drowner';
+    src: url('/fonts/Drowner-Free.otf') format('opentype');
+    font-display: swap;
+  }
+
+  :root{
+    --sun:       #ffe600;
+    --amber:     #ffb300;
+    --orange:    #ff6a00;
+    --ember:     #d83a14;
+    --red:       #ff1a00;
+    --ink:       #0a0a0a;
+    --ink-soft:  rgba(10,10,10,0.62);
+    --ink-faint: rgba(10,10,10,0.55);
+    --ink-dim:   rgba(10,10,10,0.5);
+
+    --bg-gradient:
+      radial-gradient(circle at 18% 22%, var(--ember) 0%, rgba(216,58,20,0) 18%),
+      radial-gradient(circle at 20% 25%, var(--orange) 0%, rgba(255,106,0,0) 32%),
+      radial-gradient(circle at 25% 30%, var(--amber) 0%, rgba(255,179,0,0) 55%),
+      linear-gradient(90deg, rgba(255,26,0,0) 55%, var(--red) 100%),
+      radial-gradient(circle at 50% 50%, var(--sun) 0%, var(--sun) 100%);
+
+    /* === TYPE SCALE (stepped, one value per role per tier) ===
+       Defaults are the Desktop tier (1024–1599px viewport). Mobile
+       (≤1023px) and Large (≥1600px) values are set in their media
+       queries below. Text never continuously resizes — it snaps
+       once at each breakpoint. */
+    --fs-meta:     13px;    /* section labels, post h2, signoff */
+    --fs-link:     13px;    /* rail navigation */
+    --fs-prose:    24px;    /* work/about/blog/socials/post prose + dek */
+    --fs-h1-page:  120px;   /* primary page headings */
+    --fs-h1-post:  96px;    /* h1.title */
+    --fs-hero:     200px;   /* wordmark */
+
+    /* Caps tracking. Two values — tight for inline meta, wide for labels. */
+    --ls-caps-tight: 0.14em;
+    --ls-caps-wide:  0.22em;
+
+    /* === SPACING SCALE (rem-based, anchored to html 18px) ===
+       One ramp, used horizontally and vertically. Every gap is a
+       multiple of body type. Each step is 2× the last. */
+    --space-xs:   0.5rem;   /*   9px — hairline, inline gaps */
+    --space-sm:   1rem;     /*  18px — component-internal */
+    --space-md:   2rem;     /*  36px — heading → body, sibling gaps */
+    --space-lg:   4rem;     /*  72px — between sections within a route */
+    --space-xl:   8rem;     /* 144px — major region breaks */
+    --space-2xl:  12rem;    /* 216px — page edges, scroll-route inset */
+
+    /* === CANVAS COMPOSITION (viewport-bound) ===
+       Fluid in vw so the canvas breathes with the viewport. Empty
+       space, not text — these resize continuously without resizing
+       any text. Gutter tightened from 30vw → 22vw so post-body
+       hits its full 63ch measure even at the 1024px Desktop floor. */
+    --canvas-pad-x:  3vw;   /* left content edge */
+    --canvas-gutter: 22vw;  /* right gutter (rail lives here) */
+
+    /* Measures. */
+    --measure-narrow: 42ch;
+    --measure-wide:   63ch;
+
+    /* Motion. */
+    --dur:              240ms;
+    --ease:             cubic-bezier(.2, .7, .2, 1);
+    --underline-offset: 0.40em;
+
+    --ls-hero: -0.015em;
+    --ls-page: -0.015em;
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ font-size: 18px; }  /* anchor for rem-based spacing scale */
+  body{
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+    background-color: var(--sun);
+    background-image: var(--bg-gradient);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    background-attachment: fixed;
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  a{ color: inherit; text-decoration: none; }
+  img{ display: block; max-width: 100%; }
+
+  /* Persistent grain — dark multiply pass + light screen pass.
+     Pre-rasterized to PNG so every browser blits the same bitmap. Inline
+     SVG <feTurbulence> rasterizes differently on Chromium vs WebKit at
+     higher DPRs (Chromium re-runs the filter at the device pixel grid,
+     WebKit rasterizes once at intrinsic size then upscales), which gave
+     visibly different textures. The baked PNG removes that ambiguity. */
+  body::before, body::after{
+    content:""; position:fixed; inset:0;
+    pointer-events:none; z-index:5;
+    background-repeat: repeat;
+  }
+  body::before{
+    background-image: url("/grain-dark.png");
+    background-size: 360px 360px;
+    mix-blend-mode: multiply;
+    opacity: .55;
+  }
+  body::after{
+    background-image: url("/grain-light.png");
+    background-size: 420px 420px;
+    mix-blend-mode: screen;
+    opacity: .45;
+  }
+
+  /* Persistent rotated right-rail nav. */
+  .rail, .rail a{
+    font-family: 'Archivo Black', system-ui, sans-serif;
+    color: var(--ink);
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    user-select: none;
+  }
+  .rail{
+    position: fixed;
+    z-index: 3;
+    font-size: var(--fs-link);
+    top: 33.33%; right: 3.5vw;
+    transform: translateY(-33.33%);
+    writing-mode: vertical-rl;
+    display: flex;
+    gap: 1.6em;
+    white-space: nowrap;
+  }
+  .rail a{
+    position: relative;
+    display: inline-block;
+    padding: 0.2em 0;
+  }
+  .rail a:focus-visible{
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+  }
+
+  /* The router moves focus to the route's <main tabindex="-1"> on every
+     navigation so screen readers announce the new region. On the home
+     route the wordmark is position:fixed, so <main class="home"> has
+     zero in-flow height — the default focus ring then paints as a thin
+     rectangle pinned to the top of the viewport. Suppress it: this is
+     programmatic landmark focus, not user-initiated interaction. */
+  main:focus{ outline: none; }
+  .stack > section:focus{ outline: none; }
+
+  /* The wordmark and the rail share z-stack rules: both sit under
+     the grain (z 5) so the speckle blends over them. */
+
+  /* Letterpress treatment shared by every filtered text element.
+     Replaces the SVG <feTurbulence>-based filter chain (ink-bleed-soak +
+     distress-rough + fill-grain), which was slow in WebKit because the
+     filter pipeline re-rasterized turbulence per-element on every nav.
+     - mask layer 1 → fine grainy fill (letterpress-mask.png, 360px tile)
+     - mask layer 2 → larger broken-ink patches (crackle-mask.png, 960px tile),
+                      added on top of layer 1 for multi-scale texture
+     - text-shadow  → soft halo behind the glyphs (the "ink bleed").
+                      Sized in em so it scales across heading sizes. */
+  .ben, .work h1,
+  .about h1, .blog h1, .socials h1, .section-title,
+  h1.title{
+    -webkit-mask-image: url("/letterpress-mask.png"), url("/crackle-mask.png");
+            mask-image: url("/letterpress-mask.png"), url("/crackle-mask.png");
+    -webkit-mask-repeat: repeat, repeat;
+            mask-repeat: repeat, repeat;
+    -webkit-mask-size: 360px 360px, 960px 960px;
+            mask-size: 360px 360px, 960px 960px;
+    -webkit-mask-composite: source-over;
+            mask-composite: add;
+    text-shadow:
+      0 0 0.01em rgba(10,10,10,1),
+      0 0 0.04em rgba(10,10,10,0.54),
+      0 0 0.09em rgba(10,10,10,0.18);
+  }
+
+  /* ===================================================== HOME */
+  .ben{
+    position: fixed;
+    left: calc(var(--canvas-pad-x) - 0.25em);
+    /* Cap the wordmark's layout box at the gutter so it shares the
+       same composition rule as every sub-page. */
+    right: var(--canvas-gutter);
+    /* Bottom equalized to --canvas-pad-x (was 4vw). If the heavy
+       letterform reads as sitting too low, retune with a comment. */
+    bottom: calc(var(--canvas-pad-x) - 0.25em);
+    padding: 0.25em;
+    color: var(--ink);
+    font-weight: 400;
+    line-height: 0.82;
+    letter-spacing: var(--ls-hero);
+    font-size: var(--fs-hero);
+    text-align: left;
+    user-select: none;
+    z-index: 2;
+    font-family: 'Drowner', Georgia, serif;
+    white-space: pre-line;
+  }
+
+  .home-summary{
+    position: fixed;
+    top: var(--space-lg);
+    left: var(--canvas-pad-x);
+    max-width: 32ch;
+    margin-right: var(--canvas-gutter);
+    font-size: var(--fs-prose);
+    line-height: 1.45;
+  }
+  @media (max-width: 1023px){
+    .home{ min-height: 100svh; padding: var(--space-lg) var(--canvas-pad-x); display: flex; flex-direction: column; justify-content: center; }
+    .home .ben{ position: static; margin-left: -0.25em; }
+    .home-summary{ position: static; margin: var(--space-md) 0 0; }
+  }
+
+  /* ===================================================== WORK */
+  .scroll{
+    position: fixed;
+    inset: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    z-index: 1;
+    /* A short top fade keeps the paper treatment without obscuring
+       the next entry at the bottom of the viewport. */
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 48px,
+      #000 100%
+    );
+    scrollbar-width: thin;
+    scrollbar-color: rgba(10,10,10,0.65) transparent;
+  }
+  .scroll::-webkit-scrollbar{ width: 6px; }
+  .scroll::-webkit-scrollbar-thumb{ background: rgba(10,10,10,0.65); }
+
+  .scroll-cue{
+    position: fixed;
+    right: 48px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 3;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+  }
+
+  /* Work follows the same reading column as About. Company and project
+     names live in the prose; only the page title uses display type. */
+  .work > div{ max-width: var(--measure-narrow); font-size: var(--fs-prose); }
+  .work-group + .work-group{ margin-top: var(--space-md); }
+  .work-group h2, .work-group h3{
+    margin-bottom: var(--space-sm);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: var(--fs-meta);
+    font-weight: 400;
+    letter-spacing: var(--ls-caps-wide);
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .work-list{ list-style: none; }
+  .work-list li + li{ margin-top: var(--space-sm); }
+  .work-name{ font-weight: 500; font-style: italic; }
+
+  /* =========================== PRIMARY PAGE TYPOGRAPHY */
+  /* All primary pages share one display heading. */
+  .work h1,
+  .about h1, .blog h1, .socials h1, .section-title{
+    font-family: 'Drowner', Georgia, serif;
+    font-weight: 400;
+    font-size: var(--fs-h1-page);
+    line-height: 0.84;
+    letter-spacing: var(--ls-page);
+    text-transform: lowercase;
+    padding: 0.25em;
+    margin: -0.25em -0.25em 0.07em -0.25em;
+  }
+
+  /* Auto margins center short content and collapse for long content,
+     keeping its beginning reachable in the scrolling routes. */
+  .work, .about, .blog, .socials, .post{
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-lg) var(--canvas-gutter) var(--space-lg) var(--canvas-pad-x);
+  }
+  .work > div, .about > div, .blog > div, .socials > div, .post > article{
+    margin-block: auto;
+    flex-shrink: 0;
+  }
+
+  /* Shared body-prose recipe: work copy, about copy, blog list, socials list.
+     Line-height normalized to 1.55 except .blog ul (1.35 — dense title list). */
+  .work p,
+  .about p,
+  .blog ul,
+  .socials ul{
+    font-family: 'Newsreader', Georgia, serif;
+    font-weight: 400;
+    font-size: var(--fs-prose);
+    line-height: 1.55;
+    letter-spacing: -0.003em;
+  }
+  .work p,
+  .about p{
+    max-width: var(--measure-narrow);
+    text-wrap: pretty;
+  }
+  .about p + p{ margin-top: var(--space-sm); }
+  .blog ul,
+  .socials ul{ list-style: none; }
+  .blog ul{ line-height: 1.35; }
+
+  .about p em{ font-style: italic; }
+
+  .blog li{
+    display: grid;
+    grid-template-columns: 8.5em 1fr;
+    column-gap: 0;
+    align-items: start;
+    margin-bottom: var(--space-xs);
+  }
+  .blog li:last-child{ margin-bottom: 0; }
+  .blog li .category{
+    color: var(--ink-dim);
+    font-style: italic;
+  }
+  .blog li a.title{ display: block; }
+
+  /* Only the social name gets underlined — the handle is set as an
+     atomic inline-block box, which the parent's text-decoration line
+     does not extend across (per CSS Text Decoration spec). Margin gives
+     breathing room since the handle no longer sits in the underlined run. */
+  .socials li a .handle{
+    display: inline-block;
+    margin-left: var(--space-xs);
+    color: var(--ink-dim);
+    font-style: italic;
+  }
+
+  /* ===================================================== POST */
+  /* Posts use the same centered composition, with a wider reading column. */
+  .post article{
+    width: 100%;
+    max-width: 980px;
+  }
+
+  /* Post H1 stays at line-height 0.92 — wraps to multiple lines, so the
+     tighter 0.84 used on single-line page H1s would crowd descenders. */
+  h1.title{
+    font-family: 'Drowner', Georgia, serif;
+    font-weight: 400;
+    font-size: var(--fs-h1-post);
+    line-height: 0.92;
+    letter-spacing: var(--ls-page);
+    text-transform: lowercase;
+    max-width: 14ch;
+    padding: 0.25em;
+    margin: -0.25em -0.25em var(--space-md) -0.25em;
+    text-wrap: balance;
+  }
+
+  .dek{
+    font-family: 'Newsreader', Georgia, serif;
+    font-style: italic;
+    font-size: var(--fs-prose);
+    line-height: 1.38;
+    max-width: 32ch;
+    color: rgba(10,10,10,0.78);
+    margin-bottom: var(--space-md);
+    text-wrap: pretty;
+  }
+
+  /* Body prose matches the shared about/entry/blog/socials recipe —
+     --fs-prose at 1.55 leading — so long-form reading uses the same
+     type voice as the rest of the site. Block children (blockquote,
+     code, pre) use em-relative sizes, so they scale with this. */
+  .post .body{
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: var(--fs-prose);
+    line-height: 1.55;
+    letter-spacing: -0.003em;
+    max-width: var(--measure-wide);
+  }
+  .post .body p{ margin: 0 0 var(--space-sm) 0; text-wrap: pretty; }
+  .post .body p:last-child{ margin-bottom: 0; }
+  .post .body em{ font-style: italic; }
+  .post .body strong{ font-weight: 600; }
+
+  .post .body h2{
+    font-family: 'Archivo Black', system-ui, sans-serif;
+    font-size: var(--fs-meta);
+    letter-spacing: var(--ls-caps-wide);
+    text-transform: uppercase;
+    font-weight: normal;
+    margin: var(--space-md) 0 var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px solid rgba(10,10,10,0.35);
+  }
+  .post .body blockquote{
+    font-style: italic;
+    font-size: 1.15em;
+    line-height: 1.4;
+    margin: var(--space-md) 0;
+    padding-left: 1.1em;
+    border-left: 1px solid var(--ink);
+    color: rgba(10,10,10,0.85);
+  }
+  .post .body pre{
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.78em;
+    line-height: 1.6;
+    padding: 1em 1.1em;
+    margin: var(--space-sm) 0 var(--space-md);
+    border-top: 1px solid rgba(10,10,10,0.55);
+    border-bottom: 1px solid rgba(10,10,10,0.55);
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .post .body code{
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.88em;
+    padding: 0.05em 0.25em;
+    background: rgba(10,10,10,0.07);
+  }
+  .post .body pre code{ padding: 0; background: transparent; }
+
+  .post .signoff{
+    margin-top: var(--space-md);
+    padding-top: var(--space-sm);
+    border-top: 1px solid rgba(10,10,10,0.35);
+    max-width: var(--measure-wide);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: var(--fs-meta);
+    color: rgba(10,10,10,0.7);
+    letter-spacing: 0.02em;
+  }
+
+  /* The signoff appears beneath the centered social links on mobile. */
+  .socials .signoff{
+    display: none;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: var(--fs-meta);
+    letter-spacing: var(--ls-caps-wide);
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  /* ===================== LINK RECIPE ==================== */
+
+  /* Single underline recipe across the entire page: text-decoration with
+     a color crossfade. Picked over a scaleX pseudo-element so inline prose
+     links wrap correctly across line breaks. One offset, one thickness,
+     one duration, one easing — every link on the page reads the same.
+
+     Rest state: transparent (revealed on hover/focus).
+     Exception: work, about, and post links sit in prose where readers
+     need the underline visible without interaction — these start at
+     --ink-faint so they're discoverable while scanning. */
+  .rail a,
+  .work-name a,
+  .socials li a,
+  .blog li a.title,
+  .about p a,
+  .post .body a{
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: transparent;
+    text-underline-offset: var(--underline-offset);
+    transition: text-decoration-color var(--dur) var(--ease);
+  }
+  .work-name a,
+  .about p a,
+  .post .body a{ text-decoration-color: var(--ink-faint); }
+
+  .rail a:hover,
+  .rail a:focus-visible,
+  .rail a.current,
+  .work-name a:hover,
+  .work-name a:focus-visible,
+  .socials li a:hover,
+  .socials li a:focus-visible,
+  .blog li a.title:hover,
+  .blog li a.title:focus-visible,
+  .about p a:hover,
+  .about p a:focus-visible,
+  .post .body a:hover,
+  .post .body a:focus-visible{ text-decoration-color: currentColor; }
+
+  /* Click flash — text drops 1px and back while the underline stays
+     put. The trick: shift the whole link down via `top: 1px`, then
+     compensate the underline by reducing text-underline-offset by the
+     same 1px — text follows the box, underline cancels out. Uses `top`
+     (not transform) because transform doesn't apply to non-replaced
+     inline elements, and prose links are inline. The global
+     prefers-reduced-motion rule below clamps this to ~0ms. */
+  a.clicked{
+    position: relative;
+    animation: linkPress var(--dur) var(--ease);
+  }
+  @keyframes linkPress{
+    50% {
+      top: 1px;
+      text-underline-offset: calc(var(--underline-offset) - 1px);
+    }
+  }
+
+  /* ================================================ RESPONSIVE TIERS
+     Two breakpoints, three viewport tiers — derived from content's
+     stress points, not device classes:
+       Mobile ≤1023px  — rotated rail can no longer share space with
+                         body at target measure; layout switches to
+                         document-scroll + hamburger overlay.
+       Large  ≥1600px  — desktop type starts feeling underweight
+                         against canvas; type steps up.
+     Type stepped once per tier. Canvas tokens stepped at Mobile.
+     The legacy ≤900px block below is replaced in Tasks 2–4. */
+
+  /* --- LARGE (≥1600px) --- type tier overrides --- */
+  @media (min-width: 1600px){
+    :root{
+      --fs-meta:     14px;
+      --fs-link:     14px;
+      --fs-prose:    28px;
+      --fs-h1-page:  160px;
+      --fs-h1-post:  128px;
+      --fs-hero:     260px;
+    }
+  }
+
+  /* --- MOBILE (≤1023px) --- type, canvas, and (legacy) layout overrides --- */
+  @media (max-width: 1023px){
+    :root{
+      /* Type tier — stepped, one fixed value per role. */
+      --fs-meta:     12px;
+      --fs-link:     12px;
+      --fs-prose:    18px;
+      --fs-h1-page:  64px;
+      --fs-h1-post:  52px;
+      --fs-hero:     108px;
+
+      /* Canvas tier — no rail, so gutter collapses to match pad-x.
+         Fixed pixels (not vw) so margins stay consistent across the
+         360–1023px Mobile range — content edges don't drift. */
+      --canvas-pad-x:  24px;
+      --canvas-gutter: 24px;
+    }
+
+    /* Wordmark fills width — no rail gutter to respect. */
+    .ben{ right: auto; }
+
+    /* Scroll containers (Post .scroll, primary-route .stack) use the
+       same fixed-inset + mask model as Desktop. On Mobile the mask
+       is TOP only — the nav bar sits in the fade region, so content
+       scrolling up dissolves behind it. No bottom fade. */
+    .scroll,
+    .stack{
+      position: fixed;
+      inset: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      z-index: 1;
+      /* Reduced motion overrides this on the scroll container below. */
+      scroll-behavior: smooth;
+      mask-image: linear-gradient(
+        to bottom,
+        transparent 0,
+        #000 var(--space-lg),
+        #000 100%
+      );
+      scrollbar-width: none;
+    }
+    .scroll::-webkit-scrollbar,
+    .stack::-webkit-scrollbar{ display: none; }
+    .scroll-cue{ display: none; }
+
+    /* Work's desktop scroller flows normally inside the mobile stack,
+       where the stack owns scrolling. */
+    .stack > .scroll{
+      position: static;
+      inset: auto;
+      overflow: visible;
+      mask-image: none;
+    }
+
+    /* Each primary section fills a viewport and centers its content.
+       Taller sections grow naturally inside the shared mobile scroller. */
+    .work, .about, .blog, .socials, .post{
+      padding: var(--space-lg) var(--canvas-pad-x);
+    }
+    .stack{ display: block; }
+    .stack > section:not(.home){
+      min-height: 100svh;
+      display: flex;
+    }
+
+    /* Keep the wordmark and engineering summary together in the hero. */
+    .stack > section.home{
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      padding: var(--space-lg) var(--canvas-pad-x);
+    }
+    .stack > section.home .ben{
+      position: static;
+      left: auto;
+      right: auto;
+      bottom: auto;
+    }
+
+    /* ============ MOBILE REFINEMENTS (baked-in defaults) ============
+       Originally prototyped via the tweak panel; the variants the
+       design landed on are applied unconditionally here. Comments keep
+       the original "fix-*" names so each rule's intent is traceable
+       back to the design review. Four leftover experiments still live
+       in the toggle block below this one. */
+
+    /* hero-clamp + word-tight — scale the wordmark to viewport (76px
+       floor, 108px ceiling) and tighten tracking so "charest" fits
+       inside narrow viewports without clipping. */
+    .ben{
+      font-size: clamp(76px, 28vw, 108px);
+      letter-spacing: -0.04em;
+    }
+
+    /* taps — touch targets ≥44×44 (Apple HIG / WCAG 2.5.5). Nav uses
+       line-height for vertical hit area without breaking the wrap row;
+       socials/blog links become padded inline-blocks. Rail gap is
+       tightened in the rail media query below (the rail's own rule
+       comes later in source and would otherwise win the cascade). */
+    .rail a{ line-height: 44px; padding: 0 0.3em; }
+    .socials li a,
+    .blog li a.title{
+      display: inline-block;
+      padding: 12px 0;
+      min-height: 44px;
+    }
+    .socials li{ margin-bottom: 0; }
+
+    /* blog-stack — collapse two-column grid to single column; category
+       above title, title uses full content width. Margin/align overrides
+       from `taps` are folded in here since both touch .blog li. */
+    .blog li{
+      grid-template-columns: 1fr;
+      row-gap: 2px;
+      margin-bottom: var(--space-sm);
+      align-items: center;
+    }
+    .blog li .category{ font-size: 14px; }
+
+    /* prose-tight — body leading 1.45 on mobile (was 1.55). Tighter
+       columns read more poetic; desktop measure stays at 1.55. */
+    .work p,
+    .about p,
+    .post .body{
+      line-height: 1.45;
+    }
+
+    .socials .signoff{
+      display: block;
+      margin-top: var(--space-md);
+      text-align: right;
+    }
+
+    /* ============ TOGGLEABLE EXPERIMENTS (driven by tweak panel) ============ */
+
+    /* grain-soft — reduce both grain layers ~20% so the noise competes
+       less with the letterpress mask on small viewports. */
+    body.fix-grain-soft::before{ opacity: 0.45; }
+    body.fix-grain-soft::after{ opacity: 0.35; }
+
+    /* scroll-instant — disable smooth-scroll on nav-taps; useful for
+       comparing the 4–5-viewport animated travel against an instant jump. */
+    body.fix-scroll-instant .stack{ scroll-behavior: auto; }
+  }
+
+
+  /* Top nav bar replaces the rotated rail on narrow or short
+     viewports. Same Archivo Black caps and underline recipe — just
+     laid out horizontally across the top instead of rotated down
+     the side. Spans the full top edge so wrapping right-aligns
+     cleanly if a very narrow viewport can't fit one row. */
+  @media (max-width: 1023px), (max-height: 600px){
+    .rail, .rail a{ letter-spacing: var(--ls-caps-wide); }
+    .rail{
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: 12px;
+      right: 12px;
+      transform: none;
+      writing-mode: horizontal-tb;
+      /* Tighter than the original 1em — compensates for the per-link
+         horizontal padding added by the taps refinement above so all
+         five labels fit on one row at 375px. */
+      gap: 0.4em;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+  }
+
+  /* ================================================ TWEAK PANEL */
+  #tweak{
+    position: fixed;
+    bottom: 18px;
+    left: 18px;
+    z-index: 100;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    color: #f4f0e6;
+    background: rgba(10,10,10,0.86);
+    backdrop-filter: blur(6px);
+    padding: 12px 14px;
+    border-radius: 6px;
+    display: grid;
+    gap: 8px;
+    min-width: 260px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+  }
+  #tweak[hidden]{ display: none; }
+  #tweak header{
+    text-transform: uppercase;
+    letter-spacing: var(--ls-caps-wide);
+    font-size: 10px;
+    opacity: 0.55;
+  }
+  #tweak label{
+    display: grid;
+    grid-template-columns: 42px 1fr 64px;
+    align-items: center;
+    gap: 10px;
+  }
+  #tweak label > span{
+    text-transform: lowercase;
+    opacity: 0.75;
+  }
+  /* Checkbox rows in the "mobile fixes" section: tighter, two-column
+     so the fix name sits next to the toggle and the description fills
+     the remaining width as a dim hint. */
+  #tweak label.fix{
+    grid-template-columns: 16px auto 1fr;
+    gap: 8px;
+    font-size: 11px;
+  }
+  #tweak label.fix > span{
+    opacity: 0.95;
+    text-transform: lowercase;
+  }
+  #tweak label.fix > em{
+    font-style: normal;
+    opacity: 0.45;
+    text-transform: lowercase;
+    text-align: right;
+    font-size: 10px;
+  }
+  #tweak label.fix input[type="checkbox"]{
+    accent-color: var(--sun);
+    margin: 0;
+  }
+  #tweak > header:not(:first-child){
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(244,240,230,0.12);
+  }
+  #tweak input[type="range"]{
+    width: 100%;
+    accent-color: var(--sun);
+  }
+  #tweak output{
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.9;
+  }
+  #tweak footer{
+    font-size: 10px;
+    opacity: 0.4;
+    text-transform: lowercase;
+    letter-spacing: 0.1em;
+    margin-top: 2px;
+  }
+
+  /* ================================================ A11Y */
+  @media (prefers-reduced-motion: reduce) {
+    .scroll, .stack{ scroll-behavior: auto !important; }
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+
+</style>
+</head>
+<body data-page="notfound">
+
+<nav id="primary-nav" class="rail" aria-label="Primary">
+  <a href="/" data-route="home">Home</a>
+  <a href="/about/" data-route="about">About</a>
+  <a href="/work/" data-route="work">Work</a>
+  <a href="/blog/" data-route="blog">Blog</a>
+  <a href="/socials/" data-route="socials">Socials</a>
+</nav>
+
+<div id="page"><main class="about"><div><h1>not found</h1><p>This page could not be found. <a href="/">Return home</a>.</p></div></main></div>
+<div id="scroll-cue" class="scroll-cue" hidden aria-hidden="true">Scroll to explore ↓</div>
+
+<aside id="tweak" hidden aria-label="Tweak panel">
+  <header>letter-spacing</header>
+  <label>
+    <span>hero</span>
+    <input type="range" id="ls-hero" min="-0.05" max="0.05" step="0.001" value="-0.015" />
+    <output for="ls-hero">-0.015em</output>
+  </label>
+  <label>
+    <span>page</span>
+    <input type="range" id="ls-page" min="-0.05" max="0.05" step="0.001" value="-0.015" />
+    <output for="ls-page">-0.015em</output>
+  </label>
+
+  <header>experiments</header>
+  <label class="fix"><input type="checkbox" data-fix="grain-soft"><span>grain-soft</span><em>softer grain layers</em></label>
+  <label class="fix"><input type="checkbox" data-fix="scroll-instant"><span>scroll-instant</span><em>no smooth scroll on tap</em></label>
+
+  <footer>press ` to hide</footer>
+</aside>
+
+<!-- ==================== ROUTER ==================== -->
+<script src="/content.js?v=4"></script>
+<script src="/pages.js?v=1"></script>
+<script>
+(function () {
+  const mount = document.getElementById('page');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const cs = getComputedStyle(document.documentElement);
+  const DUR_MS = parseFloat(cs.getPropertyValue('--dur'));
+  const EASE   = cs.getPropertyValue('--ease').trim();
+  let first = true;
+  let stackMounted = false;
+
+  // Migrate bookmarked hash URLs to the corresponding crawlable URL.
+  if (location.hash.startsWith('#/')) {
+    const legacy = Portfolio.route(location.hash.slice(1));
+    history.replaceState(null, '', legacy.key === 'notfound' ? '/404.html' : Portfolio.path(legacy.key, legacy.slug));
+  }
+
+  function parseRoute() { return Portfolio.route(location.pathname); }
+
+  function renderPage(key, slug) {
+    const template = document.createElement('template');
+    template.innerHTML = Portfolio.render(key, slug);
+    return template.content.firstElementChild;
+  }
+
+  function updateMetadata(key, slug) {
+    const meta = Portfolio.metadata(key, slug);
+    document.title = meta.title;
+    document.querySelector('link[rel="canonical"]').href = meta.url;
+    ['description', 'robots'].forEach(name => {
+      document.querySelector('meta[name="' + name + '"]').content = meta[name];
+    });
+    ['title', 'description', 'url', 'type', 'image'].forEach(name => {
+      document.querySelector('meta[property="og:' + name + '"]').content = meta[name];
+    });
+    ['title', 'description', 'image'].forEach(name => {
+      document.querySelector('meta[name="twitter:' + name + '"]').content = meta[name];
+    });
+    document.getElementById('structured-data').textContent = JSON.stringify(Portfolio.structuredData(key, slug));
+  }
+
+  function isMobile() {
+    return window.matchMedia('(max-width: 1023px)').matches;
+  }
+
+  function updateScrollCue() {
+    const scroller = mount.querySelector('.scroll');
+    document.getElementById('scroll-cue').hidden = isMobile() || !scroller ||
+      scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+  }
+
+  // Compose all five primary routes into one stack. Each section gets:
+  //   - id matching the route key (used by scroll-spy + scrollIntoView)
+  //   - className from the per-route renderer (preserves .home/.scroll/etc.)
+  //   - innerHTML from the per-route renderer
+  // We strip the outer <main> the renderer produces and re-wrap as <section>.
+  const STACK_KEYS = Portfolio.keys;
+
+  function buildStack() {
+    const stack = document.createElement('main');
+    stack.className = 'stack';
+    STACK_KEYS.forEach(function (key) {
+      const rendered = renderPage(key);
+      const sec = document.createElement('section');
+      sec.id = key;
+      sec.className = rendered.className;
+      sec.innerHTML = rendered.innerHTML;
+      if (key !== 'home') {
+        const heading = sec.querySelector('h1');
+        const h2 = document.createElement('h2');
+        h2.className = 'section-title';
+        h2.textContent = heading.textContent;
+        heading.replaceWith(h2);
+        sec.querySelectorAll('.work-group h2').forEach(function (heading) {
+          const h3 = document.createElement('h3');
+          h3.id = heading.id;
+          h3.textContent = heading.textContent;
+          heading.replaceWith(h3);
+        });
+      }
+      stack.appendChild(sec);
+    });
+    return stack;
+  }
+
+  function updateRailCurrent(active) {
+    document.querySelectorAll('.rail a').forEach(function (a) {
+      const isActive = a.dataset.route === active;
+      a.classList.toggle('current', isActive);
+      if (isActive) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  function rewriteExternalLinks() {
+    mount.querySelectorAll('a[href]').forEach(function (a) {
+      const href = a.getAttribute('href');
+      if (!href || !/^https?:/.test(href)) return;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    });
+  }
+
+  // Instant on first paint and when re-mounting the stack from Post.
+  // We drive the stack scroller directly instead of scrollIntoView —
+  // scrollIntoView's smooth behavior on a non-root container is flaky
+  // across browsers (e.g. Chrome silently no-ops some adjacent jumps).
+  // Suppress scroll-spy while a smooth scroll is in flight: the spy and
+  // render() both write to the active rail link, and the spy fires for
+  // every section the slab crosses during the animation — left
+  // unsuppressed it can overwrite the destination set by render().
+  function scrollToSection(key, opts) {
+    const target = document.getElementById(key);
+    const stack = mount.querySelector('.stack');
+    if (!target || !stack) return;
+    const instant = reduceMotion.matches || (opts && opts.instant);
+    clearTimeout(spyUnlockTimer);
+    spyLock = false;
+    if (!instant) {
+      spyLock = true;
+      spyUnlockTimer = setTimeout(function () { spyLock = false; }, 1500);
+    }
+    stack.scrollTo({
+      top: target.offsetTop,
+      behavior: instant ? 'instant' : 'smooth',
+    });
+  }
+
+  let scrollSpy = null;
+  let spyLock = false;
+  let spyUnlockTimer = 0;
+
+  // Section becomes "active" when its top crosses the middle of the
+  // viewport. rootMargin of `-50% 0px -49% 0px` creates a ~1%-tall
+  // slab at the vertical midpoint; exactly one section intersects it
+  // at any scroll position, which makes the transition unambiguous.
+  function attachScrollSpy() {
+    if (scrollSpy) scrollSpy.disconnect();
+    // The .stack is now a contained scroll container (fixed inset:0 on
+    // Mobile), so the IO root must be the .stack — not the document
+    // viewport, which doesn't scroll.
+    const stackEl = mount.querySelector('.stack');
+    if (!stackEl) return;
+    scrollSpy = new IntersectionObserver(function (entries) {
+      if (spyLock) return;
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        const key = entry.target.id;
+        updateRailCurrent(key);
+        // Scrolling keeps the address and metadata aligned with the section.
+        const pathname = Portfolio.path(key);
+        if (location.pathname !== pathname) {
+          history.replaceState(null, '', pathname);
+          document.body.dataset.page = key;
+          updateMetadata(key);
+        }
+      });
+    }, { root: stackEl, rootMargin: '-50% 0px -49% 0px', threshold: 0 });
+    STACK_KEYS.forEach(function (key) {
+      const el = document.getElementById(key);
+      if (el) scrollSpy.observe(el);
+    });
+  }
+
+  function render() {
+    const { key, slug } = parseRoute();
+
+    // Mobile branch: primary routes share one stacked document.
+    if (isMobile() && Portfolio.keys.includes(key)) {
+      const justMounted = !stackMounted;
+      if (justMounted) {
+        mount.replaceChildren(buildStack());
+        stackMounted = true;
+        attachScrollSpy();
+      }
+      document.body.dataset.page = key;
+      updateMetadata(key);
+      updateRailCurrent(key);
+      rewriteExternalLinks();
+      scrollToSection(key, { instant: first || justMounted });
+      updateScrollCue();
+      // Explicit navigation moves the keyboard starting point to the
+      // destination. Scroll-spy updates never call render or move focus.
+      if (!first) {
+        const destination = document.getElementById(key);
+        destination.tabIndex = -1;
+        destination.focus({ preventScroll: true });
+      }
+      first = false;
+      return;
+    }
+
+    // Desktop branch (and Post on any tier): paged routing as before.
+    // Tearing down the stack (entering Post on Mobile, or switching to
+    // Desktop). Disconnect the scroll-spy so it doesn't try to observe
+    // detached sections.
+    if (stackMounted) {
+      if (scrollSpy) { scrollSpy.disconnect(); scrollSpy = null; }
+      stackMounted = false;
+    }
+    const main = renderPage(key, slug);
+
+    mount.replaceChildren(main);
+    document.body.dataset.page = key;
+
+    updateMetadata(key, slug);
+
+    // Post lives under Blog in the nav.
+    const active = key === 'post' ? 'blog' : key;
+    updateRailCurrent(active);
+    rewriteExternalLinks();
+
+    window.scrollTo(0, 0);
+    mount.querySelector('.scroll')?.scrollTo(0, 0);
+    main.addEventListener('scroll', updateScrollCue, { passive: true });
+    updateScrollCue();
+
+    // Move focus to the new landmark for screen readers. Skipped on
+    // the very first render — the page just loaded, no announcement
+    // needed.
+    if (!first) {
+      main.tabIndex = -1;
+      main.focus({ preventScroll: true });
+    }
+
+    // Tiny cross-fade on every route change after first paint.
+    if (!first && !reduceMotion.matches) {
+      mount.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: DUR_MS, easing: EASE }
+      );
+    }
+    first = false;
+  }
+
+  // Re-render when crossing the Mobile/Desktop boundary so the layout
+  // matches the new tier.
+  window.matchMedia('(max-width: 1023px)').addEventListener('change', function () {
+    if (scrollSpy) { scrollSpy.disconnect(); scrollSpy = null; }
+    stackMounted = false;
+    first = true;
+    render();
+  });
+
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || url.hash || url.search) return;
+    if (Portfolio.route(url.pathname).key === 'notfound') return;
+    event.preventDefault();
+    history.pushState(null, '', url.pathname);
+    render();
+  });
+  window.addEventListener('popstate', render);
+  window.addEventListener('hashchange', function () {
+    if (location.hash.startsWith('#/')) {
+      const route = Portfolio.route(location.hash.slice(1));
+      history.replaceState(null, '', route.key === 'notfound' ? '/404.html' : Portfolio.path(route.key, route.slug));
+      render();
+    }
+  });
+  window.addEventListener('resize', updateScrollCue);
+  document.fonts.ready.then(updateScrollCue);
+  render();
+})();
+</script>
+
+<!-- ==================== CLICK FLASH ==================== -->
+<script>
+(function () {
+  const DUR_MS = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur'));
+  // Delegated so it survives every route render — links inside #page
+  // are wiped on navigation, but this listener lives on the document.
+  document.addEventListener('click', function (e) {
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    a.classList.add('clicked');
+    setTimeout(function () { a.classList.remove('clicked'); }, DUR_MS);
+  });
+})();
+</script>
+
+<!-- ==================== TWEAK PANEL ==================== -->
+<script>
+(function () {
+  const panel = document.getElementById('tweak');
+  const root  = document.documentElement;
+
+  const bindings = [
+    { input: document.getElementById('ls-hero'), varName: '--ls-hero' },
+    { input: document.getElementById('ls-page'), varName: '--ls-page' },
+  ];
+
+  function fmt(v) { return Number(v).toFixed(3) + 'em'; }
+
+  bindings.forEach(function (b) {
+    const out = panel.querySelector('output[for="' + b.input.id + '"]');
+    function apply() {
+      root.style.setProperty(b.varName, b.input.value + 'em');
+      out.textContent = fmt(b.input.value);
+    }
+    b.input.addEventListener('input', apply);
+    out.textContent = fmt(b.input.value);
+  });
+
+  /* Mobile fix toggles. Each checkbox flips a body.fix-<name> class.
+     State persists in localStorage so refreshes preserve the testing
+     setup. Initial DOM state is restored before the user sees the
+     panel, so toggles always read what the CSS is doing. */
+  /* Storage key versioned (v2) so the old v1 entries — which held the
+     9 toggles that are now baked-in defaults — don't re-apply stale
+     state. The 4 remaining experiments start fresh. */
+  const FIX_STORE_KEY = 'mobile-fixes-v2';
+  const fixInputs = panel.querySelectorAll('input[type="checkbox"][data-fix]');
+  function loadFixState() {
+    try { return JSON.parse(localStorage.getItem(FIX_STORE_KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+  function saveFixState(state) {
+    try { localStorage.setItem(FIX_STORE_KEY, JSON.stringify(state)); }
+    catch (e) { /* private mode / disabled storage — ignore */ }
+  }
+  const fixState = loadFixState();
+  fixInputs.forEach(function (cb) {
+    const name = cb.dataset.fix;
+    const cls = 'fix-' + name;
+    if (fixState[name]) {
+      cb.checked = true;
+      document.body.classList.add(cls);
+    }
+    cb.addEventListener('change', function () {
+      document.body.classList.toggle(cls, cb.checked);
+      fixState[name] = cb.checked;
+      saveFixState(fixState);
+    });
+  });
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === '`' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      panel.hidden = !panel.hidden;
+    }
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -3,8 +3,8 @@
 //
 // All human-readable text and links for the portfolio.
 // Edit this file to customize copy, links, and posts.
-// index.html is the structural shell (CSS, rail nav,
-// router, masks) and reads everything from `SITE`.
+// templates/index.html is the shell; pages.js shares rendering between
+// the browser and static build. Run `node scripts/build.mjs` after edits.
 //
 // Conventions:
 // - `*Html` fields (about.bodyHtml, post.bodyHtml) are
@@ -12,16 +12,17 @@
 //   blockquote, h2) work as-is. If you need a literal
 //   <, >, or &, escape as &lt; &gt; &amp;.
 // - Plain text fields (entry body, role, when, etc.)
-//   are NOT HTML — they go through textContent rules
-//   via template strings; do not embed tags there.
-// - Posts are keyed by slug. Each blog item references
-//   a post by slug. Unknown / unwritten slugs fall back
-//   to the first post defined in `posts`.
+//   are escaped before rendering; do not embed tags there.
+// - Posts are keyed by slug. Set published: true only when a post is
+//   ready for indexing; drafts receive noindex and stay out of the sitemap.
 // =====================================================
 
 window.SITE = {
+  url: 'https://www.bencharest.com',
+  name: 'Ben Charest',
   home: {
-    wordmark: 'ben\ncharest'
+    wordmark: 'ben\ncharest',
+    summary: 'Backend software engineer building distributed systems and tools for AI coding agents.'
   },
 
   work: {
@@ -36,7 +37,7 @@ window.SITE = {
           },
           {
             name: 'Amazon',
-            body: 'Built a scaleable backend on AWS infra to support Amazon Trade-In'
+            body: 'Built a scalable backend on AWS infrastructure to support Amazon Trade-In'
           }
         ]
       },
@@ -87,12 +88,10 @@ window.SITE = {
     ]
   },
 
-  // Keyed by slug. To publish a draft from the blog list,
-  // add a new key here matching the blog item's `slug`.
-  // Until a slug is filled in, blog items pointing to it
-  // fall back to the first post defined below.
+  // Keyed by slug. Add completed content and set published: true to index.
   posts: {
     'letting-agents-write-code': {
+      published: false,
       title: 'letting agents write code (or, serious vibecoding)',
       dek: 'Placeholder dek — a one-line summary of the post goes here.',
       browserTitle: 'Letting agents write code (or, Serious vibecoding) — Ben Charest',
@@ -102,10 +101,17 @@ window.SITE = {
   },
 
   titles: {
-    home:    'Ben Charest',
-    work:    'Work — Ben Charest',
-    about:   'About — Ben Charest',
-    blog:    'Blog — Ben Charest',
-    socials: 'Socials — Ben Charest'
+    home:    'Ben Charest — Backend Software Engineer',
+    work:    'Engineering Experience & Projects — Ben Charest',
+    about:   'About Ben Charest — Backend Software Engineer',
+    blog:    'Engineering Blog — Ben Charest',
+    socials: 'Contact & Social Profiles — Ben Charest'
+  },
+  descriptions: {
+    home: 'Ben Charest is a backend software engineer with experience at Netflix and Amazon, building distributed systems and tools for AI coding agents.',
+    about: 'Meet Ben Charest, a backend software engineer with experience at Netflix and Amazon. Explore his interests, side projects, and approach to software engineering.',
+    work: 'Explore Ben Charest’s backend engineering experience at Netflix and Amazon, plus projects including Veil, Parallax, and Powered dev.',
+    blog: 'Writing by Ben Charest about software engineering, AI coding agents, and agentic development workflows.',
+    socials: 'Get in touch with Ben Charest by email, or connect on LinkedIn, GitHub, and Twitter. Find his software projects and social profiles.'
   }
 };
