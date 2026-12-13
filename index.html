@@ -169,6 +169,7 @@
      rectangle pinned to the top of the viewport. Suppress it: this is
      programmatic landmark focus, not user-initiated interaction. */
   main:focus{ outline: none; }
+  .stack > section:focus{ outline: none; }
 
   /* The wordmark and the rail share z-stack rules: both sit under
      the grain (z 5) so the speckle blends over them. */
@@ -229,22 +230,33 @@
     overflow-y: auto;
     overflow-x: hidden;
     z-index: 1;
-    /* Fade length equals spacer height (--space-2xl) so the first
-       piece of content emerges from the fade exactly when the spacer
-       ends. */
+    /* A short top fade keeps the paper treatment without obscuring
+       the next entry at the bottom of the viewport. */
     mask-image: linear-gradient(
       to bottom,
       transparent 0,
-      #000 var(--space-2xl),
-      #000 calc(100% - var(--space-2xl)),
-      transparent 100%
+      #000 48px,
+      #000 100%
     );
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(10,10,10,0.65) transparent;
   }
-  .scroll::-webkit-scrollbar{ display: none; }
+  .scroll::-webkit-scrollbar{ width: 6px; }
+  .scroll::-webkit-scrollbar-thumb{ background: rgba(10,10,10,0.65); }
 
-  .top-spacer,
-  .bottom-spacer{ height: var(--space-2xl); }
+  .top-spacer{ height: var(--space-lg); }
+  .bottom-spacer{ height: 48px; }
+
+  .scroll-cue{
+    position: fixed;
+    right: 48px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 3;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+  }
 
   /* Tight against the entries below — the label reads as a header
      for its following entries, not an orphan block above them. */
@@ -337,10 +349,7 @@
     min-height: 100vh;
     display: flex;
     align-items: center;
-    /* --space-lg (not --space-2xl): centered routes need to fit
-       within 100vh on common laptop heights (720–800px). Scroll
-       routes use --space-2xl for their spacer because they can
-       absorb arbitrary height; centered routes can't. */
+    /* Keep centered routes within common laptop heights (720–800px). */
     padding: var(--space-lg) var(--canvas-gutter) var(--space-lg) var(--canvas-pad-x);
   }
 
@@ -395,7 +404,7 @@
 
   /* ===================================================== POST */
   /* Shares the .scroll container pattern with Work — fixed-viewport
-     overflow with a top/bottom fade mask. .post here only contributes
+     overflow with a short top fade mask. .post here only contributes
      horizontal padding; vertical breathing room comes from top/bottom
      spacers, same as the Work route. */
   .post{
@@ -624,9 +633,7 @@
       overflow-y: auto;
       overflow-x: hidden;
       z-index: 1;
-      /* Smooth nav-tap scrolls. scroll-behavior is read from the
-         scroll container — `html` doesn't apply here. Browsers
-         skip the animation when the OS has reduce-motion set. */
+      /* Reduced motion overrides this on the scroll container below. */
       scroll-behavior: smooth;
       mask-image: linear-gradient(
         to bottom,
@@ -638,6 +645,7 @@
     }
     .scroll::-webkit-scrollbar,
     .stack::-webkit-scrollbar{ display: none; }
+    .scroll-cue{ display: none; }
 
     /* Work renders with class="scroll" (from renderWork), which made
        it a contained scroll container on Desktop. Inside the stack,
@@ -650,9 +658,8 @@
       mask-image: none;
     }
 
-    /* Top-spacer matches fade length so content emerges from the
-       fade exactly when the spacer ends (same trick as Desktop).
-       Bottom-spacer is just edge padding now — no bottom fade. */
+    /* Content starts below the mobile navigation and its fade.
+       Bottom-spacer is just edge padding — no bottom fade. */
     .top-spacer{ height: var(--space-lg); }
     .bottom-spacer{ height: var(--space-md); }
 
@@ -912,6 +919,7 @@
 
   /* ================================================ A11Y */
   @media (prefers-reduced-motion: reduce) {
+    .scroll, .stack{ scroll-behavior: auto !important; }
     *, *::before, *::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
@@ -931,6 +939,7 @@
 </nav>
 
 <div id="page"></div>
+<div id="scroll-cue" class="scroll-cue" hidden aria-hidden="true">Scroll to explore ↓</div>
 
 <aside id="tweak" hidden aria-label="Tweak panel">
   <header>letter-spacing</header>
@@ -1093,6 +1102,12 @@
     return window.matchMedia('(max-width: 1023px)').matches;
   }
 
+  function updateScrollCue() {
+    const scroller = mount.querySelector('.scroll');
+    document.getElementById('scroll-cue').hidden = isMobile() || !scroller ||
+      scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+  }
+
   // Compose all five primary routes into one stack. Each section gets:
   //   - id matching the route key (used by scroll-spy + scrollIntoView)
   //   - className from the per-route renderer (preserves .home/.scroll/etc.)
@@ -1144,10 +1159,11 @@
     const target = document.getElementById(key);
     const stack = mount.querySelector('.stack');
     if (!target || !stack) return;
-    const instant = opts && opts.instant;
+    const instant = reduceMotion.matches || (opts && opts.instant);
+    clearTimeout(spyUnlockTimer);
+    spyLock = false;
     if (!instant) {
       spyLock = true;
-      clearTimeout(spyUnlockTimer);
       spyUnlockTimer = setTimeout(function () { spyLock = false; }, 1500);
     }
     stack.scrollTo({
@@ -1208,15 +1224,13 @@
       updateRailCurrent(key);
       rewriteExternalLinks();
       scrollToSection(key, { instant: first || justMounted });
-      // Focus the stack landmark on mount so screen readers announce
-      // the new region. Scroll-spy updates (Task 4) do NOT refocus —
-      // that would yank focus on every scroll.
-      if (justMounted && !first) {
-        const stackEl = mount.firstElementChild;
-        if (stackEl) {
-          stackEl.tabIndex = -1;
-          stackEl.focus({ preventScroll: true });
-        }
+      updateScrollCue();
+      // Explicit navigation moves the keyboard starting point to the
+      // destination. Scroll-spy updates never call render or move focus.
+      if (!first) {
+        const destination = document.getElementById(key);
+        destination.tabIndex = -1;
+        destination.focus({ preventScroll: true });
       }
       first = false;
       return;
@@ -1249,6 +1263,8 @@
 
     window.scrollTo(0, 0);
     mount.querySelector('.scroll')?.scrollTo(0, 0);
+    main.addEventListener('scroll', updateScrollCue, { passive: true });
+    updateScrollCue();
 
     // Move focus to the new landmark for screen readers. Skipped on
     // the very first render — the page just loaded, no announcement
@@ -1278,6 +1294,8 @@
   });
 
   window.addEventListener('hashchange', render);
+  window.addEventListener('resize', updateScrollCue);
+  document.fonts.ready.then(updateScrollCue);
   render();
 })();
 </script>
