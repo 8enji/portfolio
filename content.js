@@ -25,21 +25,18 @@ window.SITE = {
   },
 
   work: {
+    h1: 'work',
     sections: [
       {
         label: 'Experience',
         entries: [
           {
-            name: 'netflix',
-            when: '2025 — Present',
-            role: 'Software Engineer',
-            body: `Built the notification infrastructure to support email notifications at scale for Netflix's internal asset management library as an intern. Now, returning to the team to work as a backend engineer.`
+            name: 'Netflix',
+            body: `Building the distributed systems and agentic workflows powering Netflix's catalog`
           },
           {
-            name: 'amazon',
-            when: '2024',
-            role: 'Software Engineer, Intern',
-            body: 'Rewrote the entire backend system used for Amazon Trade-In shipments as part of the company-wide MAWS to NAWS migration.'
+            name: 'Amazon',
+            body: 'Built a scaleable backend on AWS infra to support Amazon Trade-In'
           }
         ]
       },
@@ -47,27 +44,18 @@ window.SITE = {
         label: 'Projects',
         entries: [
           {
-            name: 'veil',
-            when: '2026',
-            role: 'getveil.dev',
-            body: 'A local-first secret proxy for AI coding agents. Built so I could confidently make authenticated API calls w/ Claude and not be worried about my API keys getting leaked.',
-            linkText: 'getveil.dev',
+            name: 'Veil',
+            body: 'A local-first secret proxy for AI coding agents.',
             linkHref: 'https://getveil.dev'
           },
           {
-            name: 'parallax',
-            when: '2026',
-            role: 'runparallax.dev',
+            name: 'Parallax',
             body: 'A new backend testing tool built for the agentic era.',
-            linkText: 'runparallax.dev',
             linkHref: 'https://runparallax.dev'
           },
           {
-            name: 'powered-dev',
-            when: '2026',
-            role: 'github.com/8enji/powered-dev',
-            body: 'My Claude Code workflow. CLAUDE.md, Skills, Hooks, CI, doc indexing, quality gates. The path towards disciplined vibecoding.',
-            linkText: 'GitHub',
+            name: 'Powered dev',
+            body: 'My agentic coding workflow/system.',
             linkHref: 'https://github.com/8enji/powered-dev'
           }
         ]

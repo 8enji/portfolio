@@ -48,9 +48,9 @@
        queries below. Text never continuously resizes — it snaps
        once at each breakpoint. */
     --fs-meta:     13px;    /* section labels, post h2, signoff */
-    --fs-link:     13px;    /* rail nav, entry link button */
-    --fs-prose:    24px;    /* entry/about/blog/socials/post prose + dek */
-    --fs-h1-page:  120px;   /* about/blog/socials h1 + entry h2 */
+    --fs-link:     13px;    /* rail navigation */
+    --fs-prose:    24px;    /* work/about/blog/socials/post prose + dek */
+    --fs-h1-page:  120px;   /* primary page headings */
     --fs-h1-post:  96px;    /* h1.title */
     --fs-hero:     200px;   /* wordmark */
 
@@ -183,7 +183,7 @@
                       added on top of layer 1 for multi-scale texture
      - text-shadow  → soft halo behind the glyphs (the "ink bleed").
                       Sized in em so it scales across heading sizes. */
-  .ben, .entry h2,
+  .ben, .work h1,
   .about h1, .blog h1, .socials h1,
   h1.title{
     -webkit-mask-image: url("letterpress-mask.png"), url("crackle-mask.png");
@@ -244,9 +244,6 @@
   .scroll::-webkit-scrollbar{ width: 6px; }
   .scroll::-webkit-scrollbar-thumb{ background: rgba(10,10,10,0.65); }
 
-  .top-spacer{ height: var(--space-lg); }
-  .bottom-spacer{ height: 48px; }
-
   .scroll-cue{
     position: fixed;
     right: 48px;
@@ -258,82 +255,26 @@
     pointer-events: none;
   }
 
-  /* Tight against the entries below — the label reads as a header
-     for its following entries, not an orphan block above them. */
-  .section-label{
-    padding: var(--space-sm) var(--canvas-gutter) 6px var(--canvas-pad-x);
+  /* Work follows the same reading column as About. Company and project
+     names live in the prose; only the page title uses display type. */
+  .work > div{ max-width: var(--measure-narrow); font-size: var(--fs-prose); }
+  .work-group + .work-group{ margin-top: var(--space-md); }
+  .work-group h2{
+    margin-bottom: var(--space-sm);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: var(--fs-meta);
+    font-weight: 400;
     letter-spacing: var(--ls-caps-wide);
     text-transform: uppercase;
     color: var(--ink-soft);
   }
-  .top-spacer + .section-label{ padding-top: 0; }
+  .work-list{ list-style: none; }
+  .work-list li + li{ margin-top: var(--space-sm); }
+  .work-name{ font-weight: 500; font-style: italic; }
 
-  .entry{
-    padding: var(--space-xs) var(--canvas-gutter) var(--space-md) var(--canvas-pad-x);
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    column-gap: 1.5vw;
-    row-gap: 0;
-    position: relative;
-  }
-  .entry:last-of-type{ padding-bottom: var(--space-md); }
-
-  /* Italic-dim recipe — same as .blog .category and .socials .handle.
-     Single voice for "secondary/supporting" text across the site.
-     Then role/date are differentiated: date stays italic-dim, role
-     goes upright weight 500 + ink-soft so the headline reads first. */
-  .entry .meta{
-    grid-column: 1 / span 12;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-md);
-    margin-bottom: var(--space-xs);
-    font-family: 'Newsreader', Georgia, serif;
-    font-style: italic;
-    font-size: var(--fs-prose);
-    color: var(--ink-dim);
-  }
-  .entry .meta .when{ font-style: italic; }
-  .entry .meta > span:not(.when){
-    font-style: normal;
-    font-weight: 500;
-    color: var(--ink-soft);
-  }
-
-  .entry h2{ grid-column: 1 / span 12; }
-
-  .entry .body{
-    grid-column: 1 / span 12;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-sm);
-  }
-
-  /* Inline-block so margin-top and align-self still work inside the
-     .entry .body flex column, but inline content flows naturally — the
-     underline draws one continuous line through label + arrow. */
-  .entry .body .link{
-    font-family: 'Archivo Black', system-ui, sans-serif;
-    font-size: var(--fs-link);
-    letter-spacing: var(--ls-caps-wide);
-    text-transform: uppercase;
-    display: inline-block;
-    align-self: start;
-    margin-top: var(--space-xs);
-  }
-  .entry .body .link::after{
-    content: " ↗";
-    font-family: 'Newsreader', Georgia, serif;
-    letter-spacing: 0;
-  }
-
-  /* =========================== ABOUT / BLOG / SOCIALS */
-  /* Page H1s and entry H2s share the same display size (--fs-h1-page).
-     Tightened from 0.88 to 0.84 to echo the wordmark's 0.82 compression. */
-  .entry h2,
+  /* =========================== PRIMARY PAGE TYPOGRAPHY */
+  /* All primary pages share one display heading. */
+  .work h1,
   .about h1, .blog h1, .socials h1{
     font-family: 'Drowner', Georgia, serif;
     font-weight: 400;
@@ -345,17 +286,22 @@
     margin: -0.25em -0.25em 0.07em -0.25em;
   }
 
-  .about, .blog, .socials{
-    min-height: 100vh;
+  /* Auto margins center short content and collapse for long content,
+     keeping its beginning reachable in the scrolling routes. */
+  .work, .about, .blog, .socials, .post{
+    min-height: 100svh;
     display: flex;
-    align-items: center;
-    /* Keep centered routes within common laptop heights (720–800px). */
+    flex-direction: column;
     padding: var(--space-lg) var(--canvas-gutter) var(--space-lg) var(--canvas-pad-x);
   }
+  .work > div, .about > div, .blog > div, .socials > div, .post > article{
+    margin-block: auto;
+    flex-shrink: 0;
+  }
 
-  /* Shared body-prose recipe: entry copy, about copy, blog list, socials list.
+  /* Shared body-prose recipe: work copy, about copy, blog list, socials list.
      Line-height normalized to 1.55 except .blog ul (1.35 — dense title list). */
-  .entry .body p,
+  .work p,
   .about p,
   .blog ul,
   .socials ul{
@@ -365,7 +311,7 @@
     line-height: 1.55;
     letter-spacing: -0.003em;
   }
-  .entry .body p,
+  .work p,
   .about p{
     max-width: var(--measure-narrow);
     text-wrap: pretty;
@@ -403,13 +349,7 @@
   }
 
   /* ===================================================== POST */
-  /* Shares the .scroll container pattern with Work — fixed-viewport
-     overflow with a short top fade mask. .post here only contributes
-     horizontal padding; vertical breathing room comes from top/bottom
-     spacers, same as the Work route. */
-  .post{
-    padding: 0 var(--canvas-gutter) 0 var(--canvas-pad-x);
-  }
+  /* Posts use the same centered composition, with a wider reading column. */
   .post article{
     width: 100%;
     max-width: 980px;
@@ -506,11 +446,7 @@
     letter-spacing: 0.02em;
   }
 
-  /* Socials signoff — pre-rendered by renderSocials() and hidden by
-     default. The mobile @media block below flips display:block and
-     pins it to the viewport bottom; desktop socials stays unchanged.
-     Lives here (above the @media) so the mobile override wins on
-     source order. */
+  /* The signoff appears beneath the centered social links on mobile. */
   .socials .signoff{
     display: none;
     font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -528,11 +464,11 @@
      one duration, one easing — every link on the page reads the same.
 
      Rest state: transparent (revealed on hover/focus).
-     Exception: .about p a and .post .body a sit in prose where readers
+     Exception: work, about, and post links sit in prose where readers
      need the underline visible without interaction — these start at
      --ink-faint so they're discoverable while scanning. */
   .rail a,
-  .entry .body .link,
+  .work-name a,
   .socials li a,
   .blog li a.title,
   .about p a,
@@ -543,14 +479,15 @@
     text-underline-offset: var(--underline-offset);
     transition: text-decoration-color var(--dur) var(--ease);
   }
+  .work-name a,
   .about p a,
   .post .body a{ text-decoration-color: var(--ink-faint); }
 
   .rail a:hover,
   .rail a:focus-visible,
   .rail a.current,
-  .entry .body .link:hover,
-  .entry .body .link:focus-visible,
+  .work-name a:hover,
+  .work-name a:focus-visible,
   .socials li a:hover,
   .socials li a:focus-visible,
   .blog li a.title:hover,
@@ -647,10 +584,8 @@
     .stack::-webkit-scrollbar{ display: none; }
     .scroll-cue{ display: none; }
 
-    /* Work renders with class="scroll" (from renderWork), which made
-       it a contained scroll container on Desktop. Inside the stack,
-       that's wrong — the stack owns the scroll. Reset it to a normal
-       block so it flows as a stack child. */
+    /* Work's desktop scroller flows normally inside the mobile stack,
+       where the stack owns scrolling. */
     .stack > .scroll{
       position: static;
       inset: auto;
@@ -658,38 +593,16 @@
       mask-image: none;
     }
 
-    /* Content starts below the mobile navigation and its fade.
-       Bottom-spacer is just edge padding — no bottom fade. */
-    .top-spacer{ height: var(--space-lg); }
-    .bottom-spacer{ height: var(--space-md); }
-
-    /* Centered routes (About, Blog, Socials) lose vertical centering.
-       At Mobile, short viewports squeeze the centered model — content
-       reads better top-anchored. The padding rule below already handles
-       horizontal symmetry; this rule adds the layout flip. */
-    .about, .blog, .socials{
-      min-height: 0;
-      display: block;
+    /* Each primary section fills a viewport and centers its content.
+       Taller sections grow naturally inside the shared mobile scroller. */
+    .work, .about, .blog, .socials, .post{
+      padding: var(--space-lg) var(--canvas-pad-x);
     }
-
-    /* Entry breathing room and meta gap (layout direction and role/date
-       typography are universal — see desktop rules above). */
-    .entry{ padding-bottom: var(--space-md); }
-    .entry h2{ margin-bottom: var(--space-xs); }
-    .entry .meta{ gap: var(--space-xs); }
-
-    /* Centered routes keep their padding spec; layout-flip to top-anchored
-       happens in Task 3. Symmetric horizontal padding (no rail gutter). */
-    .about, .blog, .socials{ padding: var(--space-lg) var(--canvas-pad-x); }
-
-    /* Post horizontal padding becomes symmetric. */
-    .post{ padding: 0 var(--canvas-pad-x); }
-
-    /* Stacked layout — all five primary routes live in one scrolling
-       document on Mobile. Sections are normal blocks; their existing
-       per-route padding provides between-section rhythm. */
     .stack{ display: block; }
-    .stack > section{ display: block; }
+    .stack > section:not(.home){
+      min-height: 100svh;
+      display: flex;
+    }
 
     /* Home as a stack section. min-height 100svh so the wordmark reads
        as a hero filling roughly one viewport; flex bottom-left anchoring
@@ -758,48 +671,15 @@
 
     /* prose-tight — body leading 1.45 on mobile (was 1.55). Tighter
        columns read more poetic; desktop measure stays at 1.55. */
-    .entry .body p,
+    .work p,
     .about p,
     .post .body{
       line-height: 1.45;
     }
 
-    /* section-min — uniform 40svh trailing air below about / blog /
-       work so the gap before the next section is the same everywhere.
-       Home is excluded (hero is bottom-anchored on purpose).
-       Socials is excluded too — being the last section, it handles
-       its tail differently below (signoff pinned to viewport bottom). */
-    .stack > section.about,
-    .stack > section.blog{
-      padding-bottom: 40svh;
-    }
-    .stack > section.scroll .bottom-spacer{
-      height: 40svh;
-    }
-
-    /* Socials layout — min-height:100svh so the section spans the
-       viewport when scrolled to; the inner wrapper is a flex column
-       that lets the signoff push itself to the bottom via
-       margin-top:auto. Padding stays at --space-lg so the signoff sits
-       72px from the viewport bottom, not flush against the edge. */
-    .stack > section.socials{
-      min-height: 100svh;
-      display: flex;
-      flex-direction: column;
-      /* Override desktop's `align-items: center` — that rule is for
-         horizontal vertical-centering in row flex; in column flex it
-         would center children on the cross axis (horizontal), which
-         would shrink the inner div to its content width. */
-      align-items: stretch;
-    }
-    .stack > section.socials > div{
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-    }
     .socials .signoff{
       display: block;
-      margin-top: auto;
+      margin-top: var(--space-md);
       text-align: right;
     }
 
@@ -963,7 +843,7 @@
 </aside>
 
 <!-- ==================== ROUTER ==================== -->
-<script src="content.js"></script>
+<script src="content.js?v=3"></script>
 <script>
 (function () {
   const mount = document.getElementById('page');
@@ -1001,26 +881,23 @@
 
   function renderWork() {
     const main = document.createElement('main');
-    main.className = 'scroll';
+    main.className = 'scroll work';
     main.innerHTML = `
-      <div class="top-spacer" aria-hidden="true"></div>
-      ${SITE.work.sections.map(section => `
-        <div class="section-label">${section.label}</div>
-        ${section.entries.map(e => `
-          <article class="entry">
-            <h2>${e.name}</h2>
-            <div class="meta">
-              <span class="when">${e.when}</span>
-              <span>${e.role}</span>
-            </div>
-            <div class="body">
-              <p>${e.body}</p>
-              ${e.linkHref ? `<a class="link" href="${e.linkHref}">${e.linkText}</a>` : ''}
-            </div>
-          </article>
+      <div>
+        <h1>${SITE.work.h1}</h1>
+        ${SITE.work.sections.map((section, index) => `
+          <section class="work-group" aria-labelledby="work-group-${index}">
+            <h2 id="work-group-${index}">${section.label}</h2>
+            <ul class="work-list">
+              ${section.entries.map(e => `
+                <li>
+                  <p><strong class="work-name">${e.linkHref ? `<a href="${e.linkHref}">${e.name}</a>` : e.name}</strong> — ${e.body}</p>
+                </li>
+              `).join('')}
+            </ul>
+          </section>
         `).join('')}
-      `).join('')}
-      <div class="bottom-spacer" aria-hidden="true"></div>
+      </div>
     `;
     return main;
   }
@@ -1056,9 +933,7 @@
   function renderSocials() {
     const main = document.createElement('main');
     main.className = 'socials';
-    // Signoff is always rendered. On mobile it's pinned to the bottom
-    // of the socials section (flex margin-top:auto, see CSS); on
-    // desktop it stays hidden via the default .signoff display:none.
+    // The mobile signoff sits below the links; desktop keeps it hidden.
     main.innerHTML = `
       <div>
         <h1>${SITE.socials.h1}</h1>
@@ -1078,14 +953,12 @@
     const main = document.createElement('main');
     main.className = 'scroll post';
     main.innerHTML = `
-      <div class="top-spacer" aria-hidden="true"></div>
       <article>
         <h1 class="title">${post.title}</h1>
         <p class="dek">${post.dek}</p>
         <div class="body">${post.bodyHtml}</div>
         <div class="signoff">${post.signoff}</div>
       </article>
-      <div class="bottom-spacer" aria-hidden="true"></div>
     `;
     return main;
   }
