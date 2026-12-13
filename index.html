@@ -138,18 +138,18 @@
     color: var(--ink);
     text-decoration: none;
     text-transform: uppercase;
-    letter-spacing: var(--ls-caps-wide);
+    letter-spacing: 0.18em;
     user-select: none;
   }
   .rail{
     position: fixed;
     z-index: 3;
     font-size: var(--fs-link);
-    top: 33.33%; right: 2vw;
+    top: 33.33%; right: 3.5vw;
     transform: translateY(-33.33%);
     writing-mode: vertical-rl;
     display: flex;
-    gap: 2.2em;
+    gap: 1.6em;
     white-space: nowrap;
   }
   .rail a{
@@ -822,6 +822,7 @@
      the side. Spans the full top edge so wrapping right-aligns
      cleanly if a very narrow viewport can't fit one row. */
   @media (max-width: 1023px), (max-height: 600px){
+    .rail, .rail a{ letter-spacing: var(--ls-caps-wide); }
     .rail{
       top: calc(env(safe-area-inset-top, 0px) + 12px);
       left: 12px;
