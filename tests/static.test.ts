@@ -96,13 +96,14 @@ test('original metadata, navigation, and static mobile blog rendering remain int
   vm.runInContext(await readFile('content.js', 'utf8'), context);
   vm.runInContext(await readFile('pages.js', 'utf8'), context);
   assert.deepEqual(Array.from(context.Portfolio.keys), keys);
-  assert.ok(context.Portfolio.render('blog').includes('/post/letting-agents-write-code/'));
+  assert.equal(context.Portfolio.render('blog').includes('/post/letting-agents-write-code/'), false);
+  assert.equal(context.Portfolio.route('/post/letting-agents-write-code/').key, 'notfound');
   assert.equal(context.Portfolio.isLivePath, undefined);
 });
 
 test('NAS serves the static frontend without a database and keeps API failures private', async () => {
-  for (const path of ['/', '/about/', '/work/', '/socials/', '/blog/', '/sitemap.xml', '/post/letting-agents-write-code/']) assert.equal((await request(path)).status, 200, path);
-  for (const path of ['/missing-page', '/garden/', '/reviews/music/', '/src/server/server.ts', '/dist/runtime.json', '/.env.local', '/db/migrations/001_garden.sql']) {
+  for (const path of ['/', '/about/', '/work/', '/socials/', '/blog/', '/sitemap.xml']) assert.equal((await request(path)).status, 200, path);
+  for (const path of ['/post/letting-agents-write-code/', '/missing-page', '/garden/', '/reviews/music/', '/src/server/server.ts', '/dist/runtime.json', '/.env.local', '/db/migrations/001_garden.sql']) {
     assert.equal((await request(path)).status, 404, path);
   }
   for (const path of ['/api/content/entries', '/api/garden/notes']) {

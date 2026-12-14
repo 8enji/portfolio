@@ -71,9 +71,7 @@ window.SITE = {
 
   blog: {
     h1: 'blog',
-    items: [
-      { category: 'Engineering', title: 'Letting agents write code (or, Serious vibecoding)', slug: 'letting-agents-write-code' }
-    ]
+    items: []
   },
 
   socials: {
@@ -88,16 +86,7 @@ window.SITE = {
   },
 
   // Keyed by slug. Add completed content and set published: true to index.
-  posts: {
-    'letting-agents-write-code': {
-      published: false,
-      title: 'letting agents write code (or, serious vibecoding)',
-      dek: 'Placeholder dek — a one-line summary of the post goes here.',
-      browserTitle: 'Letting agents write code (or, Serious vibecoding) — Ben Charest',
-      signoff: '— bc · brooklyn',
-      bodyHtml: `<p>Placeholder body. Draft in progress.</p>`
-    }
-  },
+  posts: {},
 
   titles: {
     home:    'Ben Charest — Backend Software Engineer',
