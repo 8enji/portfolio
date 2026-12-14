@@ -14,7 +14,8 @@
     "test": "node --import tsx --test tests/static.test.ts tests/adapter.test.ts",
     "test:db": "npm run build && node --env-file-if-exists=.env.local --import tsx scripts/db-test.ts",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/db-migrate.ts",
-    "db:import-legacy": "node --env-file-if-exists=.env.local --import tsx scripts/import-legacy.ts"
+    "db:import-legacy": "node --env-file-if-exists=.env.local --import tsx scripts/import-legacy.ts",
+    "test:blog": "node scripts/blog-browser.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.0",
@@ -35,6 +36,7 @@
     "@types/pg": "^8.23.1",
     "@types/turndown": "^5.0.6",
     "esbuild": "^0.28.2",
+    "playwright": "^1.66.0",
     "tsx": "^4.23.16",
     "typescript": "^5.8.3"
   }

@@ -1,4 +1,5 @@
 import "../server-only.js";
+import { renderMarkdown } from "./markdown.js";
 import type { ContentRepository } from "./repository.js";
 import { entryKindSchema, listSchema, slugSchema, type EntryKind, type ListInput } from "./validation.js";
 
@@ -63,7 +64,7 @@ export class PublishedContentReader {
         this.bytes += bytes;
     }
 
-    private async read<T>(operation: string, args: unknown, load: () => Promise<T>): Promise<T> {
+    private async read<T>(operation: string, args: unknown, load: (generation: string) => Promise<T>): Promise<T> {
         // A warm read performs exactly this single cheap database query. A miss
         // checks again after its complete load, rejecting mixed publication data.
         for (let attempt = 0; attempt < 3; attempt++) {
@@ -81,7 +82,7 @@ export class PublishedContentReader {
             if (!promise) {
                 if (this.pending.size >= this.options.maxPending) throw new Error("Published reader is busy");
                 promise = (async () => {
-                    const value = await load();
+                    const value = await load(generation);
                     const after = await this.source.getPublicationGeneration();
                     if (!this.observe(after) || after !== generation) throw changed;
                     // Cache failure cannot make a successfully read snapshot unavailable.
@@ -117,6 +118,27 @@ export class PublishedContentReader {
             const [entries, tags] = await Promise.all([this.source.listPublishedEntries(query), this.source.listPublishedTags(query.kind)]);
             return { ...entries, tags };
         });
+    }
+
+    // Blog pages and their figures share one snapshot. The JSON API still
+    // loads its link graph separately. Never key rendered HTML by slug alone.
+    async getBlogPost(slug: string, render = true) {
+        slugSchema.parse(slug);
+        const snapshot = await this.read("blog", slug, async generation => {
+            const result = await this.source.getPublishedEntry("blog_post", slug);
+            if (!result) return null;
+            const html = render && !result.redirect ? renderMarkdown(result.entry.body) : undefined;
+            return { ...result, generation, html };
+        });
+        if (!snapshot) return null;
+        const { entry, redirect, generation } = snapshot;
+        // A cold figure or slash redirect may have populated only the raw entry.
+        // Upgrade that snapshot under the same fence and byte limit on first use.
+        if (render && !redirect && snapshot.html === undefined) {
+            snapshot.html = renderMarkdown(entry.body);
+            this.retain(JSON.stringify([generation, "blog", slug]), generation, snapshot);
+        }
+        return { entry, redirect, html: snapshot.html ?? "" };
     }
 
     getDocument(kind: EntryKind, slug: string) {

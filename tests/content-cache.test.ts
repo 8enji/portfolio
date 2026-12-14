@@ -140,3 +140,28 @@ test("sitemap snapshots use the same generation fence and one-query warm cache",
     source.value = null; source.advance();
     assert.deepEqual(await reader.getSitemap(), []);
 });
+
+test("blog pages and figures share a fenced snapshot without loading the API link graph", async () => {
+    const source = new Source();
+    const reader = new PublishedContentReader(source);
+    source.value = { ...entry(), kind: "blog_post", metadata: {}, body: "**Visible**" };
+    assert.equal((await reader.getBlogPost("post", false))!.html, "", "a figure alone skips Markdown");
+    assert.equal(source.loads, 1);
+    assert.equal(source.generations, 2);
+    const page = await reader.getBlogPost("post");
+    assert.match(page!.html, /<strong>Visible<\/strong>/);
+    page!.entry.body = "mutated";
+    assert.equal((await reader.getBlogPost("post"))!.entry.body, "**Visible**");
+    assert.equal(source.loads, 1);
+    assert.equal(source.generations, 4);
+    source.value.body = "**Revised**";
+    source.advance();
+    assert.match((await reader.getBlogPost("post"))!.html, /<strong>Revised<\/strong>/);
+    source.unavailable = true;
+    await assert.rejects(reader.getBlogPost("post"), /Unavailable/);
+    source.unavailable = false;
+    source.value = null;
+    source.advance();
+    assert.equal(await reader.getBlogPost("post"), null);
+    assert.equal(await reader.getBlogPost("post", false), null);
+});

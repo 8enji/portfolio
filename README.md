@@ -7,7 +7,7 @@ runs. Old `/#/about` style links are migrated to `/about/` in the browser.
 ## Edit and preview
 
 1. Edit copy, titles, descriptions, and the public origin in `content.js`.
-2. Edit shared markup in `pages.js`, or styles and navigation in `templates/index.html`.
+2. Edit shared markup in `pages.js`, styles in `templates/index.html`, and navigation in `navigation.js`.
 3. Run `npm ci` and `npm run build` with Node 24.
 4. Preview with `npm start`.
 
@@ -31,6 +31,35 @@ Increment the image version in `pages.js` and the `pages.js` version in
 
 After deployment, submit `/sitemap.xml` in Google Search
 Console and inspect the public `/`, `/about/`, and `/work/` URLs.
+
+## Blog navigation and measurements
+
+Direct links return complete HTML. Internal transitions fetch the same URL
+with `Accept: application/vnd.bencharest.page+json` for just the server-rendered
+main element, metadata and JSON-LD. Both formats check Postgres on every request
+and use `Cache-Control: no-store`. Browser history keeps scroll offsets only.
+Each server instance reuses sanitized article HTML in the bounded publication
+cache. Static pages still work if the database is asleep or unavailable.
+
+Run the read-only browser check against a running build with a published post.
+Use a long article with diagrams to exercise scrolling and responsive images.
+
+```sh
+npx playwright install chromium
+npm run test:blog
+# For comparison, point the same script at a running older build
+BLOG_ORIGIN=http://127.0.0.1:3001 npm run test:blog -- --baseline
+```
+
+The script uses five fresh Chromium contexts per width (1366 and 390 px),
+100 ms simulated latency, 10 Mbps down and 4 Mbps up. Override `RUNS` or
+`LATENCY_MS` as needed. Compare medians from the same machine and dataset.
+Times are in milliseconds. `fcp` measures the first contentful paint of the
+index. `post` and `back` measure from the click event until the frame after
+the destination title appears in the viewport. Request counts cover opening
+the index, opening the first article and using its back arrow, before scrolling.
+The first run at each width also verifies history, focus, diagrams and the
+document count after timing. Baseline mode skips these new behavior checks.
 
 ## Deployment
 

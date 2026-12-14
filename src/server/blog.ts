@@ -1,41 +1,23 @@
 import { readFile } from 'node:fs/promises';
-import { unified } from 'unified';
-import parse from 'remark-parse';
-import gfm from 'remark-gfm';
-import rehype from 'remark-rehype';
-import sanitize from 'rehype-sanitize';
-import stringify from 'rehype-stringify';
-import { visit } from 'unist-util-visit';
-import type { Root } from 'hast';
+import { figures, renderMarkdown } from '../lib/content/markdown.js';
 import type { PublicEntry, PublicEntrySummary, Revision } from '../lib/content/validation.js';
 import { slugSchema } from '../lib/content/validation.js';
 import { getPublishedContent } from '../lib/content/server.js';
-import { page, SITE, P } from './shell.mjs';
+import { page, pageData, SITE, P } from './shell.mjs';
 
 const esc: (s: string) => string = P.escape;
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const html = (body: string, status = 200) => new Response(body, {
   status, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
 });
-const missing = () => html(page('notfound'), 404);
 
-const figures = new Set(['task-lifecycle', 'context-architecture']);
-const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() => (tree: Root) => {
-  // Only add source elements for known local illustrations, after sanitizing user Markdown.
-  visit(tree, 'element', (node, index, parent) => {
-    if (node.tagName !== 'img' || !parent || index === undefined) return;
-    const name = /^figures\/([a-z-]+)\.svg$/.exec(String(node.properties.src))?.[1];
-    if (!name || !figures.has(name)) return;
-    parent.children[index] = {
-      type: 'element', tagName: 'picture', properties: { className: ['diagram', name] },
-      children: [
-        { type: 'element', tagName: 'source', properties: {
-          media: '(max-width: 680px)', srcSet: `figures/${name}-mobile.svg`,
-        }, children: [] }, node,
-      ],
-    };
-  });
-}).use(stringify);
+// Enhanced navigation needs the same sanitized markup and metadata as SSR,
+// without the template, scripts, styles or private repository fields.
+function view(fragment: boolean, key: 'blog' | 'post' | 'notfound',
+  options: { main?: string; post?: PublicEntry; pageNumber?: number }, status = 200) {
+  if (!fragment) return html(page(key, options), status);
+  return Response.json(pageData(key, options), { headers, status });
+}
 
 function category(tags: string[]) {
   return esc((tags[0] ?? 'writing').replaceAll('-', ' ').replace(/^./, c => c.toUpperCase()));
@@ -66,10 +48,8 @@ function heading(title: string) {
   return parts ? esc(parts[1]) + ' <em>' + esc(parts[2]) + '</em>' : esc(title);
 }
 
-export function article(post: PublicEntry | Revision) {
-  const published = 'publishedAt' in post;
-  const body = String(markdown.processSync(post.body));
-  const main = `<main class="post"><article>
+function articleMain(post: PublicEntry | Revision, body: string) {
+  return `<main class="post"><article>
     <a class="post-back" href="/blog/" aria-label="Back to blog">
       <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M28 16H4m10-10L4 16l10 10"/>
@@ -85,7 +65,10 @@ export function article(post: PublicEntry | Revision) {
       <footer class="signoff"><a href="/blog/">← All posts</a><a href="#reading-start">Back to top ↑</a></footer>
     </div></div>
   </article></main>`;
-  return page('post', { post, main, noindex: !published });
+}
+
+export function article(post: PublicEntry | Revision) {
+  return page('post', { post, main: articleMain(post, renderMarkdown(post.body)), noindex: !('publishedAt' in post) });
 }
 
 // The original index pairs a topic with a sentence-case title. Keep the
@@ -102,9 +85,9 @@ function blogIndex(items: PublicEntrySummary[], number: number, more: boolean) {
     ${number > 1 ? `<a href="/blog/${number === 2 ? '' : '?page=' + (number - 1)}">← Newer posts</a>` : ''}
     ${more ? `<a href="/blog/?page=${number + 1}">Older posts →</a>` : ''}
   </nav>` : '';
-  return page('blog', { pageNumber: number, main: `<main class="scroll blog"><div>
+  return `<main class="scroll blog"><div>
     <h1>${esc(SITE.blog.h1)}</h1><div class="entries">${rows ? '<ul>' + rows + '</ul>' : '<p>' + esc(SITE.blog.intro) + '</p>'}${pager}</div>
-  </div></main>` });
+  </div></main>`;
 }
 
 async function sitemap() {
@@ -117,8 +100,9 @@ async function sitemap() {
     { headers: { ...headers, 'Content-Type': 'application/xml; charset=utf-8' } });
 }
 
-export async function blogResponse(url: URL): Promise<Response> {
+export async function blogResponse(url: URL, fragment = false): Promise<Response> {
   const path = url.pathname;
+  const missing = () => view(fragment, 'notfound', {}, 404);
   const redirect = (location: string) => new Response(null, { status: 308, headers: { ...headers, Location: location } });
   if (path === '/sitemap.xml') return sitemap();
   if (path === '/blog') return redirect('/blog/' + url.search);
@@ -127,14 +111,14 @@ export async function blogResponse(url: URL): Promise<Response> {
     if (!Number.isInteger(number) || number < 1 || (number - 1) * pageSize > 100000) return missing();
     const result = await getPublishedContent().listPublishedEntries({ kind: 'blog_post', limit: pageSize, offset: (number - 1) * pageSize });
     if (number > 1 && !result.items.length) return missing();
-    return html(blogIndex(result.items, number, result.nextOffset !== null));
+    return view(fragment, 'blog', { pageNumber: number, main: blogIndex(result.items, number, result.nextOffset !== null) });
   }
   const match = /^\/post\/([^/]+)(?:\/(?:figures\/([a-z-]+)\.svg)?)?$/.exec(path);
   if (!match || !slugSchema.safeParse(match[1]).success) return missing();
   const [, slug, figure] = match;
   const name = figure?.replace(/-mobile$/, '');
   if (name && !figures.has(name)) return missing();
-  const result = await getPublishedContent().getDocument('blog_post', slug);
+  const result = await getPublishedContent().getBlogPost(slug, !figure && path.endsWith('/'));
   if (!result) return missing();
   const { entry } = result;
   if (result.redirect || (!figure && !path.endsWith('/'))) {
@@ -146,9 +130,9 @@ export async function blogResponse(url: URL): Promise<Response> {
     return new Response(await readFile(`figures/${figure}.svg`, 'utf8'),
       { headers: { ...headers, 'Content-Type': 'image/svg+xml' } });
   }
-  return html(article(entry));
+  return view(fragment, 'post', { post: entry, main: articleMain(entry, result.html) });
 }
 
-export function unavailable() {
-  return html(page('notfound', { main: '<main class="about"><div><h1>blog</h1><p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p></div></main>' }), 503);
+export function unavailable(fragment = false) {
+  return view(fragment, 'notfound', { main: '<main class="about"><div><h1>blog</h1><p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p></div></main>' }, 503);
 }

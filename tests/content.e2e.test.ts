@@ -723,8 +723,12 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     let post = await createContent(input);
     const get = (path: string) => fetch(baseUrl + path, { redirect: "manual" });
     const path = post.path;
+    const fragment = (path: string) => fetch(baseUrl + path, {
+        headers: { Accept: "application/vnd.bencharest.page+json" },
+    });
     const figure = path + "figures/task-lifecycle.svg";
     const mobile = path + "figures/task-lifecycle-mobile.svg";
+    assert.equal((await fragment(path)).status, 404);
     for (const route of [path, path + "?preview=1", figure, mobile]) assert.equal((await get(route)).status, 404);
     for (const route of ["/blog/", "/sitemap.xml"]) assert.ok(!(await (await get(route)).text()).includes(path));
     post = await content.publishEntry(post.id, post.version);
@@ -743,18 +747,36 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     assert.ok(html.includes(input.summary));
     assert.ok(html.includes('<time datetime="2024-02-29">Feb 29, 2024</time>'));
     assert.match(html, /<picture class="diagram task-lifecycle">/);
+    assert.match(html, /loading="lazy"/);
+    for (const [route, full] of [["/blog/", index], [path, html]]) {
+        const response = await fragment(route);
+        assert.equal(response.headers.get("vary"), "Accept");
+        assert.equal(response.headers.get("cache-control"), "no-store");
+        const data = await response.json();
+        assert.deepEqual(Object.keys(data).sort(), ["key", "main", "meta", "structuredData"]);
+        assert.ok(full.includes(`<div id="page">${data.main}</div>`));
+        assert.ok(full.includes(`<link rel="canonical" href="${data.meta.url}"`));
+        assert.deepEqual(data.structuredData, JSON.parse(full.match(/id="structured-data">(.+?)<\/script>/)![1]));
+    }
     assert.doesNotMatch(html, /javascript:alert|<script>forbidden\(\)|Private draft/);
     for (const url of [figure, mobile]) assert.equal((await get(url)).headers.get("content-type"), "image/svg+xml");
     assert.equal((await get(path + "figures/context-architecture.svg")).status, 404);
     post = await content.saveDraft(post.id, { ...input, slug: slug + "-new", body: "Unpublished edits." }, post.version);
     assert.ok(!(await (await get(path)).text()).includes("Unpublished edits."));
+    assert.match((await (await fragment(path)).json()).main, /<strong>Hello<\/strong>/);
     post = await content.publishEntry(post.id, post.version);
     const redirect = await get(path);
     assert.equal(redirect.status, 308);
     assert.equal(redirect.headers.get("location"), post.path);
+    const renamed = await fragment(path);
+    assert.equal(new URL(renamed.url).pathname, post.path);
+    assert.match((await renamed.json()).main, /Unpublished edits/);
     assert.equal((await get(post.path + "figures/task-lifecycle.svg")).status, 404);
     await content.unpublishEntry(post.id, post.version);
     assert.equal((await get(post.path)).status, 404);
+    const hidden = await fragment(post.path);
+    assert.equal(hidden.status, 404);
+    assert.equal((await hidden.json()).key, "notfound");
     assert.ok(!(await (await get("/sitemap.xml")).text()).includes(post.path));
 });
 

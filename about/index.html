@@ -31,7 +31,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" /></noscript>
 <link rel="preload" href="/fonts/Drowner-Free.otf" as="font" type="font/otf" crossorigin />
 
 <style>
@@ -182,6 +183,19 @@
     outline: 2px solid currentColor;
     outline-offset: 4px;
   }
+
+  #page[aria-busy="true"]{ cursor: progress; }
+  #page[aria-busy="true"]::after{
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: 3px;
+    z-index: 10;
+    background: var(--ink);
+    transform-origin: left;
+    animation: loading 1.2s ease-out both;
+  }
+  @keyframes loading{ from{ transform: scaleX(.08); } to{ transform: scaleX(.92); } }
 
   /* The router moves focus to the route's <main tabindex="-1"> on every
      navigation so screen readers announce the new region. On the home
@@ -613,7 +627,7 @@
      (not transform) because transform doesn't apply to non-replaced
      inline elements, and prose links are inline. The global
      prefers-reduced-motion rule below clamps this to ~0ms. */
-  a.clicked{
+  a.clicked:not(.post-back){
     position: relative;
     animation: linkPress var(--dur) var(--ease);
   }
@@ -946,352 +960,9 @@
 </aside>
 
 <!-- ==================== ROUTER ==================== -->
-<script src="/content.js?v=8"></script>
-<script src="/pages.js?v=5"></script>
-<script>
-(function () {
-  const mount = document.getElementById('page');
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const cs = getComputedStyle(document.documentElement);
-  const DUR_MS = parseFloat(cs.getPropertyValue('--dur'));
-  const EASE   = cs.getPropertyValue('--ease').trim();
-  const aboutFonts = ['1em Newsreader', 'italic 1em Newsreader'];
-  let first = true;
-  let stackMounted = false;
-
-  // Articles and paginated results arrive complete. Keep their HTML and
-  // metadata intact. Ordinary document navigation also works without JS.
-  if (['post', 'notfound'].includes(document.body.dataset.page) ||
-      (document.body.dataset.page === 'blog' && location.search)) {
-    rewriteExternalLinks();
-    const reader = mount.querySelector('.reader');
-    if (reader) {
-      // Keep keyboard scrolling available before the reader receives focus.
-      window.addEventListener('keydown', event => {
-        if (event.target !== document.body || event.altKey || event.ctrlKey || event.metaKey ||
-            reader.clientHeight >= reader.scrollHeight) return;
-        const page = reader.clientHeight - 70;
-        const delta = { ArrowDown: 48, ArrowUp: -48, PageDown: page, PageUp: -page,
-          Home: -reader.scrollHeight, End: reader.scrollHeight, ' ': event.shiftKey ? -page : page };
-        if (Object.hasOwn(delta, event.key)) {
-          event.preventDefault();
-          reader.scrollBy(0, delta[event.key]);
-        }
-      });
-      // Allow scrolling over the cover as well as the sheet. On mobile
-      // the document owns scrolling and no forwarding is needed.
-      window.addEventListener('wheel', event => {
-        if (event.ctrlKey || reader.contains(event.target) || reader.clientHeight >= reader.scrollHeight) return;
-        const cover = event.target.closest('.post header');
-        if (cover && cover.scrollHeight > cover.clientHeight) return;
-        const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? reader.clientHeight : 1;
-        reader.scrollBy(0, event.deltaY * unit);
-      }, { passive: true });
-      return;
-    }
-    mount.querySelector('.scroll')?.addEventListener('scroll', updateScrollCue, { passive: true });
-    window.addEventListener('resize', updateScrollCue);
-    document.fonts.ready.then(updateScrollCue);
-    updateScrollCue();
-    return;
-  }
-  const initialBlog = mount.querySelector('main.blog');
-
-  // Migrate bookmarked hash URLs to the corresponding crawlable URL.
-  if (location.hash.startsWith('#/')) {
-    const legacy = Portfolio.route(location.hash.slice(1));
-    history.replaceState(null, '', legacy.key === 'notfound' ? '/404.html' : Portfolio.path(legacy.key, legacy.slug));
-  }
-
-  function parseRoute() { return Portfolio.route(location.pathname); }
-
-  function renderPage(key, slug) {
-    if (key === 'blog' && initialBlog) return initialBlog.cloneNode(true);
-    const template = document.createElement('template');
-    template.innerHTML = Portfolio.render(key, slug);
-    return template.content.firstElementChild;
-  }
-
-  // The mobile stack can reach Blog by scrolling from any static page.
-  // Wait for proximity before waking Neon. Reuse the server-rendered list.
-  let blogObserver;
-  function observeBlog() {
-    blogObserver?.disconnect();
-    const entries = mount.querySelector('.blog .entries[aria-live]');
-    if (!entries) return;
-    blogObserver = new IntersectionObserver(async ([entry], observer) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      try {
-        const response = await fetch('/blog/', { cache: 'no-store' });
-        if (!response.ok) throw new Error();
-        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-        const list = doc.querySelector('.blog .entries');
-        if (!list) throw new Error();
-        entries.replaceWith(list);
-        updateScrollCue();
-      } catch {
-        entries.innerHTML = '<p>Posts are temporarily unavailable. <a href="/blog/?page=1">Try again</a>.</p>';
-      }
-    }, { rootMargin: '300px 0px' });
-    blogObserver.observe(entries);
-  }
-
-  function updateMetadata(key, slug) {
-    const meta = Portfolio.metadata(key, slug);
-    document.title = meta.title;
-    document.querySelector('link[rel="canonical"]').href = meta.url;
-    ['description', 'robots'].forEach(name => {
-      document.querySelector('meta[name="' + name + '"]').content = meta[name];
-    });
-    ['title', 'description', 'url', 'type', 'image'].forEach(name => {
-      document.querySelector('meta[property="og:' + name + '"]').content = meta[name];
-    });
-    ['title', 'description', 'image'].forEach(name => {
-      document.querySelector('meta[name="twitter:' + name + '"]').content = meta[name];
-    });
-    document.getElementById('structured-data').textContent = JSON.stringify(Portfolio.structuredData(key, slug));
-  }
-
-  function isMobile() {
-    return window.matchMedia('(max-width: 1023px)').matches;
-  }
-
-  function updateScrollCue() {
-    const scroller = mount.querySelector('.scroll');
-    document.getElementById('scroll-cue').hidden = isMobile() || !scroller ||
-      scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
-  }
-
-  // Compose all five primary routes into one stack. Each section gets:
-  //   - id matching the route key (used by scroll-spy + scrollIntoView)
-  //   - className from the per-route renderer (preserves .home/.scroll/etc.)
-  //   - innerHTML from the per-route renderer
-  // We strip the outer <main> the renderer produces and re-wrap as <section>.
-  const STACK_KEYS = Portfolio.keys;
-
-  function buildStack() {
-    const stack = document.createElement('main');
-    stack.className = 'stack';
-    STACK_KEYS.forEach(function (key) {
-      const rendered = renderPage(key);
-      const sec = document.createElement('section');
-      sec.id = key;
-      sec.className = rendered.className;
-      sec.innerHTML = rendered.innerHTML;
-      if (key !== 'home') {
-        const heading = sec.querySelector('h1');
-        const h2 = document.createElement('h2');
-        h2.className = 'section-title';
-        h2.textContent = heading.textContent;
-        heading.replaceWith(h2);
-        sec.querySelectorAll('.work-group h2').forEach(function (heading) {
-          const h3 = document.createElement('h3');
-          h3.id = heading.id;
-          h3.textContent = heading.textContent;
-          heading.replaceWith(h3);
-        });
-      }
-      stack.appendChild(sec);
-    });
-    return stack;
-  }
-
-  function updateRailCurrent(active) {
-    document.querySelectorAll('.rail a').forEach(function (a) {
-      const isActive = a.dataset.route === active;
-      a.classList.toggle('current', isActive);
-      if (isActive) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
-  }
-
-  function rewriteExternalLinks() {
-    mount.querySelectorAll('a[href]').forEach(function (a) {
-      const href = a.getAttribute('href');
-      if (!href || !/^https?:/.test(href)) return;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-    });
-  }
-
-  // Instant on first paint and when re-mounting the stack from Post.
-  // We drive the stack scroller directly instead of scrollIntoView —
-  // scrollIntoView's smooth behavior on a non-root container is flaky
-  // across browsers (e.g. Chrome silently no-ops some adjacent jumps).
-  // Suppress scroll-spy while a smooth scroll is in flight: the spy and
-  // render() both write to the active rail link, and the spy fires for
-  // every section the slab crosses during the animation — left
-  // unsuppressed it can overwrite the destination set by render().
-  function scrollToSection(key, opts) {
-    const target = document.getElementById(key);
-    const stack = mount.querySelector('.stack');
-    if (!target || !stack) return;
-    const instant = reduceMotion.matches || (opts && opts.instant);
-    clearTimeout(spyUnlockTimer);
-    spyLock = false;
-    if (!instant) {
-      spyLock = true;
-      spyUnlockTimer = setTimeout(function () { spyLock = false; }, 1500);
-    }
-    stack.scrollTo({
-      top: target.offsetTop,
-      behavior: instant ? 'instant' : 'smooth',
-    });
-  }
-
-  let scrollSpy = null;
-  let spyLock = false;
-  let spyUnlockTimer = 0;
-
-  // Section becomes "active" when its top crosses the middle of the
-  // viewport. rootMargin of `-50% 0px -49% 0px` creates a ~1%-tall
-  // slab at the vertical midpoint; exactly one section intersects it
-  // at any scroll position, which makes the transition unambiguous.
-  function attachScrollSpy() {
-    if (scrollSpy) scrollSpy.disconnect();
-    // The .stack is now a contained scroll container (fixed inset:0 on
-    // Mobile), so the IO root must be the .stack — not the document
-    // viewport, which doesn't scroll.
-    const stackEl = mount.querySelector('.stack');
-    if (!stackEl) return;
-    scrollSpy = new IntersectionObserver(function (entries) {
-      if (spyLock) return;
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        const key = entry.target.id;
-        updateRailCurrent(key);
-        // Scrolling keeps the address and metadata aligned with the section.
-        const pathname = Portfolio.path(key);
-        if (location.pathname !== pathname) {
-          history.replaceState(null, '', pathname);
-          document.body.dataset.page = key;
-          updateMetadata(key);
-        }
-      });
-    }, { root: stackEl, rootMargin: '-50% 0px -49% 0px', threshold: 0 });
-    STACK_KEYS.forEach(function (key) {
-      const el = document.getElementById(key);
-      if (el) scrollSpy.observe(el);
-    });
-  }
-
-  function render() {
-    const { key, slug } = parseRoute();
-
-    // Mobile branch: primary routes share one stacked document.
-    if (isMobile() && Portfolio.keys.includes(key)) {
-      const justMounted = !stackMounted;
-      if (justMounted) {
-        mount.replaceChildren(buildStack());
-        observeBlog();
-        stackMounted = true;
-        attachScrollSpy();
-      }
-      document.body.dataset.page = key;
-      updateMetadata(key);
-      updateRailCurrent(key);
-      rewriteExternalLinks();
-      scrollToSection(key, { instant: first || justMounted });
-      updateScrollCue();
-      // Explicit navigation moves the keyboard starting point to the
-      // destination. Scroll-spy updates never call render or move focus.
-      if (!first) {
-        const destination = document.getElementById(key);
-        destination.tabIndex = -1;
-        destination.focus({ preventScroll: true });
-      }
-      first = false;
-      return;
-    }
-
-    // Desktop branch (and Post on any tier): paged routing as before.
-    // Tearing down the stack (entering Post on Mobile, or switching to
-    // Desktop). Disconnect the scroll-spy so it doesn't try to observe
-    // detached sections.
-    if (stackMounted) {
-      if (scrollSpy) { scrollSpy.disconnect(); scrollSpy = null; }
-      stackMounted = false;
-    }
-    const main = renderPage(key, slug);
-
-    // Desktop only mounts one page at a time. Warm both About faces even
-    // when the entry page (especially Home) doesn't use them.
-    if (first) {
-      Promise.allSettled(aboutFonts.map(font => document.fonts.load(font)));
-    }
-    // If navigation beats the downloads, keep this visit's line breaks
-    // stable. The next visit can use the loaded faces.
-    if (!first && key === 'about' && !aboutFonts.every(font => document.fonts.check(font))) {
-      main.classList.add('use-fallback');
-    }
-
-    mount.replaceChildren(main);
-    observeBlog();
-    document.body.dataset.page = key;
-
-    updateMetadata(key, slug);
-
-    // Post lives under Blog in the nav.
-    const active = key === 'post' ? 'blog' : key;
-    updateRailCurrent(active);
-    rewriteExternalLinks();
-
-    window.scrollTo(0, 0);
-    mount.querySelector('.scroll')?.scrollTo(0, 0);
-    main.addEventListener('scroll', updateScrollCue, { passive: true });
-    updateScrollCue();
-
-    // Move focus to the new landmark for screen readers. Skipped on
-    // the very first render — the page just loaded, no announcement
-    // needed.
-    if (!first) {
-      main.tabIndex = -1;
-      main.focus({ preventScroll: true });
-    }
-
-    // Tiny cross-fade on every route change after first paint.
-    if (!first && !reduceMotion.matches) {
-      mount.animate(
-        [{ opacity: 0 }, { opacity: 1 }],
-        { duration: DUR_MS, easing: EASE }
-      );
-    }
-    first = false;
-  }
-
-  // Re-render when crossing the Mobile/Desktop boundary so the layout
-  // matches the new tier.
-  window.matchMedia('(max-width: 1023px)').addEventListener('change', function () {
-    if (scrollSpy) { scrollSpy.disconnect(); scrollSpy = null; }
-    stackMounted = false;
-    first = true;
-    render();
-  });
-
-  document.addEventListener('click', function (event) {
-    const link = event.target.closest('a[href]');
-    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
-    const url = new URL(link.href, location.href);
-    if (url.origin !== location.origin || url.hash || url.search) return;
-    if (Portfolio.route(url.pathname).key === 'notfound') return;
-    event.preventDefault();
-    history.pushState(null, '', url.pathname);
-    render();
-  });
-  window.addEventListener('popstate', render);
-  window.addEventListener('hashchange', function () {
-    if (location.hash.startsWith('#/')) {
-      const route = Portfolio.route(location.hash.slice(1));
-      history.replaceState(null, '', route.key === 'notfound' ? '/404.html' : Portfolio.path(route.key, route.slug));
-      render();
-    }
-  });
-  window.addEventListener('resize', updateScrollCue);
-  document.fonts.ready.then(updateScrollCue);
-  render();
-})();
-</script>
+<script defer src="/content.js?v=8"></script>
+<script defer src="/pages.js?v=6"></script>
+<script defer src="/navigation.js?v=1"></script>
 
 <!-- ==================== CLICK FLASH ==================== -->
 <script>

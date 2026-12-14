@@ -103,6 +103,8 @@ Each public read checks the database generation before using an in-memory result
 
 **One database roundtrip remains on every warm read.** This does not avoid Neon waking up, cold server instances, or database network latency. A warm aggregate detail executes one generation query and zero entry/backlink/outgoing queries, compared with the previous three content queries in two roundtrip waves. A cold detail now executes two generation queries plus those three content queries in four waves; caching therefore adds work on misses. Simple lists previously used one query, so this change makes no claim of faster list responses without measurements. Hit rate and deployment instance reuse determine the practical benefit. No shared cache service is required on Vercel or a NAS; a cold instance starts with an empty cache while the database fence preserves cross-instance freshness.
 
+Blog HTML and navigation responses use a dedicated snapshot without the API link graph. A cold post reads the generation, the published entry and the generation again. Its sanitized Markdown output shares the entry’s cache key and byte budget. A figure request checks the same publication snapshot and skips Markdown processing if the article is cold. The next article request can add the rendered body to that snapshot. The content and garden JSON APIs still load the full graph.
+
 Freshness applies to network requests whose generation lookup follows the commit. An already running request may finish with its earlier snapshot; an already rendered page or browser history entry needs refresh to show edits. HTTP caching on API routes remains disabled so they cannot bypass this fence.
 
 ### Direct SQL writes

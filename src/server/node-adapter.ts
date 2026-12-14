@@ -43,7 +43,9 @@ export async function handleNodeDynamic(incoming: IncomingMessage, outgoing: Ser
       headers: { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' } }), outgoing);
     return true;
   }
-  const response = await handleDynamic(new Request(url, { method: incoming.method ?? 'GET' }));
+  const response = await handleDynamic(new Request(url, {
+    method: incoming.method ?? 'GET', headers: { Accept: incoming.headers.accept ?? '*/*' },
+  }));
   if (!response) return false;
   incoming.resume();
   await writeResponse(response, outgoing, incoming.method === 'HEAD');

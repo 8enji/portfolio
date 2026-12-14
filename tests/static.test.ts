@@ -74,11 +74,11 @@ test('public output contains the static portfolio and excludes backend files', a
   const posts = Object.keys(context.SITE.posts).map(slug => `post/${slug}/index.html`);
   const allowed = new Set([...core, ...posts, 'apple-touch-icon.png', 'crackle-mask.png', 'favicon.ico', 'favicon.svg',
     'grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'social-preview.png',
-    'content.js', 'pages.js', 'robots.txt']);
+    'content.js', 'pages.js', 'navigation.js', 'robots.txt']);
   for (const file of [...core, ...posts]) assert.ok(output.includes(file), `Missing original page ${file}`);
   for (const file of output) assert.ok(allowed.has(file) || /^fonts\/[^/]+\.(?:otf|ttf|woff2?)$/.test(file), `Unexpected public output ${file}`);
   assert.equal(output.some(file => /^(?:api|src|scripts|tests|templates|db|server|garden|reviews)\//.test(file)), false);
-  for (const file of ['content.js', 'pages.js', ...core, ...posts]) {
+  for (const file of ['content.js', 'pages.js', 'navigation.js', ...core, ...posts]) {
     assert.equal(await readFile(resolve(publicDir, file), 'utf8'), await readFile(file, 'utf8'), `${file} must match the static frontend`);
   }
 });

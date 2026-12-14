@@ -89,3 +89,16 @@ test('API validation and unknown-route responses work before database initializa
     assert.deepEqual(JSON.parse(response.body), { error: status === 400 ? 'Invalid content request' : 'Content not found' });
   }
 });
+
+test('Vercel forwards navigation requests and returns a compact, private failure page', async () => {
+  const result = await fetch(origin + '/api/router?__path=%2Fblog%2F', {
+    headers: { Accept: 'application/vnd.bencharest.page+json' },
+  });
+  assert.equal(result.status, 503);
+  assert.equal(result.headers.get('vary'), 'Accept');
+  assert.equal(result.headers.get('cache-control'), 'no-store');
+  const body = await result.json();
+  assert.equal(body.key, 'notfound');
+  assert.match(body.main, /Try again/);
+  assert.doesNotMatch(JSON.stringify(body), /DATABASE_URL|postgres(?:ql)?:\/\/|password|stack trace|node_modules/i);
+});

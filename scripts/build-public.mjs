@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const output = join(root, 'dist/public');
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
-const assets = ['content.js', 'pages.js', 'robots.txt', '404.html',
+const assets = ['content.js', 'pages.js', 'navigation.js', 'robots.txt', '404.html',
   'apple-touch-icon.png', 'crackle-mask.png', 'favicon.ico', 'favicon.svg', 'grain-dark.png',
   'grain-light.png', 'letterpress-mask.png', 'social-preview.png'];
 const pages = P.keys.filter(key => key !== 'blog').map(key => P.path(key));

@@ -52,6 +52,12 @@
     return { '@context': 'https://schema.org', '@graph': graph };
   }
 
+  function navigation(key) {
+    return `<nav id="primary-nav" class="rail" aria-label="Primary">\n${keys.map(item =>
+      `  <a href="${path(item)}" data-route="${item}"${item === key ? ' class="current" aria-current="page"' : ''}>${item[0].toUpperCase() + item.slice(1)}</a>`
+    ).join('\n')}\n</nav>`;
+  }
+
   function render(key, slug) {
     if (key === 'home') return `<main class="home"><h1 class="ben">${escape(SITE.home.wordmark)}</h1></main>`;
     if (key === 'about') return `<main class="about"><div><h1>${escape(SITE.about.h1)}</h1>${SITE.about.bodyHtml}</div></main>`;
@@ -64,5 +70,5 @@
     return '<main class="about"><div><h1>not found</h1><p>This page could not be found. <a href="/">Return home</a>.</p></div></main>';
   }
 
-  window.Portfolio = { keys, path, route, metadata, structuredData, render, escape };
+  window.Portfolio = { keys, path, route, metadata, structuredData, navigation, render, escape };
 })();

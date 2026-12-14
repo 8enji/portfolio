@@ -62,8 +62,10 @@ export async function handleDynamic(request: Request): Promise<Response | undefi
     response = contentJson({ error: 'Method not allowed' }, 405);
     response.headers.set('Allow', 'GET, HEAD');
   } else if (!/^\/api(?:\/|$)/.test(url.pathname)) {
-    try { response = await blogResponse(url); }
-    catch { response = unavailable(); }
+    const fragment = request.headers.get('accept') === 'application/vnd.bencharest.page+json';
+    try { response = await blogResponse(url, fragment); }
+    catch { response = unavailable(fragment); }
+    response.headers.set('Vary', 'Accept');
   } else {
     try {
       response = await api(url);
