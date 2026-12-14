@@ -71,6 +71,7 @@ window.SITE = {
 
   blog: {
     h1: 'blog',
+    intro: 'work in progress',
     items: []
   },
 
@@ -89,11 +90,11 @@ window.SITE = {
   posts: {},
 
   titles: {
-    home:    'Ben Charest — Backend Software Engineer',
-    work:    'Engineering Experience & Projects — Ben Charest',
-    about:   'About Ben Charest — Backend Software Engineer',
-    blog:    'Engineering Blog — Ben Charest',
-    socials: 'Contact & Social Profiles — Ben Charest'
+    home:    'Ben Charest - Home',
+    work:    'Ben Charest - Work',
+    about:   'Ben Charest - About',
+    blog:    'Ben Charest - Blog',
+    socials: 'Ben Charest - Socials'
   },
   descriptions: {
     home: 'Ben Charest is a backend software engineer with experience at Netflix and Amazon, building distributed systems and tools for AI coding agents.',

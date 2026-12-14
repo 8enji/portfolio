@@ -21,7 +21,7 @@
     const post = key === 'post' ? SITE.posts[slug] : null;
     const missing = key === 'notfound';
     return {
-      title: missing ? 'Page not found — ' + SITE.name : post ? post.browserTitle : SITE.titles[key],
+      title: missing ? SITE.name + ' - Not Found' : post ? post.browserTitle : SITE.titles[key],
       description: missing ? 'The requested page could not be found.' : post ?
         (post.published ? (post.description || post.dek) : 'A draft engineering article by Ben Charest.') : SITE.descriptions[key],
       url: SITE.url + (missing ? '/404.html' : path(key, slug)),
@@ -62,7 +62,7 @@
     if (key === 'work') return `<main class="scroll work"><div><h1>${escape(SITE.work.h1)}</h1>${SITE.work.sections.map((section, index) => `
       <section class="work-group" aria-labelledby="work-group-${index}"><h2 id="work-group-${index}">${escape(section.label)}</h2><ul class="work-list">${section.entries.map(entry => `
         <li><p><strong class="work-name">${entry.linkHref ? `<a href="${escape(entry.linkHref)}">${escape(entry.name)}</a>` : escape(entry.name)}</strong> — ${escape(entry.body)}</p></li>`).join('')}</ul></section>`).join('')}</div></main>`;
-    if (key === 'blog') return `<main class="blog"><div><h1>${escape(SITE.blog.h1)}</h1><ul>${SITE.blog.items.filter(item => Object.hasOwn(SITE.posts, item.slug)).map(item => `
+    if (key === 'blog') return `<main class="blog"><div><h1>${escape(SITE.blog.h1)}</h1><p>${escape(SITE.blog.intro)}</p><ul>${SITE.blog.items.filter(item => Object.hasOwn(SITE.posts, item.slug)).map(item => `
       <li><span class="category">${escape(item.category)}${SITE.posts[item.slug].published ? '' : ' · Draft'}</span><a class="title" href="${path('post', item.slug)}">${escape(item.title)}</a></li>`).join('')}</ul></div></main>`;
     if (key === 'socials') return `<main class="socials"><div><h1>${escape(SITE.socials.h1)}</h1><ul>${SITE.socials.items.map(item => `
       <li><a href="${escape(item.href)}">${escape(item.name)} <span class="handle">${escape(item.handle)}</span></a></li>`).join('')}</ul><div class="signoff">© ${escape(SITE.name)}</div></div></main>`;
