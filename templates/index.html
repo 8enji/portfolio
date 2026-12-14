@@ -514,10 +514,10 @@
     margin-top: 64px;
     padding-top: 20px;
   }
-  .diagram{ display: block; margin: 2em -4%; padding-block: .6em; border-block: 1px solid var(--rule); }
-  .diagram img{ width: 100%; height: auto; opacity: .91; }
-  .task-lifecycle img{ aspect-ratio: 900 / 507; }
-  .context-architecture img{ aspect-ratio: 900 / 585; }
+  .diagram{ display: block; margin: 1.45em auto; padding-block: .65em; border-block: 1px solid var(--rule); }
+  .diagram img{ width: 100%; height: auto; margin-inline: auto; }
+  .task-lifecycle img{ aspect-ratio: 600 / 54; }
+  .context-architecture img{ aspect-ratio: 600 / 214; }
 
   /* On narrow or short screens the arrow scrolls with the cover. */
   @media (max-width: 1023px), (max-height: 600px){
@@ -548,9 +548,9 @@
   @media (max-width: 680px){
     .post .reader{ font-size: 18.5px; line-height: 1.55; }
     .reader h2{ font-size: 1.53em; }
-    .diagram{ margin-block: 1.7em; }
-    .task-lifecycle img{ aspect-ratio: 430 / 545; }
-    .context-architecture img{ aspect-ratio: 430 / 601; }
+    .diagram img{ max-width: 380px; }
+    .task-lifecycle img{ aspect-ratio: 340 / 245; }
+    .context-architecture img{ aspect-ratio: 340 / 222; }
   }
 
   /* The signoff appears beneath the centered social links on mobile. */
