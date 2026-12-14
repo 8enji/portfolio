@@ -27,7 +27,7 @@
       url: SITE.url + (missing ? '/404.html' : path(key, slug)),
       type: post && post.published ? 'article' : 'website',
       robots: missing || (post && !post.published) ? 'noindex, follow' : 'index, follow',
-      image: SITE.url + '/social-preview.png'
+      image: SITE.url + '/social-preview.png?v=2'
     };
   }
 

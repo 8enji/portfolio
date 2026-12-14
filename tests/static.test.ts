@@ -72,7 +72,7 @@ test('public output contains the original static frontend and excludes backend f
   vm.runInContext(await readFile('content.js', 'utf8'), context);
   const posts = Object.keys(context.SITE.posts).map(slug => `post/${slug}/index.html`);
   const allowed = new Set([...core, ...posts, 'apple-touch-icon.png', 'crackle-mask.png', 'favicon.ico', 'favicon.svg',
-    'grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'social-preview.png', 'social-preview.svg',
+    'grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'social-preview.png',
     'content.js', 'pages.js', 'robots.txt', 'sitemap.xml']);
   for (const file of [...core, ...posts]) assert.ok(output.includes(file), `Missing original page ${file}`);
   for (const file of output) assert.ok(allowed.has(file) || /^fonts\/[^/]+\.(?:otf|ttf|woff2?)$/.test(file), `Unexpected public output ${file}`);

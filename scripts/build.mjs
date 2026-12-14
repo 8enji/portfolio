@@ -14,6 +14,7 @@ const template = await readFile(root + 'templates/index.html', 'utf8');
 const routes = P.keys.map(key => ({ key }));
 routes.push(...Object.keys(SITE.posts).map(slug => ({ key: 'post', slug })), { key: 'notfound' });
 const sitemap = [];
+const previewAlt = 'Ben Charest in black lettering on a textured orange, yellow and red gradient';
 for (const { key, slug } of routes) {
   const meta = P.metadata(key, slug);
   const esc = P.escape;
@@ -28,11 +29,11 @@ for (const { key, slug } of routes) {
     '<meta property="og:locale" content="en_US" />',
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
-    '<meta property="og:image:alt" content="Ben Charest — Backend Software Engineer" />',
+    `<meta property="og:image:alt" content="${esc(previewAlt)}" />`,
     '<meta name="twitter:card" content="summary_large_image" />',
     '<meta name="twitter:creator" content="@bcharest_dev" />',
     ...['title', 'description', 'image'].map(name => `<meta name="twitter:${name}" content="${esc(meta[name])}" />`),
-    '<meta name="twitter:image:alt" content="Ben Charest — Backend Software Engineer" />',
+    `<meta name="twitter:image:alt" content="${esc(previewAlt)}" />`,
     `<script type="application/ld+json" id="structured-data">${JSON.stringify(P.structuredData(key, slug)).replace(/</g, '\\u003c')}</script>`
   ].join('\n');
   const active = key === 'post' ? 'blog' : key;

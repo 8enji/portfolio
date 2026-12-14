@@ -23,8 +23,12 @@ Posts default to drafts unless `published: true` is set. Draft pages have
 Complete their title, dek, body, and optional description before publishing and
 rebuilding. All post slugs must match a post in `content.js`.
 
-`social-preview.png` is the 1200 × 630 sharing image. Its editable source is
-`social-preview.svg`. After deployment, submit `/sitemap.xml` in Google Search
+`social-preview.png` is a screenshot of the homepage. To refresh it, capture the
+1200 × 630 desktop viewport at 1× after the fonts and textures have loaded.
+Increment the image version in `pages.js` and the `pages.js` version in
+`templates/index.html`, then rebuild the static pages.
+
+After deployment, submit `/sitemap.xml` in Google Search
 Console and inspect the public `/`, `/about/`, and `/work/` URLs.
 
 ## Deployment

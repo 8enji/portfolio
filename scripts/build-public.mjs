@@ -15,7 +15,7 @@ for (const file of ['content.js', 'pages.js']) vm.runInContext(await readFile(jo
 const { SITE, Portfolio } = context;
 const assets = ['content.js', 'pages.js', 'robots.txt', 'sitemap.xml', '404.html',
   'apple-touch-icon.png', 'crackle-mask.png', 'favicon.ico', 'favicon.svg', 'grain-dark.png',
-  'grain-light.png', 'letterpress-mask.png', 'social-preview.png', 'social-preview.svg'];
+  'grain-light.png', 'letterpress-mask.png', 'social-preview.png'];
 const pages = Portfolio.keys.map(key => Portfolio.path(key));
 for (const slug of Object.keys(SITE.posts)) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error('Invalid static post slug');
