@@ -1,7 +1,114 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node scripts/build.mjs",
-  "installCommand": null,
-  "outputDirectory": "."
+  "buildCommand": "npm run build",
+  "installCommand": "npm ci",
+  "outputDirectory": "dist/public",
+  "functions": {
+    "api/router.ts": {
+      "includeFiles": "dist/runtime.json"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/content/entries",
+      "destination": "/api/router?__path=/api/content/entries"
+    },
+    {
+      "source": "/api/content/entries/",
+      "destination": "/api/router?__path=/api/content/entries"
+    },
+    {
+      "source": "/api/content/tags",
+      "destination": "/api/router?__path=/api/content/tags"
+    },
+    {
+      "source": "/api/content/tags/",
+      "destination": "/api/router?__path=/api/content/tags"
+    },
+    {
+      "source": "/api/garden/notes",
+      "destination": "/api/router?__path=/api/garden/notes"
+    },
+    {
+      "source": "/api/garden/notes/",
+      "destination": "/api/router?__path=/api/garden/notes"
+    },
+    {
+      "source": "/api/garden/tags",
+      "destination": "/api/router?__path=/api/garden/tags"
+    },
+    {
+      "source": "/api/garden/tags/",
+      "destination": "/api/router?__path=/api/garden/tags"
+    },
+    {
+      "source": "/blog",
+      "destination": "/api/router?__path=/blog"
+    },
+    {
+      "source": "/blog/",
+      "destination": "/api/router?__path=/blog/"
+    },
+    {
+      "source": "/garden",
+      "destination": "/api/router?__path=/garden"
+    },
+    {
+      "source": "/garden/",
+      "destination": "/api/router?__path=/garden/"
+    },
+    {
+      "source": "/reviews/music",
+      "destination": "/api/router?__path=/reviews/music"
+    },
+    {
+      "source": "/reviews/music/",
+      "destination": "/api/router?__path=/reviews/music/"
+    },
+    {
+      "source": "/blog/:slug/",
+      "destination": "/api/router?__path=/blog/:slug/"
+    },
+    {
+      "source": "/post/:slug/",
+      "destination": "/api/router?__path=/post/:slug/"
+    },
+    {
+      "source": "/garden/:slug/",
+      "destination": "/api/router?__path=/garden/:slug/"
+    },
+    {
+      "source": "/reviews/music/:slug/",
+      "destination": "/api/router?__path=/reviews/music/:slug/"
+    },
+    {
+      "source": "/api/content/:path*",
+      "destination": "/api/router?__path=/api/content/:path*"
+    },
+    {
+      "source": "/api/garden/:path*",
+      "destination": "/api/router?__path=/api/garden/:path*"
+    },
+    {
+      "source": "/blog/:path*",
+      "destination": "/api/router?__path=/blog/:path*"
+    },
+    {
+      "source": "/post/:path*",
+      "destination": "/api/router?__path=/post/:path*"
+    },
+    {
+      "source": "/garden/:path*",
+      "destination": "/api/router?__path=/garden/:path*"
+    },
+    {
+      "source": "/reviews/music/:path*",
+      "destination": "/api/router?__path=/reviews/music/:path*"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/router?__path=/sitemap.xml"
+    }
+  ]
 }

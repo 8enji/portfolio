@@ -1,8 +1,8 @@
 // =====================================================
 // SITE CONTENT
 //
-// All human-readable text and links for the portfolio.
-// Edit this file to customize copy, links, and posts.
+// Static portfolio copy and the legacy post import source.
+// Edit static copy and links here. Author new posts through the database.
 // templates/index.html is the shell; pages.js shares rendering between
 // the browser and static build. Run `node scripts/build.mjs` after edits.
 //
@@ -13,8 +13,9 @@
 //   <, >, or &, escape as &lt; &gt; &amp;.
 // - Plain text fields (entry body, role, when, etc.)
 //   are escaped before rendering; do not embed tags there.
-// - Posts are keyed by slug. Set published: true only when a post is
-//   ready for indexing; drafts receive noindex and stay out of the sitemap.
+// - Legacy posts are keyed by slug. npm run db:import-legacy copies them
+//   explicitly into Postgres and preserves published: false as a private draft.
+//   Builds strip posts from browser assets; imports never overwrite DB edits.
 // =====================================================
 
 window.SITE = {
@@ -88,7 +89,7 @@ window.SITE = {
     ]
   },
 
-  // Keyed by slug. Add completed content and set published: true to index.
+  // Legacy import data. New writing belongs in the database, not this object.
   posts: {
     'letting-agents-write-code': {
       published: false,
