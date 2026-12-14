@@ -37,9 +37,8 @@ export function page(key, { post, main, pageNumber = 1, noindex = false } = {}) 
     `<meta name="twitter:image:alt" content="${esc(previewAlt)}" />`,
     `<script type="application/ld+json" id="structured-data">${JSON.stringify(P.structuredData(key, slug, post, meta)).replace(/</g, '\\u003c')}</script>`
   ].join('\n');
-  const active = key === 'post' ? 'blog' : key;
-  const nav = `<nav id="primary-nav" class="rail" aria-label="Primary">\n${P.keys.map(item =>
-    `  <a href="${P.path(item)}" data-route="${item}"${item === active ? ' class="current" aria-current="page"' : ''}>${item[0].toUpperCase() + item.slice(1)}</a>`
+  const nav = key === 'post' ? '' : `<nav id="primary-nav" class="rail" aria-label="Primary">\n${P.keys.map(item =>
+    `  <a href="${P.path(item)}" data-route="${item}"${item === key ? ' class="current" aria-current="page"' : ''}>${item[0].toUpperCase() + item.slice(1)}</a>`
   ).join('\n')}\n</nav>`;
   return template.replace('<!-- SEO_HEAD -->', () => head)
     .replace('<!-- PAGE_KEY -->', key)

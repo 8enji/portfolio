@@ -53,6 +53,11 @@ export function article(post: PublicEntry | Revision) {
   const published = 'publishedAt' in post;
   const body = String(markdown.processSync(post.body));
   const main = `<main class="post"><article>
+    <a class="post-back" href="/blog/" aria-label="Back to blog">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M28 16H4m10-10L4 16l10 10"/>
+      </svg>
+    </a>
     <header>
       <p class="category">${category(post.tags)}</p>
       <h1 class="title">${heading(post.title)}</h1>

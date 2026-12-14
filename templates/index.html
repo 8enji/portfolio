@@ -370,8 +370,8 @@
   /* ===================================================== POST */
   /* Keep the shared gradient and grain on the cover. The opaque sheet
      sits above the grain so the reading surface stays smooth. */
-  body[data-page="post"] .rail .current{ text-decoration-color: currentColor; }
   .post{
+    --inset: clamp(28px, 5.5vh, 74px);
     --oat: #f6e6c4;
     --text: #302014;
     --quiet: #68472e;
@@ -380,18 +380,33 @@
     overflow-wrap: anywhere;
   }
   .post article{
-    width: min(87.5vw, 1350px);
-    margin-left: max(3.5vw, (100vw - 1440px) / 2);
+    position: relative;
+    width: min(92vw, 1410px);
+    margin-inline: auto;
     height: 100dvh;
-    padding-block: clamp(28px, 5.5vh, 74px);
+    padding-block: var(--inset);
     display: grid;
-    grid-template-columns: 33% 63%;
+    grid-template-columns: 32% 62%;
     justify-content: space-between;
     grid-template-rows: minmax(0, 1fr);
   }
+  .post-back{
+    position: absolute;
+    top: calc(var(--inset) - 10px);
+    left: -10px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+  }
+  .post-back:focus-visible{ outline: 2px solid currentColor; outline-offset: 2px; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference){
+    .post-back svg{ transition: transform 160ms var(--ease); }
+    .post-back:hover svg{ transform: translateX(-3px); }
+  }
   .post header{
     align-self: center;
-    max-height: 100%;
+    max-height: calc(100% - 80px);
     overflow-y: auto;
     scrollbar-width: thin;
     padding: 12px 4px;
@@ -503,10 +518,12 @@
   .task-lifecycle img{ aspect-ratio: 900 / 507; }
   .context-architecture img{ aspect-ratio: 900 / 585; }
 
-  /* Follow the rail's breakpoint. On narrow or short screens, the cover
-     and sheet flow together in one column under the navigation. */
+  /* On narrow or short screens the arrow scrolls with the cover. */
   @media (max-width: 1023px), (max-height: 600px){
-    body[data-page="post"] .rail{ z-index: 7; }
+    .post-back{
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      left: calc(5.8% + clamp(12px, 3.3vw, 30px) - 10px);
+    }
     .post article{
       display: block;
       width: 100%;
@@ -515,7 +532,7 @@
       padding: 0 clamp(12px, 3.3vw, 30px) 24px;
       margin: auto;
     }
-    .post header{ margin: 0; padding: calc(94px + env(safe-area-inset-top, 0px)) 5.8% 40px; overflow: visible; }
+    .post header{ max-height: none; margin: 0; padding: calc(84px + env(safe-area-inset-top, 0px)) 5.8% 40px; overflow: visible; }
     .post h1.title{ font-size: clamp(44px, 12vw, 78px); }
     .post h1.title em{ font-size: clamp(24px, 6vw, 36px); margin-top: 8px; }
     .post .category{ margin-bottom: 14px; }
