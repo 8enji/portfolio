@@ -21,8 +21,7 @@ window.SITE = {
   url: 'https://www.bencharest.com',
   name: 'Ben Charest',
   home: {
-    wordmark: 'ben\ncharest',
-    summary: 'Backend software engineer building distributed systems and tools for AI coding agents'
+    wordmark: 'ben\ncharest'
   },
 
   work: {

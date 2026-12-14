@@ -247,19 +247,9 @@
     white-space: pre-line;
   }
 
-  .home-summary{
-    position: fixed;
-    top: var(--space-lg);
-    left: var(--canvas-pad-x);
-    max-width: 32ch;
-    margin-right: var(--canvas-gutter);
-    font-size: var(--fs-prose);
-    line-height: 1.45;
-  }
   @media (max-width: 1023px){
     .home{ min-height: 100svh; padding: var(--space-lg) var(--canvas-pad-x); display: flex; flex-direction: column; justify-content: center; }
     .home .ben{ position: static; margin-left: -0.25em; }
-    .home-summary{ position: static; margin: var(--space-md) 0 0; }
   }
 
   /* ===================================================== WORK */
@@ -643,7 +633,7 @@
       display: flex;
     }
 
-    /* Keep the wordmark and engineering summary together in the hero. */
+    /* Center the wordmark in the hero. */
     .stack > section.home{
       min-height: 100svh;
       display: flex;
@@ -850,7 +840,7 @@
 </nav>
 
 <div id="page"><main class="home"><h1 class="ben">ben
-charest</h1><p class="home-summary">Backend software engineer building distributed systems and tools for AI coding agents</p></main></div>
+charest</h1></main></div>
 <div id="scroll-cue" class="scroll-cue" hidden aria-hidden="true">Scroll to explore ↓</div>
 
 <aside id="tweak" hidden aria-label="Tweak panel">
