@@ -18,8 +18,8 @@ approaches the viewport. The remaining pages work without a database.
 
 ## Blog
 
-Save Markdown through the content repository as a `blog_post`. The summary is
-used on the index and below the headline. Only published revisions appear on the
+Save Markdown through the content repository as a `blog_post`. The index pairs the first tag (or “Writing” for untagged posts) with a linked title.
+The summary appears below the article headline. Only published revisions appear on the
 site. Never copy draft text into `content.js`. Changes to published content take
 effect on the next request without rebuilding. See [the database guide](docs/content-database.md)
 for draft and publication operations.

@@ -717,7 +717,7 @@ test("the static site contains no legacy posts and an old placeholder imports pr
 
 test("blog HTML, diagrams and sitemap follow only the published revision", async () => {
     const slug = prefix + "-article";
-    const input = { kind: "blog_post" as const, title: "Example & notes", slug, summary: "A short summary.",
+    const input = { kind: "blog_post" as const, title: "example & notes", slug, summary: "A short summary.", tags: ["engineering"],
         body: "## A heading\n\n**Hello** [bad](javascript:alert) <script>forbidden()</script>\n\n![Steps](figures/task-lifecycle.svg)" };
     let post = await createContent(input);
     const get = (path: string) => fetch(baseUrl + path, { redirect: "manual" });
@@ -729,7 +729,8 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     post = await content.publishEntry(post.id, post.version);
     const index = await (await get("/blog/")).text();
     assert.ok(index.includes(path));
-    assert.match(index, /Example &amp; notes/);
+    assert.ok(index.includes(`<span class="category">Engineering</span><a class="title" href="${path}">Example &amp; notes</a>`));
+    assert.ok(!index.includes(input.summary));
     assert.ok((await (await get("/sitemap.xml")).text()).includes(path));
     const res = await get(path);
     assert.equal(res.status, 200);
@@ -737,6 +738,8 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     const html = await res.text();
     assert.match(html, /<strong>Hello<\/strong>/);
     assert.match(html, /BlogPosting/);
+    assert.ok(html.includes('<h1 class="title">example &amp; notes</h1>'));
+    assert.ok(html.includes(input.summary));
     assert.match(html, /<picture class="diagram task-lifecycle">/);
     assert.doesNotMatch(html, /javascript:alert|<script>forbidden\(\)|Private draft/);
     for (const url of [figure, mobile]) assert.equal((await get(url)).headers.get("content-type"), "image/svg+xml");

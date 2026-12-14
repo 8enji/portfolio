@@ -354,9 +354,22 @@
 
   .about p em{ font-style: italic; }
 
-  .blog .entries{ max-width: 46rem; }
-  .blog li + li{ margin-top: var(--space-md); }
-  .blog time, .post .byline, .pager{
+  .blog li{
+    display: grid;
+    overflow-wrap: anywhere;
+    grid-template-columns: 8.5em 1fr;
+    column-gap: 0;
+    align-items: start;
+    margin-bottom: var(--space-xs);
+  }
+  .blog li:last-child{ margin-bottom: 0; }
+  .blog li .category{
+    color: var(--ink-dim);
+    font-style: italic;
+  }
+  .blog li a.title{ display: block; }
+
+  .post .byline, .pager{
     display: block;
     font: 400 var(--fs-meta)/1.55 'JetBrains Mono', monospace;
     text-transform: uppercase;
@@ -364,8 +377,6 @@
     color: rgba(10,10,10,.8);
     margin-bottom: var(--space-xs);
   }
-  .blog li .title{ font-size: 1.35em; font-style: italic; overflow-wrap: anywhere; }
-  .blog li p{ margin-top: var(--space-xs); max-width: 48ch; }
   .pager{ margin-top: var(--space-md); display: flex; gap: var(--space-md); }
   .post .byline{ margin-bottom: var(--space-md); }
   .post .body{ overflow-wrap: anywhere; }
@@ -676,8 +687,13 @@
     }
     .socials li{ margin-bottom: 0; }
 
-    .blog li a.title{ padding-block: .15em; min-height: auto; }
-    .blog li p{ margin-top: .25em; }
+    .blog li{
+      grid-template-columns: 1fr;
+      row-gap: 2px;
+      margin-bottom: var(--space-sm);
+      align-items: center;
+    }
+    .blog li .category{ font-size: 14px; }
 
     /* prose-tight — body leading 1.45 on mobile (was 1.55). Tighter
        columns read more poetic; desktop measure stays at 1.55. */

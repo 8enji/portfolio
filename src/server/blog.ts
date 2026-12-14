@@ -52,12 +52,17 @@ export function article(post: PublicEntry | Revision) {
   return page('post', { post, main, noindex: !published });
 }
 
+// The original index pairs a topic with a sentence-case title. Keep the
+// author's capitalization intact in the article and its metadata.
+export function blogRow(post: Pick<PublicEntrySummary, 'tags' | 'path' | 'title'>) {
+  const category = (post.tags[0] ?? 'writing').replaceAll('-', ' ').replace(/^./, c => c.toUpperCase());
+  const title = post.title.replace(/(^|\(or, )([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
+  return `<li><span class="category">${esc(category)}</span><a class="title" href="${esc(post.path)}">${esc(title)}</a></li>`;
+}
+
 const pageSize = 20;
 function blogIndex(items: PublicEntrySummary[], number: number, more: boolean) {
-  const rows = items.map(post => `<li>${time(post.publishedAt)}<div>
-    <a class="title" href="${esc(post.path)}">${esc(post.title)}</a>
-    ${post.summary ? `<p>${esc(post.summary)}</p>` : ''}
-  </div></li>`).join('');
+  const rows = items.map(blogRow).join('');
   const pager = number > 1 || more ? `<nav class="pager" aria-label="Blog pages">
     ${number > 1 ? `<a href="/blog/${number === 2 ? '' : '?page=' + (number - 1)}">← Newer posts</a>` : ''}
     ${more ? `<a href="/blog/?page=${number + 1}">Older posts →</a>` : ''}
