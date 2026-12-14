@@ -14,6 +14,7 @@ const imageUrl = z.string().min(1).max(2048).refine(value =>
 
 export const gardenMetadataSchema = z.object({ maturity: maturitySchema.default("seedling") }).strict();
 export const blogMetadataSchema = z.object({
+    writtenOn: z.iso.date().optional(),
     coverImage: imageUrl.optional(),
     series: z.string().trim().min(1).max(160).optional(),
 }).strict();

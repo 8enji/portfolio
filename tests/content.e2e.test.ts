@@ -604,6 +604,7 @@ test("type-specific metadata is validated by the repository/database and generic
         { ...base, kind: "music_review", metadata: { artist: "A", album: "B", rating: "8" } },
         { ...base, kind: "music_review", metadata: { artist: "A", album: "B", listeningLinks: [{ label: "Unsafe", url: "javascript:alert(1)" }] } },
         { ...base, kind: "blog_post", metadata: { rating: 8 } },
+        { ...base, kind: "blog_post", metadata: { writtenOn: "2025-02-29" } },
         { ...base, kind: "blog_post", metadata: { coverImage: "javascript:alert(1)" } },
         { ...base, kind: "garden_note", metadata: { maturity: "finished" } },
         { ...base, kind: "garden_note", metadata: { maturity: "seedling", artist: "A" } },
@@ -717,7 +718,7 @@ test("the static site contains no legacy posts and an old placeholder imports pr
 
 test("blog HTML, diagrams and sitemap follow only the published revision", async () => {
     const slug = prefix + "-article";
-    const input = { kind: "blog_post" as const, title: "example & notes", slug, summary: "A short summary.", tags: ["engineering"],
+    const input = { kind: "blog_post" as const, title: "example & notes", slug, summary: "A short summary.", tags: ["engineering"], metadata: { writtenOn: "2024-02-29" },
         body: "## A heading\n\n**Hello** [bad](javascript:alert) <script>forbidden()</script>\n\n![Steps](figures/task-lifecycle.svg)" };
     let post = await createContent(input);
     const get = (path: string) => fetch(baseUrl + path, { redirect: "manual" });
@@ -731,6 +732,8 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     assert.ok(index.includes(path));
     assert.ok(index.includes(`<span class="category">Engineering</span><a class="title" href="${path}">Example &amp; notes</a>`));
     assert.ok(!index.includes(input.summary));
+    const written = '<time datetime="2024-02-29">Feb 29, 2024</time>';
+    assert.ok(index.includes(written));
     assert.ok((await (await get("/sitemap.xml")).text()).includes(path));
     const res = await get(path);
     assert.equal(res.status, 200);
@@ -740,6 +743,7 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     assert.match(html, /BlogPosting/);
     assert.ok(html.includes('<h1 class="title">example &amp; notes</h1>'));
     assert.ok(html.includes(input.summary));
+    assert.ok(html.includes(written));
     assert.match(html, /<picture class="diagram task-lifecycle">/);
     assert.doesNotMatch(html, /javascript:alert|<script>forbidden\(\)|Private draft/);
     for (const url of [figure, mobile]) assert.equal((await get(url)).headers.get("content-type"), "image/svg+xml");
@@ -790,7 +794,7 @@ test("a populated original garden upgrades without losing IDs, revisions, dates,
             await client.query("COMMIT");
         } catch (error) { await client.query("ROLLBACK"); throw error; }
         finally { client.release(); }
-        assert.deepEqual(await migrateGarden(upgradePool), ["002_shared_content.sql", "003_publication_cache.sql"]);
+        assert.deepEqual(await migrateGarden(upgradePool), ["002_shared_content.sql", "003_publication_cache.sql", "004_blog_written_on.sql"]);
         const legacy = new GardenRepository(upgradePool);
         const shared = new ContentRepository(upgradePool);
         const migrated = await shared.getEditorEntry(sourceId);

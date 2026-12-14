@@ -354,7 +354,7 @@
   .blog li{
     display: grid;
     overflow-wrap: anywhere;
-    grid-template-columns: 8.5em 1fr;
+    grid-template-columns: 8.5em minmax(0, 1fr) auto;
     column-gap: 0;
     align-items: start;
     margin-bottom: var(--space-xs);
@@ -365,6 +365,16 @@
     font-style: italic;
   }
   .blog li a.title{ display: block; }
+  .blog li time{
+    margin-left: var(--space-sm);
+    font: 400 var(--fs-meta)/1.55 'JetBrains Mono', monospace;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding-top: .28em;
+    white-space: nowrap;
+  }
+  .post .category time{ white-space: nowrap; }
 
   .pager{
     font: 400 var(--fs-meta)/1.55 'JetBrains Mono', monospace;
@@ -752,12 +762,14 @@
     .socials li{ margin-bottom: 0; }
 
     .blog li{
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr) auto;
       row-gap: 2px;
       margin-bottom: var(--space-sm);
       align-items: center;
     }
     .blog li .category{ font-size: 14px; }
+    .blog li a.title{ grid-row: 2; grid-column: 1 / -1; }
+    .blog li time{ grid-column: 2; grid-row: 1; padding-top: 0; }
 
     /* prose-tight — body leading 1.45 on mobile (was 1.55). Tighter
        columns read more poetic; desktop measure stays at 1.55. */

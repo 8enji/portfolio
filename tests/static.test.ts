@@ -119,6 +119,15 @@ test('the split reader keeps the title intact in metadata and escapes both displ
   assert.ok(html.includes('content="noindex, nofollow"'));
 });
 
+test('an undated article uses its first publication date in Pacific time', () => {
+  const html = article({
+    id: 'post', kind: 'blog_post', slug: 'sample', path: '/post/sample/', title: 'Sample',
+    metadata: {}, body: 'Paragraph.', summary: '', tags: [], createdAt: new Date(),
+    publishedAt: new Date('2026-01-01T03:00:00Z'), updatedAt: new Date('2026-01-04T00:00:00Z'),
+  });
+  assert.ok(html.includes('<time datetime="2026-01-01T03:00:00.000Z">Dec 31, 2025</time>'));
+});
+
 test('NAS serves the static frontend without a database and keeps API failures private', async () => {
   for (const path of ['/', '/about/', '/work/', '/socials/']) assert.equal((await request(path)).status, 200, path);
   for (const path of ['/post/NOT-VALID/', '/figures/task-lifecycle.svg', '/missing-page', '/garden/', '/reviews/music/', '/src/server/server.ts', '/dist/runtime.json', '/.env.local', '/db/migrations/001_garden.sql']) {
