@@ -471,39 +471,19 @@
      links wrap correctly across line breaks. One offset, one thickness,
      one duration, one easing — every link on the page reads the same.
 
-     Rest state: transparent (revealed on hover/focus).
-     Exception: work, about, and post links sit in prose where readers
-     need the underline visible without interaction — these start at
-     --ink-faint so they're discoverable while scanning. */
-  .rail a,
-  .work-name a,
-  .socials li a,
-  .blog li a.title,
-  .about p a,
-  .post .body a{
+     Rest state: transparent (revealed on hover or keyboard focus). */
+  a,
+  .rail a{
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-decoration-color: transparent;
     text-underline-offset: var(--underline-offset);
     transition: text-decoration-color var(--dur) var(--ease);
   }
-  .work-name a,
-  .about p a,
-  .post .body a{ text-decoration-color: var(--ink-faint); }
-
+  a:hover,
+  a:focus-visible,
   .rail a:hover,
-  .rail a:focus-visible,
-  .rail a.current,
-  .work-name a:hover,
-  .work-name a:focus-visible,
-  .socials li a:hover,
-  .socials li a:focus-visible,
-  .blog li a.title:hover,
-  .blog li a.title:focus-visible,
-  .about p a:hover,
-  .about p a:focus-visible,
-  .post .body a:hover,
-  .post .body a:focus-visible{ text-decoration-color: currentColor; }
+  .rail a:focus-visible{ text-decoration-color: currentColor; }
 
   /* Click flash — text drops 1px and back while the underline stays
      put. The trick: shift the whole link down via `top: 1px`, then
@@ -643,12 +623,8 @@
       letter-spacing: -0.04em;
     }
 
-    /* taps — touch targets ≥44×44 (Apple HIG / WCAG 2.5.5). Nav uses
-       line-height for vertical hit area without breaking the wrap row;
-       socials/blog links become padded inline-blocks. Rail gap is
-       tightened in the rail media query below (the rail's own rule
-       comes later in source and would otherwise win the cascade). */
-    .rail a{ line-height: 44px; padding: 0 0.3em; }
+    /* Content links keep comfortable touch targets. Navigation targets
+       are sized in the shared horizontal-header rule below. */
     .socials li a,
     .blog li a.title{
       display: inline-block;
@@ -695,26 +671,37 @@
   }
 
 
-  /* Top nav bar replaces the rotated rail on narrow or short
-     viewports. Same Archivo Black caps and underline recipe — just
-     laid out horizontally across the top instead of rotated down
-     the side. Spans the full top edge so wrapping right-aligns
-     cleanly if a very narrow viewport can't fit one row. */
+  /* Compact single-row header on narrow or short viewports. Its opaque
+     gradient keeps scrolling copy from showing through the navigation.
+     Only 2px of vertical padding surrounds the 44px touch targets. */
   @media (max-width: 1023px), (max-height: 600px){
     .rail, .rail a{ letter-spacing: var(--ls-caps-wide); }
     .rail{
-      top: calc(env(safe-area-inset-top, 0px) + 12px);
-      left: 12px;
-      right: 12px;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: calc(env(safe-area-inset-top, 0px) + 2px) 12px 2px;
       transform: none;
       writing-mode: horizontal-tb;
-      /* Tighter than the original 1em — compensates for the per-link
-         horizontal padding added by the taps refinement above so all
-         five labels fit on one row at 375px. */
-      gap: 0.4em;
-      flex-wrap: wrap;
-      justify-content: flex-end;
+      gap: 0;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      background-color: var(--sun);
+      background-image: var(--bg-gradient);
+      background-size: 100vw 100svh;
+      border-bottom: 1px solid rgba(10,10,10,.15);
     }
+    .rail a{
+      min-width: 44px;
+      line-height: 44px;
+      padding: 0 0.3em;
+      text-align: center;
+    }
+  }
+
+  @media (max-width: 360px){
+    .rail, .rail a{ font-size: 11px; letter-spacing: .1em; }
+    .rail a{ padding-inline: 3px; }
   }
 
   /* ================================================ TWEAK PANEL */
@@ -804,7 +791,6 @@
   .live-content.blog > div{ width: 100%; max-width: 980px; }
   .content-sections, .content-meta, .content-tags, .content-filters, .content-next{ font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: var(--fs-meta); }
   .content-sections{ display: flex; flex-wrap: wrap; gap: 12px 24px; margin: var(--space-md) 0; }
-  .content-sections a, .content-tags a, .content-meta a, .content-next{ text-decoration: underline; text-underline-offset: 0.3em; }
   .content-filters{ display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: var(--space-md); }
   .content-filters label{ display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
   .content-filters :is(input, select, button){ max-width: 100%; min-height: 44px; padding: 8px; border: 1px solid var(--ink-soft); background: rgba(255,230,0,.12); color: var(--ink); font: inherit; }
