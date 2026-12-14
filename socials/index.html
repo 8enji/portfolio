@@ -346,6 +346,7 @@
     max-width: var(--measure-narrow);
     text-wrap: pretty;
   }
+  .about.use-fallback p{ font-family: Georgia, serif; }
   .about p + p{ margin-top: var(--space-sm); }
   .blog ul,
   .socials ul{ list-style: none; }
@@ -866,6 +867,7 @@
   const cs = getComputedStyle(document.documentElement);
   const DUR_MS = parseFloat(cs.getPropertyValue('--dur'));
   const EASE   = cs.getPropertyValue('--ease').trim();
+  const aboutFonts = ['1em Newsreader', 'italic 1em Newsreader'];
   let first = true;
   let stackMounted = false;
 
@@ -1059,6 +1061,17 @@
       stackMounted = false;
     }
     const main = renderPage(key, slug);
+
+    // Desktop only mounts one page at a time. Warm both About faces even
+    // when the entry page (especially Home) doesn't use them.
+    if (first) {
+      Promise.allSettled(aboutFonts.map(font => document.fonts.load(font)));
+    }
+    // If navigation beats the downloads, keep this visit's line breaks
+    // stable. The next visit can use the loaded faces.
+    if (!first && key === 'about' && !aboutFonts.every(font => document.fonts.check(font))) {
+      main.classList.add('use-fallback');
+    }
 
     mount.replaceChildren(main);
     document.body.dataset.page = key;
