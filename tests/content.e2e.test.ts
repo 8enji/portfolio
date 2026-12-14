@@ -730,10 +730,8 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     post = await content.publishEntry(post.id, post.version);
     const index = await (await get("/blog/")).text();
     assert.ok(index.includes(path));
-    assert.ok(index.includes(`<span class="category">Engineering</span><a class="title" href="${path}">Example &amp; notes</a>`));
+    assert.ok(index.includes(`<span class="category">Engineering · <time datetime="2024-02-29">2/29/24</time></span><a class="title" href="${path}">Example &amp; notes</a>`));
     assert.ok(!index.includes(input.summary));
-    const written = '<time datetime="2024-02-29">Feb 29, 2024</time>';
-    assert.ok(index.includes(written));
     assert.ok((await (await get("/sitemap.xml")).text()).includes(path));
     const res = await get(path);
     assert.equal(res.status, 200);
@@ -743,7 +741,7 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     assert.match(html, /BlogPosting/);
     assert.ok(html.includes('<h1 class="title">example &amp; notes</h1>'));
     assert.ok(html.includes(input.summary));
-    assert.ok(html.includes(written));
+    assert.ok(html.includes('<time datetime="2024-02-29">Feb 29, 2024</time>'));
     assert.match(html, /<picture class="diagram task-lifecycle">/);
     assert.doesNotMatch(html, /javascript:alert|<script>forbidden\(\)|Private draft/);
     for (const url of [figure, mobile]) assert.equal((await get(url)).headers.get("content-type"), "image/svg+xml");

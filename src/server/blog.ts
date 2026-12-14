@@ -41,17 +41,23 @@ function category(tags: string[]) {
   return esc((tags[0] ?? 'writing').replaceAll('-', ' ').replace(/^./, c => c.toUpperCase()));
 }
 
-const dateStyle = { year: 'numeric', month: 'short', day: 'numeric' } as const;
-const writtenDate = new Intl.DateTimeFormat('en-US', { ...dateStyle, timeZone: 'UTC' });
-const publicationDate = new Intl.DateTimeFormat('en-US', { ...dateStyle, timeZone: 'America/Los_Angeles' });
+function dateFormats(dateStyle: 'short' | 'medium') {
+  return {
+    written: new Intl.DateTimeFormat('en-US', { dateStyle, timeZone: 'UTC' }),
+    published: new Intl.DateTimeFormat('en-US', { dateStyle, timeZone: 'America/Los_Angeles' }),
+  };
+}
+const indexDates = dateFormats('short');
+const articleDates = dateFormats('medium');
 
-function postDate(post: PublicEntrySummary | Revision) {
-  if (post.kind !== 'blog_post') return '';
+function postLabel(post: PublicEntrySummary | Revision, dates: ReturnType<typeof dateFormats>) {
+  const label = category(post.tags);
+  if (post.kind !== 'blog_post') return label;
   // Calendar dates have no time zone. Keep them on the author's chosen day.
   const day = post.metadata.writtenOn;
-  if (day) return `<time datetime="${esc(day)}">${writtenDate.format(new Date(day))}</time>`;
-  if (!('publishedAt' in post)) return '';
-  return `<time datetime="${post.publishedAt.toISOString()}">${publicationDate.format(post.publishedAt)}</time>`;
+  if (day) return `${label} · <time datetime="${esc(day)}">${dates.written.format(new Date(day))}</time>`;
+  if (!('publishedAt' in post)) return label;
+  return `${label} · <time datetime="${post.publishedAt.toISOString()}">${dates.published.format(post.publishedAt)}</time>`;
 }
 
 // Give a closing parenthetical its own line without changing the stored title.
@@ -63,7 +69,6 @@ function heading(title: string) {
 export function article(post: PublicEntry | Revision) {
   const published = 'publishedAt' in post;
   const body = String(markdown.processSync(post.body));
-  const date = postDate(post);
   const main = `<main class="post"><article>
     <a class="post-back" href="/blog/" aria-label="Back to blog">
       <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -71,7 +76,7 @@ export function article(post: PublicEntry | Revision) {
       </svg>
     </a>
     <header>
-      <p class="category">${category(post.tags)}${date ? ` · ${date}` : ''}</p>
+      <p class="category">${postLabel(post, articleDates)}</p>
       <h1 class="title">${heading(post.title)}</h1>
       ${post.summary ? `<p class="dek">${esc(post.summary)}</p>` : ''}
     </header>
@@ -87,7 +92,7 @@ export function article(post: PublicEntry | Revision) {
 // author's capitalization intact in the article and its metadata.
 export function blogRow(post: PublicEntrySummary | (Revision & { path: string })) {
   const title = post.title.replace(/(^|\(or, )([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
-  return `<li><span class="category">${category(post.tags)}</span><a class="title" href="${esc(post.path)}">${esc(title)}</a>${postDate(post)}</li>`;
+  return `<li><span class="category">${postLabel(post, indexDates)}</span><a class="title" href="${esc(post.path)}">${esc(title)}</a></li>`;
 }
 
 const pageSize = 20;
