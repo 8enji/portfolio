@@ -69,13 +69,12 @@
     /* === TYPE SCALE (stepped, one value per role per tier) ===
        Defaults are the Desktop tier (1024–1599px viewport). Mobile
        (≤1023px) and Large (≥1600px) values are set in their media
-       queries below. Text never continuously resizes — it snaps
+       queries below. Shared type sizes snap
        once at each breakpoint. */
-    --fs-meta:     13px;    /* section labels, post h2, signoff */
+    --fs-meta:     13px;    /* section labels, signoff */
     --fs-link:     13px;    /* rail navigation */
-    --fs-prose:    24px;    /* work/about/blog/socials/post prose + dek */
+    --fs-prose:    24px;    /* work/about/blog/socials prose */
     --fs-h1-page:  120px;   /* primary page headings */
-    --fs-h1-post:  96px;    /* h1.title */
     --fs-hero:     200px;   /* wordmark */
 
     /* Caps tracking. Two values — tight for inline meta, wide for labels. */
@@ -95,14 +94,12 @@
     /* === CANVAS COMPOSITION (viewport-bound) ===
        Fluid in vw so the canvas breathes with the viewport. Empty
        space, not text — these resize continuously without resizing
-       any text. Gutter tightened from 30vw → 22vw so post-body
-       hits its full 63ch measure even at the 1024px Desktop floor. */
+       any shared type. */
     --canvas-pad-x:  3vw;   /* left content edge */
     --canvas-gutter: 22vw;  /* right gutter (rail lives here) */
 
     /* Measures. */
     --measure-narrow: 42ch;
-    --measure-wide:   63ch;
 
     /* Motion. */
     --dur:              240ms;
@@ -317,13 +314,13 @@
 
   /* Auto margins center short content and collapse for long content,
      keeping its beginning reachable in the scrolling routes. */
-  .work, .about, .blog, .socials, .post{
+  .work, .about, .blog, .socials{
     min-height: 100svh;
     display: flex;
     flex-direction: column;
     padding: var(--space-lg) var(--canvas-gutter) var(--space-lg) var(--canvas-pad-x);
   }
-  .work > div, .about > div, .blog > div, .socials > div, .post > article{
+  .work > div, .about > div, .blog > div, .socials > div{
     margin-block: auto;
     flex-shrink: 0;
   }
@@ -369,33 +366,15 @@
   }
   .blog li a.title{ display: block; }
 
-  .post .byline, .pager{
-    display: block;
+  .pager{
     font: 400 var(--fs-meta)/1.55 'JetBrains Mono', monospace;
     text-transform: uppercase;
     letter-spacing: var(--ls-caps-tight);
     color: rgba(10,10,10,.8);
     margin-bottom: var(--space-xs);
-  }
-  .pager{ margin-top: var(--space-md); display: flex; gap: var(--space-md); }
-  .post .byline{ margin-bottom: var(--space-md); }
-  .post .body{ overflow-wrap: anywhere; }
-  .post .body :is(ol,ul){ padding-left: 1.4em; margin-bottom: var(--space-sm); }
-  .post .body :is(ol,ul) :is(ol,ul){ margin: .25em 0; }
-  .post .body li + li{ margin-top: .28em; }
-  .post .body h3{ font-size: 1.12em; font-style: italic; margin: var(--space-md) 0 var(--space-xs); }
-  .post .body a{ text-decoration-color: rgba(10,10,10,.55); text-underline-offset: .16em; }
-  .post .body a:is(:hover,:focus-visible){ text-decoration-color: currentColor; }
-  .post .body table{ display:block; overflow:auto; border-collapse:collapse; margin-block: var(--space-sm); }
-  .post .body :is(th,td){ text-align: left; border-bottom: 1px solid var(--ink-faint); padding: .4em; }
-  .diagram{ display: block; width: 100%; margin: var(--space-md) 0; }
-  .diagram img{ width: 100%; height:auto; }
-  .task-lifecycle img{ aspect-ratio: 900 / 507; }
-  .context-architecture img{ aspect-ratio: 900 / 585; }
-  @media (max-width: 680px){
-    .diagram{ width: calc(100% + 24px); margin-inline: -12px; }
-    .task-lifecycle img{ aspect-ratio: 430 / 545; }
-    .context-architecture img{ aspect-ratio: 430 / 601; }
+    margin-top: var(--space-md);
+    display: flex;
+    gap: var(--space-md);
   }
 
   /* Only the social name gets underlined — the handle is set as an
@@ -410,102 +389,172 @@
   }
 
   /* ===================================================== POST */
-  /* Posts use the same centered composition, with a wider reading column. */
-  .post article{
-    width: 100%;
-    max-width: 980px;
-  }
-
-  /* Leave enough space for descenders on multiline display titles. */
-  h1.title{
-    font-family: 'Drowner', Georgia, serif;
-    font-weight: 400;
-    font-size: var(--fs-h1-post);
-    line-height: 1.02;
-    letter-spacing: .002em;
-    word-spacing: .045em;
+  /* Keep the shared gradient and grain on the cover. The opaque sheet
+     sits above the grain so the reading surface stays smooth. */
+  body[data-page="post"] .rail .current{ text-decoration-color: currentColor; }
+  .post{
+    --oat: #f6e6c4;
+    --text: #302014;
+    --quiet: #68472e;
+    --accent: #923411;
+    --rule: #d9ba89;
     overflow-wrap: anywhere;
-    text-transform: lowercase;
-    max-width: 100%;
-    padding: 0.25em;
-    margin: -0.25em -0.25em var(--space-sm);
-    text-wrap: balance;
   }
-
-  .dek{
-    font-family: 'Newsreader', Georgia, serif;
-    font-style: italic;
-    font-size: var(--fs-prose);
-    line-height: 1.38;
-    max-width: 42ch;
-    color: rgba(10,10,10,0.78);
-    margin-bottom: var(--space-md);
+  .post article{
+    width: min(87.5vw, 1350px);
+    margin-left: max(3.5vw, (100vw - 1440px) / 2);
+    height: 100dvh;
+    padding-block: clamp(28px, 5.5vh, 74px);
+    display: grid;
+    grid-template-columns: 33% 63%;
+    justify-content: space-between;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .post header{
+    align-self: center;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 12px 4px;
+    margin-inline: -4px;
+  }
+  .post .category, .post .byline{
+    font: 400 11px/1.55 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: .13em;
+  }
+  .post .category{ margin-bottom: clamp(14px, 2.4vh, 26px); }
+  .post .byline{ margin-top: clamp(23px, 4vh, 42px); }
+  .post h1.title{
+    font: 400 min(6.4vw, 11.5vh, 104px)/.98 'Drowner', Georgia, serif;
+    word-spacing: .04em;
+    text-shadow: none;
+    text-wrap: balance;
+    padding-block: .15em;
+    margin-block: -.15em;
+  }
+  .post h1.title em{
+    display: block;
+    margin-top: 12px;
+    font: italic 400 min(2.35vw, 4.7vh, 39px)/1.2 'Newsreader', Georgia, serif;
+    word-spacing: normal;
+    letter-spacing: -.025em;
+  }
+  .post .dek{
+    font-size: clamp(17px, min(1.55vw, 3vh), 24px);
+    line-height: 1.46;
+    letter-spacing: -.012em;
+    margin-top: clamp(18px, 3vh, 32px);
+    max-width: 36ch;
     text-wrap: pretty;
   }
-
-  /* Body prose matches the shared about/entry/blog/socials recipe —
-     --fs-prose at 1.55 leading — so long-form reading uses the same
-     type voice as the rest of the site. Block children (blockquote,
-     code, pre) use em-relative sizes, so they scale with this. */
-  .post .body{
-    font-family: 'Newsreader', Georgia, serif;
-    font-size: var(--fs-prose);
-    line-height: 1.55;
-    letter-spacing: -0.003em;
-    max-width: var(--measure-wide);
+  .post .sheet{
+    position: relative;
+    z-index: 6;
+    background: var(--oat);
+    border-radius: 7px;
+    box-shadow: 0 1px 3px #581b0024, 0 9px 20px #6119001c,
+                0 34px 76px #581b0040, 0 0 0 1px #53160016;
   }
-  .post .body p{ margin: 0 0 var(--space-sm) 0; text-wrap: pretty; }
-  .post .body p:last-child{ margin-bottom: 0; }
-  .post .body em{ font-style: italic; }
-  .post .body strong{ font-weight: 600; }
-
-  .post .body h2{
-    font-family: 'Archivo Black', system-ui, sans-serif;
-    font-size: var(--fs-meta);
-    letter-spacing: var(--ls-caps-wide);
-    text-transform: uppercase;
-    font-weight: normal;
-    margin: var(--space-md) 0 var(--space-sm);
-    padding-top: var(--space-sm);
-    border-top: 1px solid rgba(10,10,10,0.35);
+  .post .reader{
+    color: var(--text);
+    font-size: clamp(19px, 1.66vw, 21.5px);
+    line-height: 1.59;
+    letter-spacing: -.004em;
+    height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #68472e55 transparent;
+    border-radius: inherit;
+    padding: clamp(42px, 7vh, 84px) max(7%, (100% - 636px) / 2) 76px;
+    mask-image: linear-gradient(transparent, #000 26px, #000 calc(100% - 30px), transparent);
   }
-  .post .body blockquote{
+  .post .sheet:has(.reader:focus-visible){ outline: 2px solid var(--text); outline-offset: 3px; }
+  #reading-start{ scroll-margin-top: 100px; }
+  .reader::selection, .reader ::selection{ color: var(--text); background: #ffc560; }
+  .reader a{ color: var(--accent); text-underline-offset: .16em; text-decoration-color: #92341187; }
+  .reader a:is(:hover,:focus-visible){ text-decoration-color: currentColor; }
+  .reader p{ margin-bottom: 1em; text-wrap: pretty; }
+  .reader p:last-child{ margin-bottom: 0; }
+  .reader p:has(+ol, +ul){ margin-bottom: .38em; }
+  .reader strong{ font-weight: 600; }
+  .reader :is(ol,ul){ padding-left: 1.35em; margin-bottom: 1.1em; }
+  .reader li{ padding-left: .22em; }
+  .reader li + li{ margin-top: .17em; }
+  .reader li::marker{ font-size: .91em; color: var(--quiet); }
+  .reader li :is(ol,ul){ margin: .35em 0 .25em; }
+  .reader h2{
+    font-size: 1.68em;
+    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -.035em;
+    margin: 1.92em 0 .65em;
+    text-wrap: balance;
+  }
+  .reader h3{ font-size: 1.16em; font-weight: 600; line-height: 1.28; margin: 1.45em 0 .55em; }
+  .reader blockquote{
+    color: var(--quiet);
     font-style: italic;
-    font-size: 1.15em;
-    line-height: 1.4;
-    margin: var(--space-md) 0;
-    padding-left: 1.1em;
-    border-left: 1px solid var(--ink);
-    color: rgba(10,10,10,0.85);
+    border-left: 2px solid var(--accent);
+    padding-left: 1.15em;
+    margin: 1.8em 0;
   }
-  .post .body pre{
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.78em;
-    line-height: 1.6;
-    padding: 1em 1.1em;
-    margin: var(--space-sm) 0 var(--space-md);
-    border-top: 1px solid rgba(10,10,10,0.55);
-    border-bottom: 1px solid rgba(10,10,10,0.55);
-    white-space: pre;
-    overflow-x: auto;
+  .reader table{ display: block; overflow: auto; border-collapse: collapse; margin-block: 1em; }
+  .reader :is(th,td){ text-align: left; border-bottom: 1px solid var(--rule); padding: .4em; }
+  .reader pre{ overflow-x: auto; padding: 1em; margin-block: 1em; background: #71350010; }
+  .reader code{
+    font: 400 .77em/1.4 'JetBrains Mono', monospace;
+    letter-spacing: -.024em;
+    background: #71350014;
+    border-radius: 3px;
+    padding: .045em .2em;
+    box-decoration-break: clone;
   }
-  .post .body code{
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.88em;
-    padding: 0.05em 0.25em;
-    background: rgba(10,10,10,0.07);
+  .reader pre code{ display: block; padding: 0; background: transparent; }
+  .reader .signoff{
+    display: flex;
+    justify-content: space-between;
+    font: 400 13px/1.55 'JetBrains Mono', monospace;
+    border-top: 1px solid var(--rule);
+    margin-top: 64px;
+    padding-top: 20px;
   }
-  .post .body pre code{ padding: 0; background: transparent; }
+  .diagram{ display: block; margin: 2em -4%; padding-block: .6em; border-block: 1px solid var(--rule); }
+  .diagram img{ width: 100%; height: auto; opacity: .91; }
+  .task-lifecycle img{ aspect-ratio: 900 / 507; }
+  .context-architecture img{ aspect-ratio: 900 / 585; }
 
-  .post .signoff{
-    margin-top: var(--space-md);
-    padding-top: var(--space-sm);
-    border-top: 1px solid rgba(10,10,10,0.35);
-    max-width: var(--measure-wide);
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: var(--fs-meta);
-    color: rgba(10,10,10,0.7);
-    letter-spacing: 0.02em;
+  /* Follow the rail's breakpoint. On narrow or short screens, the cover
+     and sheet flow together in one column under the navigation. */
+  @media (max-width: 1023px), (max-height: 600px){
+    body[data-page="post"] .rail{ z-index: 7; }
+    .post article{
+      display: block;
+      width: 100%;
+      max-width: 800px;
+      height: auto;
+      padding: 0 clamp(12px, 3.3vw, 30px) 24px;
+      margin: auto;
+    }
+    .post header{ margin: 0; padding: calc(94px + env(safe-area-inset-top, 0px)) 5.8% 40px; overflow: visible; }
+    .post h1.title{ font-size: clamp(44px, 12vw, 78px); }
+    .post h1.title em{ font-size: clamp(24px, 6vw, 36px); margin-top: 8px; }
+    .post .category{ margin-bottom: 14px; }
+    .post .dek{ font-size: 19px; margin-top: 18px; max-width: 44ch; }
+    .post .byline{ font-size: 10px; margin-top: 22px; }
+    .post .reader{
+      padding: clamp(30px, 7vw, 54px) 6% 50px;
+      height: auto;
+      overflow: visible;
+      mask-image: none;
+    }
+  }
+  @media (max-width: 680px){
+    .post .reader{ font-size: 18.5px; line-height: 1.55; }
+    .reader h2{ font-size: 1.53em; }
+    .diagram{ margin-block: 1.7em; }
+    .task-lifecycle img{ aspect-ratio: 430 / 545; }
+    .context-architecture img{ aspect-ratio: 430 / 601; }
   }
 
   /* The signoff appears beneath the centered social links on mobile. */
@@ -575,7 +624,6 @@
       --fs-link:     14px;
       --fs-prose:    28px;
       --fs-h1-page:  160px;
-      --fs-h1-post:  128px;
       --fs-hero:     260px;
     }
   }
@@ -588,7 +636,6 @@
       --fs-link:     12px;
       --fs-prose:    18px;
       --fs-h1-page:  64px;
-      --fs-h1-post:  52px;
       --fs-hero:     108px;
 
       /* Canvas tier — no rail, so gutter collapses to match pad-x.
@@ -601,7 +648,7 @@
     /* Wordmark fills width — no rail gutter to respect. */
     .ben{ right: auto; }
 
-    /* Scroll containers (Post .scroll, primary-route .stack) use the
+    /* Scroll containers (Work/blog .scroll, primary-route .stack) use the
        same fixed-inset + mask model as Desktop. On Mobile the mask
        is TOP only — the nav bar sits in the fade region, so content
        scrolling up dissolves behind it. No bottom fade. */
@@ -637,7 +684,7 @@
 
     /* Each primary section fills a viewport and centers its content.
        Taller sections grow naturally inside the shared mobile scroller. */
-    .work, .about, .blog, .socials, .post{
+    .work, .about, .blog, .socials{
       padding: var(--space-lg) var(--canvas-pad-x);
     }
     .stack{ display: block; }
@@ -699,8 +746,7 @@
        columns read more poetic; desktop measure stays at 1.55. */
     .work p,
     .about p,
-    .blog p,
-    .post .body{
+    .blog p{
       line-height: 1.45;
     }
 
@@ -900,6 +946,31 @@ charest</h1></main></div>
   if (['post', 'notfound'].includes(document.body.dataset.page) ||
       (document.body.dataset.page === 'blog' && location.search)) {
     rewriteExternalLinks();
+    const reader = mount.querySelector('.reader');
+    if (reader) {
+      // Keep keyboard scrolling available before the reader receives focus.
+      window.addEventListener('keydown', event => {
+        if (event.target !== document.body || event.altKey || event.ctrlKey || event.metaKey ||
+            reader.clientHeight >= reader.scrollHeight) return;
+        const page = reader.clientHeight - 70;
+        const delta = { ArrowDown: 48, ArrowUp: -48, PageDown: page, PageUp: -page,
+          Home: -reader.scrollHeight, End: reader.scrollHeight, ' ': event.shiftKey ? -page : page };
+        if (Object.hasOwn(delta, event.key)) {
+          event.preventDefault();
+          reader.scrollBy(0, delta[event.key]);
+        }
+      });
+      // Allow scrolling over the cover as well as the sheet. On mobile
+      // the document owns scrolling and no forwarding is needed.
+      window.addEventListener('wheel', event => {
+        if (event.ctrlKey || reader.contains(event.target) || reader.clientHeight >= reader.scrollHeight) return;
+        const cover = event.target.closest('.post header');
+        if (cover && cover.scrollHeight > cover.clientHeight) return;
+        const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? reader.clientHeight : 1;
+        reader.scrollBy(0, event.deltaY * unit);
+      }, { passive: true });
+      return;
+    }
     mount.querySelector('.scroll')?.addEventListener('scroll', updateScrollCue, { passive: true });
     window.addEventListener('resize', updateScrollCue);
     document.fonts.ready.then(updateScrollCue);

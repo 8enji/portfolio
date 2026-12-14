@@ -5,6 +5,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import vm from 'node:vm';
+import { article } from '../src/server/blog.js';
 
 const publicDir = resolve('dist/public');
 const keys = ['home', 'about', 'work', 'blog', 'socials'];
@@ -99,6 +100,21 @@ test('static metadata and navigation point to the dynamic blog without embedding
   assert.equal(context.Portfolio.render('blog').includes('/post/letting-agents-write-code/'), false);
   assert.equal(context.Portfolio.route('/post/letting-agents-write-code/').key, 'notfound');
   assert.match(context.Portfolio.render('blog'), /aria-live/);
+});
+
+test('the split reader keeps the title intact in metadata and escapes both display lines', () => {
+  const html = article({
+    id: 'draft', entryId: 'entry', createdAt: new Date(), kind: 'blog_post', slug: 'sample',
+    title: 'Paper & ink (a <test>)', tags: ['engineering'], summary: 'A short summary.',
+    body: 'Opening paragraph.', metadata: {},
+  });
+  assert.ok(html.includes('<title>Paper &amp; ink (a &lt;test&gt;) — Ben Charest</title>'));
+  assert.ok(html.includes('<h1 class="title">Paper &amp; ink <em>(a &lt;test&gt;)</em></h1>'));
+  assert.ok(html.includes('<p class="category">Engineering</p>'));
+  assert.match(html, /data-route="blog" class="current" aria-current="page"/);
+  assert.match(html, /class="reader"[^>]*tabindex="0"[\s\S]*<p>Opening paragraph\.<\/p>/);
+  assert.ok(html.includes('Private draft'));
+  assert.ok(html.includes('content="noindex, nofollow"'));
 });
 
 test('NAS serves the static frontend without a database and keeps API failures private', async () => {

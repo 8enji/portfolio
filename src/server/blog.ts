@@ -39,15 +39,30 @@ const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() 
   });
 }).use(stringify);
 
+function category(tags: string[]) {
+  return esc((tags[0] ?? 'writing').replaceAll('-', ' ').replace(/^./, c => c.toUpperCase()));
+}
+
+// Give a closing parenthetical its own line without changing the stored title.
+function heading(title: string) {
+  const parts = /^(.+) (\([^()]+\))$/.exec(title);
+  return parts ? esc(parts[1]) + ' <em>' + esc(parts[2]) + '</em>' : esc(title);
+}
+
 export function article(post: PublicEntry | Revision) {
   const published = 'publishedAt' in post;
   const body = String(markdown.processSync(post.body));
-  const main = `<main class="scroll post"><article>
-    <header><p class="byline">${published ? time(post.publishedAt) : 'Private draft'} · ${esc(SITE.name)}</p>
-    <h1 class="title">${esc(post.title)}</h1>
-    ${post.summary ? `<p class="dek">${esc(post.summary)}</p>` : ''}</header>
-    <div class="body">${body}</div>
-    <footer class="signoff"><a href="/blog/">← All posts</a></footer>
+  const main = `<main class="post"><article>
+    <header>
+      <p class="category">${category(post.tags)}</p>
+      <h1 class="title">${heading(post.title)}</h1>
+      ${post.summary ? `<p class="dek">${esc(post.summary)}</p>` : ''}
+      <p class="byline">${esc(SITE.name)} &nbsp;·&nbsp; ${published ? time(post.publishedAt) : 'Private draft'}</p>
+    </header>
+    <div class="sheet"><div class="reader" role="region" aria-label="Article text" tabindex="0">
+      <div class="body" id="reading-start">${body}</div>
+      <footer class="signoff"><a href="/blog/">← All posts</a><a href="#reading-start">Back to top ↑</a></footer>
+    </div></div>
   </article></main>`;
   return page('post', { post, main, noindex: !published });
 }
@@ -55,9 +70,8 @@ export function article(post: PublicEntry | Revision) {
 // The original index pairs a topic with a sentence-case title. Keep the
 // author's capitalization intact in the article and its metadata.
 export function blogRow(post: Pick<PublicEntrySummary, 'tags' | 'path' | 'title'>) {
-  const category = (post.tags[0] ?? 'writing').replaceAll('-', ' ').replace(/^./, c => c.toUpperCase());
   const title = post.title.replace(/(^|\(or, )([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
-  return `<li><span class="category">${esc(category)}</span><a class="title" href="${esc(post.path)}">${esc(title)}</a></li>`;
+  return `<li><span class="category">${category(post.tags)}</span><a class="title" href="${esc(post.path)}">${esc(title)}</a></li>`;
 }
 
 const pageSize = 20;
