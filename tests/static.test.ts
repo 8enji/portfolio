@@ -114,7 +114,8 @@ test('the split reader keeps the title intact in metadata and escapes both displ
   assert.ok(!html.includes('<nav id="primary-nav"'));
   assert.ok(html.includes('<a class="post-back" href="/blog/" aria-label="Back to blog">'));
   assert.match(html, /class="reader"[^>]*tabindex="0"[\s\S]*<p>Opening paragraph\.<\/p>/);
-  assert.ok(html.includes('Private draft'));
+  assert.doesNotMatch(html, /class="byline"|Private draft/);
+  assert.ok(html.includes('<meta name="author" content="Ben Charest"'));
   assert.ok(html.includes('content="noindex, nofollow"'));
 });
 

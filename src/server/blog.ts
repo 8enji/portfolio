@@ -18,8 +18,6 @@ const html = (body: string, status = 200) => new Response(body, {
   status, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' },
 });
 const missing = () => html(page('notfound'), 404);
-const date = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' });
-const time = (d: Date) => `<time datetime="${d.toISOString()}">${date.format(d)}</time>`;
 
 const figures = new Set(['task-lifecycle', 'context-architecture']);
 const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() => (tree: Root) => {
@@ -62,7 +60,6 @@ export function article(post: PublicEntry | Revision) {
       <p class="category">${category(post.tags)}</p>
       <h1 class="title">${heading(post.title)}</h1>
       ${post.summary ? `<p class="dek">${esc(post.summary)}</p>` : ''}
-      <p class="byline">${esc(SITE.name)} &nbsp;·&nbsp; ${published ? time(post.publishedAt) : 'Private draft'}</p>
     </header>
     <div class="sheet"><div class="reader" role="region" aria-label="Article text" tabindex="0">
       <div class="body" id="reading-start">${body}</div>

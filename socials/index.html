@@ -430,23 +430,24 @@
     max-height: calc(100% - 80px);
     overflow-y: auto;
     scrollbar-width: thin;
-    padding: 12px 4px;
-    margin-inline: -4px;
+    /* Leave room for the display face inside the scrollable cover. */
+    padding: 12px 20px;
+    margin-inline: -20px;
   }
-  .post .category, .post .byline{
+  .post .category{
     font: 400 11px/1.55 'JetBrains Mono', monospace;
     text-transform: uppercase;
     letter-spacing: .13em;
+    margin-bottom: clamp(14px, 2.4vh, 26px);
   }
-  .post .category{ margin-bottom: clamp(14px, 2.4vh, 26px); }
-  .post .byline{ margin-top: clamp(23px, 4vh, 42px); }
   .post h1.title{
     font: 400 min(6.4vw, 11.5vh, 104px)/.98 'Drowner', Georgia, serif;
     word-spacing: .04em;
     text-shadow: none;
     text-wrap: balance;
-    padding-block: .15em;
-    margin-block: -.15em;
+    /* Expand the letterpress mask around overhanging glyphs without reflow. */
+    padding: .15em;
+    margin: -.15em;
   }
   .post h1.title em{
     display: block;
@@ -558,7 +559,6 @@
     .post h1.title em{ font-size: clamp(24px, 6vw, 36px); margin-top: 8px; }
     .post .category{ margin-bottom: 14px; }
     .post .dek{ font-size: 19px; margin-top: 18px; max-width: 44ch; }
-    .post .byline{ font-size: 10px; margin-top: 22px; }
     .post .reader{
       padding: clamp(30px, 7vw, 54px) 6% 50px;
       height: auto;
