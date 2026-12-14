@@ -51,7 +51,7 @@ test('rewrites reject duplicates, protocol-relative/absolute paths, query shadow
 });
 
 test('actual Vercel handler returns safe 503 for rewritten DB-backed requests and keeps HEAD empty', async () => {
-  for (const path of ['/api/content/entries', '/api/garden/notes']) {
+  for (const path of ['/api/content/entries', '/api/garden/notes', '/blog/', '/post/example/', '/sitemap.xml']) {
     const rewritten = '/api/router?__path=' + encodeURIComponent(path);
     const response = await request(rewritten);
     assert.equal(response.status, 503, path); assert.equal(response.headers['cache-control'], 'no-store');
@@ -61,7 +61,7 @@ test('actual Vercel handler returns safe 503 for rewritten DB-backed requests an
 });
 
 test('actual Vercel handler rejects malformed rewrites and returns 405 before constructing unsupported Web Requests', async () => {
-  for (const path of ['/api/router', '/api/router?__path=/garden/&__path=/blog/', '/api/router?__path=//evil.example/blog/', '/api/router?__path=/about/', '/api/router?__path=/blog/', '/api/router?__path=/garden/', '/api/router?__path=/sitemap.xml']) {
+  for (const path of ['/api/router', '/api/router?__path=/garden/&__path=/blog/', '/api/router?__path=//evil.example/blog/', '/api/router?__path=/about/', '/api/router?__path=/garden/']) {
     const response = await request(path); assert.equal(response.status, 400); assert.equal(response.headers['cache-control'], 'no-store');
     assert.deepEqual(JSON.parse(response.body), { error: 'Invalid content request' });
   }

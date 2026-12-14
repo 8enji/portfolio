@@ -14,6 +14,11 @@ export function publicRequestUrl(raw: string, vercelRewrite = false): URL {
     if (!isDynamicPath(publicPath.pathname) || publicPath.pathname === '/api/router') throw new Error('Invalid public route');
     url.pathname = publicPath.pathname;
     url.searchParams.delete('__path');
+    // Rewrite captures are also appended as query fields by Vercel.
+    if (url.pathname.startsWith('/post/')) {
+      url.searchParams.delete('slug');
+      url.searchParams.delete('file');
+    }
   }
   return url;
 }

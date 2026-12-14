@@ -65,25 +65,25 @@ after(async () => {
   if (server.exitCode === null) server.kill('SIGKILL');
 });
 
-test('public output contains the original static frontend and excludes backend files', async () => {
+test('public output contains the static portfolio and excludes backend files', async () => {
   const output = await files(publicDir);
-  const core = ['index.html', 'about/index.html', 'work/index.html', 'blog/index.html', 'socials/index.html', '404.html'];
+  const core = ['index.html', 'about/index.html', 'work/index.html', 'socials/index.html', '404.html'];
   const context = vm.createContext({}); context.window = context;
   vm.runInContext(await readFile('content.js', 'utf8'), context);
   const posts = Object.keys(context.SITE.posts).map(slug => `post/${slug}/index.html`);
   const allowed = new Set([...core, ...posts, 'apple-touch-icon.png', 'crackle-mask.png', 'favicon.ico', 'favicon.svg',
     'grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'social-preview.png',
-    'content.js', 'pages.js', 'robots.txt', 'sitemap.xml']);
+    'content.js', 'pages.js', 'robots.txt']);
   for (const file of [...core, ...posts]) assert.ok(output.includes(file), `Missing original page ${file}`);
   for (const file of output) assert.ok(allowed.has(file) || /^fonts\/[^/]+\.(?:otf|ttf|woff2?)$/.test(file), `Unexpected public output ${file}`);
   assert.equal(output.some(file => /^(?:api|src|scripts|tests|templates|db|server|garden|reviews)\//.test(file)), false);
-  for (const file of ['content.js', 'pages.js', 'sitemap.xml', ...core, ...posts]) {
+  for (const file of ['content.js', 'pages.js', ...core, ...posts]) {
     assert.equal(await readFile(resolve(publicDir, file), 'utf8'), await readFile(file, 'utf8'), `${file} must match the static frontend`);
   }
 });
 
-test('original metadata, navigation, and static mobile blog rendering remain intact', async () => {
-  for (const file of ['index.html', 'about/index.html', 'work/index.html', 'blog/index.html', 'socials/index.html']) {
+test('static metadata and navigation point to the dynamic blog without embedding drafts', async () => {
+  for (const file of ['index.html', 'about/index.html', 'work/index.html', 'socials/index.html']) {
     const html = await readFile(resolve(publicDir, file), 'utf8');
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<link rel="canonical" href="https:\/\/www\.bencharest\.com\//);
@@ -98,15 +98,15 @@ test('original metadata, navigation, and static mobile blog rendering remain int
   assert.deepEqual(Array.from(context.Portfolio.keys), keys);
   assert.equal(context.Portfolio.render('blog').includes('/post/letting-agents-write-code/'), false);
   assert.equal(context.Portfolio.route('/post/letting-agents-write-code/').key, 'notfound');
-  assert.equal(context.Portfolio.isLivePath, undefined);
+  assert.match(context.Portfolio.render('blog'), /aria-live/);
 });
 
 test('NAS serves the static frontend without a database and keeps API failures private', async () => {
-  for (const path of ['/', '/about/', '/work/', '/socials/', '/blog/', '/sitemap.xml']) assert.equal((await request(path)).status, 200, path);
-  for (const path of ['/post/letting-agents-write-code/', '/missing-page', '/garden/', '/reviews/music/', '/src/server/server.ts', '/dist/runtime.json', '/.env.local', '/db/migrations/001_garden.sql']) {
+  for (const path of ['/', '/about/', '/work/', '/socials/']) assert.equal((await request(path)).status, 200, path);
+  for (const path of ['/post/NOT-VALID/', '/figures/task-lifecycle.svg', '/missing-page', '/garden/', '/reviews/music/', '/src/server/server.ts', '/dist/runtime.json', '/.env.local', '/db/migrations/001_garden.sql']) {
     assert.equal((await request(path)).status, 404, path);
   }
-  for (const path of ['/api/content/entries', '/api/garden/notes']) {
+  for (const path of ['/api/content/entries', '/api/garden/notes', '/blog/', '/post/a-post/', '/sitemap.xml']) {
     const response = await request(path);
     assert.equal(response.status, 503, path); assert.equal(response.headers['cache-control'], 'no-store');
     assert.doesNotMatch(response.body, /DATABASE_URL|postgres(?:ql)?:\/\/|password|stack trace|node_modules/i);

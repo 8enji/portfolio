@@ -2,19 +2,18 @@
 // SITE CONTENT
 //
 // All human-readable text and links for the portfolio.
-// Edit this file to customize copy, links, and posts.
+// Edit this file to customize static copy and links.
 // templates/index.html is the shell; pages.js shares rendering between
 // the browser and static build. Run `node scripts/build.mjs` after edits.
 //
 // Conventions:
-// - `*Html` fields (about.bodyHtml, post.bodyHtml) are
+// - `*Html` fields (about.bodyHtml) are
 //   raw HTML strings. Inline tags (em, a, code,
 //   blockquote, h2) work as-is. If you need a literal
 //   <, >, or &, escape as &lt; &gt; &amp;.
 // - Plain text fields (entry body, role, when, etc.)
 //   are escaped before rendering; do not embed tags there.
-// - Posts are keyed by slug. Set published: true only when a post is
-//   ready for indexing; drafts receive noindex and stay out of the sitemap.
+// - Blog posts are served from the published Neon revisions.
 // =====================================================
 
 window.SITE = {
@@ -71,7 +70,7 @@ window.SITE = {
 
   blog: {
     h1: 'blog',
-    intro: 'work in progress',
+    intro: 'No posts yet.',
     items: []
   },
 
@@ -86,7 +85,7 @@ window.SITE = {
     ]
   },
 
-  // Keyed by slug. Add completed content and set published: true to index.
+  // Empty legacy import source. Never put drafts into the public bundle.
   posts: {},
 
   titles: {

@@ -354,19 +354,38 @@
 
   .about p em{ font-style: italic; }
 
-  .blog li{
-    display: grid;
-    grid-template-columns: 8.5em 1fr;
-    column-gap: 0;
-    align-items: start;
+  .blog .entries{ max-width: 46rem; }
+  .blog li + li{ margin-top: var(--space-md); }
+  .blog time, .post .byline, .pager{
+    display: block;
+    font: 400 var(--fs-meta)/1.55 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: var(--ls-caps-tight);
+    color: rgba(10,10,10,.8);
     margin-bottom: var(--space-xs);
   }
-  .blog li:last-child{ margin-bottom: 0; }
-  .blog li .category{
-    color: var(--ink-dim);
-    font-style: italic;
+  .blog li .title{ font-size: 1.35em; font-style: italic; overflow-wrap: anywhere; }
+  .blog li p{ margin-top: var(--space-xs); max-width: 48ch; }
+  .pager{ margin-top: var(--space-md); display: flex; gap: var(--space-md); }
+  .post .byline{ margin-bottom: var(--space-md); }
+  .post .body{ overflow-wrap: anywhere; }
+  .post .body :is(ol,ul){ padding-left: 1.4em; margin-bottom: var(--space-sm); }
+  .post .body :is(ol,ul) :is(ol,ul){ margin: .25em 0; }
+  .post .body li + li{ margin-top: .28em; }
+  .post .body h3{ font-size: 1.12em; font-style: italic; margin: var(--space-md) 0 var(--space-xs); }
+  .post .body a{ text-decoration-color: rgba(10,10,10,.55); text-underline-offset: .16em; }
+  .post .body a:is(:hover,:focus-visible){ text-decoration-color: currentColor; }
+  .post .body table{ display:block; overflow:auto; border-collapse:collapse; margin-block: var(--space-sm); }
+  .post .body :is(th,td){ text-align: left; border-bottom: 1px solid var(--ink-faint); padding: .4em; }
+  .diagram{ display: block; width: 100%; margin: var(--space-md) 0; }
+  .diagram img{ width: 100%; height:auto; }
+  .task-lifecycle img{ aspect-ratio: 900 / 507; }
+  .context-architecture img{ aspect-ratio: 900 / 585; }
+  @media (max-width: 680px){
+    .diagram{ width: calc(100% + 24px); margin-inline: -12px; }
+    .task-lifecycle img{ aspect-ratio: 430 / 545; }
+    .context-architecture img{ aspect-ratio: 430 / 601; }
   }
-  .blog li a.title{ display: block; }
 
   /* Only the social name gets underlined — the handle is set as an
      atomic inline-block box, which the parent's text-decoration line
@@ -386,18 +405,19 @@
     max-width: 980px;
   }
 
-  /* Post H1 stays at line-height 0.92 — wraps to multiple lines, so the
-     tighter 0.84 used on single-line page H1s would crowd descenders. */
+  /* Leave enough space for descenders on multiline display titles. */
   h1.title{
     font-family: 'Drowner', Georgia, serif;
     font-weight: 400;
     font-size: var(--fs-h1-post);
-    line-height: 0.92;
-    letter-spacing: var(--ls-page);
+    line-height: 1.02;
+    letter-spacing: .002em;
+    word-spacing: .045em;
+    overflow-wrap: anywhere;
     text-transform: lowercase;
-    max-width: 14ch;
+    max-width: 100%;
     padding: 0.25em;
-    margin: -0.25em -0.25em var(--space-md) -0.25em;
+    margin: -0.25em -0.25em var(--space-sm);
     text-wrap: balance;
   }
 
@@ -406,7 +426,7 @@
     font-style: italic;
     font-size: var(--fs-prose);
     line-height: 1.38;
-    max-width: 32ch;
+    max-width: 42ch;
     color: rgba(10,10,10,0.78);
     margin-bottom: var(--space-md);
     text-wrap: pretty;
@@ -656,16 +676,8 @@
     }
     .socials li{ margin-bottom: 0; }
 
-    /* blog-stack — collapse two-column grid to single column; category
-       above title, title uses full content width. Margin/align overrides
-       from `taps` are folded in here since both touch .blog li. */
-    .blog li{
-      grid-template-columns: 1fr;
-      row-gap: 2px;
-      margin-bottom: var(--space-sm);
-      align-items: center;
-    }
-    .blog li .category{ font-size: 14px; }
+    .blog li a.title{ padding-block: .15em; min-height: auto; }
+    .blog li p{ margin-top: .25em; }
 
     /* prose-tight — body leading 1.45 on mobile (was 1.55). Tighter
        columns read more poetic; desktop measure stays at 1.55. */
@@ -858,8 +870,8 @@
 </aside>
 
 <!-- ==================== ROUTER ==================== -->
-<script src="/content.js?v=7"></script>
-<script src="/pages.js?v=4"></script>
+<script src="/content.js?v=8"></script>
+<script src="/pages.js?v=5"></script>
 <script>
 (function () {
   const mount = document.getElementById('page');
@@ -871,6 +883,19 @@
   let first = true;
   let stackMounted = false;
 
+  // Articles and paginated results arrive complete. Keep their HTML and
+  // metadata intact. Ordinary document navigation also works without JS.
+  if (['post', 'notfound'].includes(document.body.dataset.page) ||
+      (document.body.dataset.page === 'blog' && location.search)) {
+    rewriteExternalLinks();
+    mount.querySelector('.scroll')?.addEventListener('scroll', updateScrollCue, { passive: true });
+    window.addEventListener('resize', updateScrollCue);
+    document.fonts.ready.then(updateScrollCue);
+    updateScrollCue();
+    return;
+  }
+  const initialBlog = mount.querySelector('main.blog');
+
   // Migrate bookmarked hash URLs to the corresponding crawlable URL.
   if (location.hash.startsWith('#/')) {
     const legacy = Portfolio.route(location.hash.slice(1));
@@ -880,9 +905,35 @@
   function parseRoute() { return Portfolio.route(location.pathname); }
 
   function renderPage(key, slug) {
+    if (key === 'blog' && initialBlog) return initialBlog.cloneNode(true);
     const template = document.createElement('template');
     template.innerHTML = Portfolio.render(key, slug);
     return template.content.firstElementChild;
+  }
+
+  // The mobile stack can reach Blog by scrolling from any static page.
+  // Wait for proximity before waking Neon. Reuse the server-rendered list.
+  let blogObserver;
+  function observeBlog() {
+    blogObserver?.disconnect();
+    const entries = mount.querySelector('.blog .entries[aria-live]');
+    if (!entries) return;
+    blogObserver = new IntersectionObserver(async ([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      try {
+        const response = await fetch('/blog/', { cache: 'no-store' });
+        if (!response.ok) throw new Error();
+        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const list = doc.querySelector('.blog .entries');
+        if (!list) throw new Error();
+        entries.replaceWith(list);
+        updateScrollCue();
+      } catch {
+        entries.innerHTML = '<p>Posts are temporarily unavailable. <a href="/blog/?page=1">Try again</a>.</p>';
+      }
+    }, { rootMargin: '300px 0px' });
+    blogObserver.observe(entries);
   }
 
   function updateMetadata(key, slug) {
@@ -1032,6 +1083,7 @@
       const justMounted = !stackMounted;
       if (justMounted) {
         mount.replaceChildren(buildStack());
+        observeBlog();
         stackMounted = true;
         attachScrollSpy();
       }
@@ -1074,6 +1126,7 @@
     }
 
     mount.replaceChildren(main);
+    observeBlog();
     document.body.dataset.page = key;
 
     updateMetadata(key, slug);

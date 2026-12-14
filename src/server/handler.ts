@@ -4,10 +4,11 @@ import { contentHttpError, contentJson } from '../lib/content/http.js';
 import { gardenNote, gardenSummary } from '../lib/garden/repository.js';
 import { entryKindSchema, listSchema, slugSchema } from '../lib/content/validation.js';
 import { listSchema as gardenListSchema } from '../lib/garden/validation.js';
+import { blogResponse, unavailable } from './blog.js';
 
 const tagsSchema = z.object({ kind: entryKindSchema.optional() }).strict();
 export function isDynamicPath(path: string): boolean {
-  return /^\/api(?:\/|$)/.test(path);
+  return /^\/(?:api|post)(?:\/|$)/.test(path) || ['/blog', '/blog/', '/sitemap.xml'].includes(path);
 }
 
 function redirect(path: string): Response {
@@ -60,6 +61,9 @@ export async function handleDynamic(request: Request): Promise<Response | undefi
   if (!['GET', 'HEAD'].includes(request.method)) {
     response = contentJson({ error: 'Method not allowed' }, 405);
     response.headers.set('Allow', 'GET, HEAD');
+  } else if (!/^\/api(?:\/|$)/.test(url.pathname)) {
+    try { response = await blogResponse(url); }
+    catch { response = unavailable(); }
   } else {
     try {
       response = await api(url);

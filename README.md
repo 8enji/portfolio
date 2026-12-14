@@ -1,6 +1,6 @@
 # Ben Charest’s portfolio
 
-Static HTML portfolio with enhanced client navigation. Each route contains its
+Static portfolio with a server-rendered Neon blog and enhanced client navigation. Each route contains its
 content, canonical URL, description, social metadata, and JSON-LD before JavaScript
 runs. Old `/#/about` style links are migrated to `/about/` in the browser.
 
@@ -11,17 +11,18 @@ runs. Old `/#/about` style links are migrated to `/about/` in the browser.
 3. Run `npm ci` and `npm run build` with Node 24.
 4. Preview with `npm start`.
 
-Commit the generated HTML pages, `robots.txt`, and `sitemap.xml` along with source
-changes. Deployment serves only `dist/public`, with API requests handled by the
-backend; no SPA fallback rewrite is needed. Keep directory URLs (for example `/about/`) and configure the
-host to serve `404.html` with HTTP 404 for unknown paths. Canonicals use
-`https://www.bencharest.com`; redirect other hostnames and HTTP to that origin in
-the hosting dashboard.
+Commit the generated static HTML and `robots.txt` alongside source changes.
+The shared server renders `/blog/`, `/post/<slug>/`, article figures, and
+`/sitemap.xml` at request time. The mobile stack loads the same blog list as it
+approaches the viewport. The remaining pages work without a database.
 
-Posts default to drafts unless `published: true` is set. Draft pages have
-`noindex, follow`, are labeled in the blog list, and are excluded from the sitemap.
-Complete their title, dek, body, and optional description before publishing and
-rebuilding. All post slugs must match a post in `content.js`.
+## Blog
+
+Save Markdown through the content repository as a `blog_post`. The summary is
+used on the index and below the headline. Only published revisions appear on the
+site. Never copy draft text into `content.js`. Changes to published content take
+effect on the next request without rebuilding. See [the database guide](docs/content-database.md)
+for draft and publication operations.
 
 `social-preview.png` is a screenshot of the homepage. To refresh it, capture the
 1200 × 630 desktop viewport at 1× after the fonts and textures have loaded.
@@ -35,14 +36,10 @@ Console and inspect the public `/`, `/about/`, and `/work/` URLs.
 
 The `main` branch deploys to the existing `portfolio` project on Vercel in
 `8enjis-projects`. Vercel runs `npm run build`, serves the original static files from
-`dist/public`, and routes API requests to the Node backend using `vercel.json`. The apex domain redirects to
+`dist/public`, and routes blog, sitemap and API requests to the Node backend using `vercel.json`. The apex domain redirects to
 `www.bencharest.com`.
 
 ## Database backend
-
-The frontend above is the original static placeholder. The database layer is
-available through server-only repositories and read-only APIs; it does not add
-pages, styles, navigation, or a frontend editor.
 
 Use Node 24 for the backend:
 
@@ -55,17 +52,16 @@ npm run build
 npm start
 ```
 
-The Node server serves the original static frontend at `http://127.0.0.1:3000`
-and the APIs at `/api/content/*` and `/api/garden/*`. Vercel serves the same static
-files from `dist/public` and runs only API requests through `api/router.ts`.
-Database publishing updates API responses immediately without a site rebuild.
-The static placeholder pages continue to use `content.js` and the original build.
+Run the site at `http://127.0.0.1:3000` from the repository root. The same
+handler serves pages and read-only APIs on Node and Vercel. Keep the shared
+template, `pages.js`, `content.js` and the `figures/` directory available to
+the server alongside the built output.
 
 The backend retains drafts, immutable revisions, publish/unpublish,
 archive/restore, optimistic concurrency, search, tags, aliases, typed metadata,
 cross-content links/backlinks, and publication caching. It supports Neon or your
 NAS's Postgres. Database records and credentials are never copied into public
-assets. Existing static placeholder post data remains part of your frontend.
+assets.
 
 `npm run db:import-legacy` explicitly imports static post data into the database,
 preserving draft status and skipping existing/reserved slugs. It never runs during

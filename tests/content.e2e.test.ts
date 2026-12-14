@@ -703,17 +703,54 @@ test("explicit legacy import preserves Markdown and publication intent, skips re
     assert.equal((await content.getPublishedEntry("blog_post", publicSlug))!.entry.title, "An imported post");
 });
 
-test("legacy input conversion leaves the checked-in draft private", async () => {
-    const vm = await import("node:vm");
-    const context = vm.createContext({});
-    context.window = context;
-    vm.runInContext(await readFile("content.js", "utf8"), context, { filename: "content.js", timeout: 1000 });
-    const posts = legacyPostDrafts(context.SITE);
-    const draft = posts.find(post => post.draft.slug === "letting-agents-write-code");
-    assert.ok(draft);
+test("the static site contains no legacy posts and an old placeholder imports privately", async () => {
+    const { SITE } = await import("../src/server/shell.mjs");
+    assert.deepEqual(legacyPostDrafts(SITE), []);
+    const [draft] = legacyPostDrafts({
+        blog: { items: [{ slug: "first-post", category: "Engineering" }] },
+        posts: { "first-post": { title: "First post", bodyHtml: "<p>Draft in progress</p>" } },
+    });
     assert.equal(draft.published, false);
     assert.deepEqual(draft.draft.tags, ["engineering"]);
     assert.match(draft.draft.body, /Draft in progress/);
+});
+
+test("blog HTML, diagrams and sitemap follow only the published revision", async () => {
+    const slug = prefix + "-article";
+    const input = { kind: "blog_post" as const, title: "Example & notes", slug, summary: "A short summary.",
+        body: "## A heading\n\n**Hello** [bad](javascript:alert) <script>forbidden()</script>\n\n![Steps](figures/task-lifecycle.svg)" };
+    let post = await createContent(input);
+    const get = (path: string) => fetch(baseUrl + path, { redirect: "manual" });
+    const path = post.path;
+    const figure = path + "figures/task-lifecycle.svg";
+    const mobile = path + "figures/task-lifecycle-mobile.svg";
+    for (const route of [path, path + "?preview=1", figure, mobile]) assert.equal((await get(route)).status, 404);
+    for (const route of ["/blog/", "/sitemap.xml"]) assert.ok(!(await (await get(route)).text()).includes(path));
+    post = await content.publishEntry(post.id, post.version);
+    const index = await (await get("/blog/")).text();
+    assert.ok(index.includes(path));
+    assert.match(index, /Example &amp; notes/);
+    assert.ok((await (await get("/sitemap.xml")).text()).includes(path));
+    const res = await get(path);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("cache-control"), "no-store");
+    const html = await res.text();
+    assert.match(html, /<strong>Hello<\/strong>/);
+    assert.match(html, /BlogPosting/);
+    assert.match(html, /<picture class="diagram task-lifecycle">/);
+    assert.doesNotMatch(html, /javascript:alert|<script>forbidden\(\)|Private draft/);
+    for (const url of [figure, mobile]) assert.equal((await get(url)).headers.get("content-type"), "image/svg+xml");
+    assert.equal((await get(path + "figures/context-architecture.svg")).status, 404);
+    post = await content.saveDraft(post.id, { ...input, slug: slug + "-new", body: "Unpublished edits." }, post.version);
+    assert.ok(!(await (await get(path)).text()).includes("Unpublished edits."));
+    post = await content.publishEntry(post.id, post.version);
+    const redirect = await get(path);
+    assert.equal(redirect.status, 308);
+    assert.equal(redirect.headers.get("location"), post.path);
+    assert.equal((await get(post.path + "figures/task-lifecycle.svg")).status, 404);
+    await content.unpublishEntry(post.id, post.version);
+    assert.equal((await get(post.path)).status, 404);
+    assert.ok(!(await (await get("/sitemap.xml")).text()).includes(post.path));
 });
 
 test("a populated original garden upgrades without losing IDs, revisions, dates, tags, aliases, links, or drafts", async () => {

@@ -11,28 +11,23 @@
     const parts = pathname.replace(/\/index\.html$/, '/').split('/').filter(Boolean);
     if (!parts.length) return { key: 'home' };
     if (parts.length === 1 && keys.includes(parts[0])) return { key: parts[0] };
-    if (parts.length === 2 && parts[0] === 'post' && Object.hasOwn(SITE.posts, parts[1])) {
-      return { key: 'post', slug: parts[1] };
-    }
     return { key: 'notfound' };
   }
 
-  function metadata(key, slug) {
-    const post = key === 'post' ? SITE.posts[slug] : null;
+  function metadata(key, slug, post) {
     const missing = key === 'notfound';
     return {
-      title: missing ? SITE.name + ' - Not Found' : post ? post.browserTitle : SITE.titles[key],
+      title: missing ? SITE.name + ' - Not Found' : post ? post.title + ' — ' + SITE.name : SITE.titles[key],
       description: missing ? 'The requested page could not be found.' : post ?
-        (post.published ? (post.description || post.dek) : 'A draft engineering article by Ben Charest.') : SITE.descriptions[key],
+        (post.summary || SITE.descriptions.blog) : SITE.descriptions[key],
       url: SITE.url + (missing ? '/404.html' : path(key, slug)),
-      type: post && post.published ? 'article' : 'website',
-      robots: missing || (post && !post.published) ? 'noindex, follow' : 'index, follow',
+      type: post ? 'article' : 'website',
+      robots: missing ? 'noindex, follow' : 'index, follow',
       image: SITE.url + '/social-preview.png?v=2'
     };
   }
 
-  function structuredData(key, slug) {
-    const meta = metadata(key, slug);
+  function structuredData(key, slug, post, meta = metadata(key, slug, post)) {
     const person = {
       '@type': 'Person', '@id': SITE.url + '/#person', name: SITE.name,
       url: SITE.url + '/', jobTitle: 'Backend Software Engineer',
@@ -48,8 +43,9 @@
       '@type': 'WebSite', '@id': SITE.url + '/#website', url: SITE.url + '/',
       name: SITE.name, inLanguage: 'en', author: { '@id': person['@id'] }
     }, page];
-    if (key === 'post' && SITE.posts[slug].published) {
-      graph.push({ '@type': 'BlogPosting', headline: SITE.posts[slug].title,
+    if (post?.publishedAt) {
+      graph.push({ '@type': 'BlogPosting', headline: post.title,
+        datePublished: post.publishedAt, dateModified: post.updatedAt, image: meta.image,
         description: meta.description, url: meta.url, author: { '@id': person['@id'] },
         mainEntityOfPage: { '@id': page['@id'] }, inLanguage: 'en' });
     }
@@ -62,14 +58,9 @@
     if (key === 'work') return `<main class="scroll work"><div><h1>${escape(SITE.work.h1)}</h1>${SITE.work.sections.map((section, index) => `
       <section class="work-group" aria-labelledby="work-group-${index}"><h2 id="work-group-${index}">${escape(section.label)}</h2><ul class="work-list">${section.entries.map(entry => `
         <li><p><strong class="work-name">${entry.linkHref ? `<a href="${escape(entry.linkHref)}">${escape(entry.name)}</a>` : escape(entry.name)}</strong> — ${escape(entry.body)}</p></li>`).join('')}</ul></section>`).join('')}</div></main>`;
-    if (key === 'blog') return `<main class="blog"><div><h1>${escape(SITE.blog.h1)}</h1><p>${escape(SITE.blog.intro)}</p><ul>${SITE.blog.items.filter(item => Object.hasOwn(SITE.posts, item.slug)).map(item => `
-      <li><span class="category">${escape(item.category)}${SITE.posts[item.slug].published ? '' : ' · Draft'}</span><a class="title" href="${path('post', item.slug)}">${escape(item.title)}</a></li>`).join('')}</ul></div></main>`;
+    if (key === 'blog') return '<main class="scroll blog"><div><h1>blog</h1><div class="entries" aria-live="polite"><p>Loading posts…</p></div></div></main>';
     if (key === 'socials') return `<main class="socials"><div><h1>${escape(SITE.socials.h1)}</h1><ul>${SITE.socials.items.map(item => `
       <li><a href="${escape(item.href)}">${escape(item.name)} <span class="handle">${escape(item.handle)}</span></a></li>`).join('')}</ul><div class="signoff">© ${escape(SITE.name)}</div></div></main>`;
-    if (key === 'post' && SITE.posts[slug]) {
-      const post = SITE.posts[slug];
-      return `<main class="scroll post"><article><h1 class="title">${escape(post.title)}</h1><p class="dek">${escape(post.dek)}</p><div class="body">${post.bodyHtml}</div><div class="signoff">${escape(post.signoff)}</div></article></main>`;
-    }
     return '<main class="about"><div><h1>not found</h1><p>This page could not be found. <a href="/">Return home</a>.</p></div></main>';
   }
 

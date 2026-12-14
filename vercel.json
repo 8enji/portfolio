@@ -6,6 +6,30 @@
   "outputDirectory": "dist/public",
   "rewrites": [
     {
+      "source": "/blog/",
+      "destination": "/api/router?__path=/blog/"
+    },
+    {
+      "source": "/blog",
+      "destination": "/api/router?__path=/blog"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/router?__path=/sitemap.xml"
+    },
+    {
+      "source": "/post/:slug/figures/:file",
+      "destination": "/api/router?__path=/post/:slug/figures/:file"
+    },
+    {
+      "source": "/post/:slug/",
+      "destination": "/api/router?__path=/post/:slug/"
+    },
+    {
+      "source": "/post/:slug",
+      "destination": "/api/router?__path=/post/:slug"
+    },
+    {
       "source": "/api/content/entries",
       "destination": "/api/router?__path=/api/content/entries"
     },
@@ -45,5 +69,10 @@
       "source": "/api/garden/:path*",
       "destination": "/api/router?__path=/api/garden/:path*"
     }
-  ]
+  ],
+  "functions": {
+    "api/router.ts": {
+      "includeFiles": "{templates/index.html,content.js,pages.js,figures/*.svg}"
+    }
+  }
 }
