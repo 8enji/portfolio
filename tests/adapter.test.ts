@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { createServer, request as httpRequest, type Server } from 'node:http';
+import handler from '../api/router.js';
+import { publicRequestUrl } from '../src/server/node-adapter.js';
+
+let server: Server;
+let origin: string;
+let originalDatabaseUrl: string | undefined;
+
+function request(path: string, method = 'GET') {
+  return new Promise<{ status: number; headers: import('node:http').IncomingHttpHeaders; body: string }>((done, reject) => {
+    const req = httpRequest(new URL(path, origin), { method }, response => {
+      const body: Buffer[] = [];
+      response.on('data', chunk => body.push(Buffer.from(chunk)));
+      response.on('end', () => done({ status: response.statusCode!, headers: response.headers, body: Buffer.concat(body).toString('utf8') }));
+    });
+    req.on('error', reject); req.setTimeout(5000, () => req.destroy(new Error('Adapter request timed out'))); req.end();
+  });
+}
+
+before(async () => {
+  originalDatabaseUrl = process.env.DATABASE_URL;
+  delete process.env.DATABASE_URL;
+  server = createServer((incoming, outgoing) => { void handler(incoming, outgoing); });
+  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+  const address = server.address(); assert.ok(address && typeof address === 'object');
+  origin = `http://127.0.0.1:${address.port}`;
+});
+after(async () => {
+  if (originalDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+  else process.env.DATABASE_URL = originalDatabaseUrl;
+  await new Promise<void>((done, reject) => server.close(error => error ? reject(error) : done()));
+});
+
+test('rewrite reconstruction preserves public filters and removes only its internal pathname', () => {
+  const url = publicRequestUrl('/api/router?__path=%2Fapi%2Fcontent%2Fentries&kind=music_review&q=slow%20songs&tag=ambient&limit=4&offset=8', true);
+  assert.equal(url.pathname, '/api/content/entries');
+  assert.equal(url.searchParams.has('__path'), false);
+  assert.deepEqual(Object.fromEntries(url.searchParams), { kind: 'music_review', q: 'slow songs', tag: 'ambient', limit: '4', offset: '8' });
+  assert.equal(publicRequestUrl('/garden/?q=notes').pathname, '/garden/');
+  assert.equal(publicRequestUrl('/garden/?q=notes').searchParams.get('q'), 'notes');
+});
+
+test('rewrites reject duplicates, protocol-relative/absolute paths, query shadowing, and unsupported destinations', () => {
+  for (const path of ['', '?q=only', '?__path=/garden/&__path=/blog/', '?__path=https://evil.example/blog/',
+    '?__path=//evil.example/blog/', '?__path=blog/', '?__path=/about/', '?__path=/api/router',
+    '?__path=/garden/%2e%2e/about/', '?__path=/garden/%3Fq%3Dshadow', '?__path=/blog/%23fragment', '?__path=/blog/%5Cbad', '?__path=/blog/%00bad']) {
+    assert.throws(() => publicRequestUrl('/api/router' + path, true), /Invalid public route/, path);
+  }
+});
+
+test('actual Vercel handler returns safe 503 for rewritten DB-backed requests and keeps HEAD empty', async () => {
+  for (const path of ['/api/content/entries', '/api/garden/notes', '/blog/', '/garden/', '/reviews/music/', '/sitemap.xml']) {
+    const rewritten = '/api/router?__path=' + encodeURIComponent(path);
+    const response = await request(rewritten);
+    assert.equal(response.status, 503, path); assert.equal(response.headers['cache-control'], 'no-store');
+    assert.doesNotMatch(response.body, /DATABASE_URL|postgres(?:ql)?:\/\/|password|stack trace|node_modules/i);
+    const head = await request(rewritten, 'HEAD'); assert.equal(head.status, 503); assert.equal(head.body, '');
+  }
+});
+
+test('actual Vercel handler rejects malformed rewrites and returns 405 before constructing unsupported Web Requests', async () => {
+  for (const path of ['/api/router', '/api/router?__path=/garden/&__path=/blog/', '/api/router?__path=//evil.example/blog/', '/api/router?__path=/about/']) {
+    const response = await request(path); assert.equal(response.status, 400); assert.equal(response.headers['cache-control'], 'no-store');
+    assert.deepEqual(JSON.parse(response.body), { error: 'Invalid content request' });
+  }
+  for (const method of ['POST', 'TRACE']) {
+    const response = await request('/api/router?__path=%2Fapi%2Fcontent%2Fentries', method);
+    assert.equal(response.status, 405); assert.equal(response.headers.allow, 'GET, HEAD');
+  }
+});
+
+test('API validation and unknown-route responses work before database initialization', async () => {
+  const cases = [
+    { path: '/api/garden/notes/INVALID', query: '', status: 400 },
+    { path: '/api/content/entries/garden_note/INVALID', query: '', status: 400 },
+    { path: '/api/content/entries/unknown-kind/valid-slug', query: '', status: 400 },
+    { path: '/api/content/entries', query: '&limit=0', status: 400 },
+    { path: '/api/content/entries', query: '&kind=blog_post&maturity=evergreen', status: 400 },
+    { path: '/api/content/tags', query: '&kind=unknown-kind', status: 400 },
+    { path: '/api/content/unknown', query: '', status: 404 },
+    { path: '/api/garden/unknown', query: '', status: 404 }
+  ];
+  for (const { path, query, status } of cases) {
+    const response = await request('/api/router?__path=' + encodeURIComponent(path) + query);
+    assert.equal(response.status, status, path + query);
+    assert.equal(response.headers['cache-control'], 'no-store');
+    assert.deepEqual(JSON.parse(response.body), { error: status === 400 ? 'Invalid content request' : 'Content not found' });
+  }
+});
