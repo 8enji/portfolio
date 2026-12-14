@@ -4,12 +4,14 @@ import { contentHttpError, contentJson } from '../lib/content/http.js';
 import { gardenNote, gardenSummary } from '../lib/garden/repository.js';
 import { entryKindSchema, listSchema, slugSchema } from '../lib/content/validation.js';
 import { listSchema as gardenListSchema } from '../lib/garden/validation.js';
-import { renderDocument, renderError, renderIndex, renderSitemap, redirect } from './content-pages.js';
 
 const tagsSchema = z.object({ kind: entryKindSchema.optional() }).strict();
 export function isDynamicPath(path: string): boolean {
-  return /^\/api(?:\/|$)/.test(path) || /^\/(?:garden|blog|post)(?:\/|$)/.test(path) ||
-    /^\/reviews\/music(?:\/|$)/.test(path) || path === '/sitemap.xml';
+  return /^\/api(?:\/|$)/.test(path);
+}
+
+function redirect(path: string): Response {
+  return new Response(null, { status: 308, headers: { Location: path, 'Cache-Control': 'no-store' } });
 }
 
 async function api(url: URL): Promise<Response> {
@@ -60,36 +62,12 @@ export async function handleDynamic(request: Request): Promise<Response | undefi
     response.headers.set('Allow', 'GET, HEAD');
   } else {
     try {
-      if (url.pathname.startsWith('/api/')) response = await api(url);
-      else if (url.pathname === '/sitemap.xml') response = await renderSitemap();
-      else {
-        const match = /^\/(garden|blog|post|reviews\/music)(?:\/([^/]+))?\/?$/.exec(url.pathname);
-        if (!match) response = await renderError(404);
-        else {
-          const [, section, encodedSlug] = match;
-          const kind = section === 'garden' ? 'garden_note' : section === 'reviews/music' ? 'music_review' : 'blog_post';
-          if (encodedSlug) {
-            const parsed = slugSchema.safeParse(decodeURIComponent(encodedSlug));
-            response = parsed.success ? await renderDocument(kind, parsed.data, section === 'blog', url.pathname) : await renderError(404);
-          } else if (section === 'post') response = await renderError(404);
-          else if (!url.pathname.endsWith('/')) response = redirect(url.pathname + '/' + url.search);
-          else {
-            const query = Object.fromEntries(url.searchParams);
-            // Native forms submit empty select values; public API validation remains strict.
-            if (query.tag === '') delete query.tag;
-            if (query.maturity === '') delete query.maturity;
-            response = await renderIndex(kind, query);
-          }
-        }
-      }
+      response = await api(url);
     } catch (error) {
-      const invalid = error instanceof ZodError || error instanceof URIError;
-      if (url.pathname.startsWith('/api/')) response = invalid ? contentJson({ error: 'Invalid content request' }, 400) : contentHttpError(error);
-      else {
-        if (!invalid) contentHttpError(error); // Logs only a safe error code.
-        response = await renderError(invalid ? 400 : 503);
-      }
+      response = error instanceof ZodError || error instanceof URIError
+        ? contentJson({ error: 'Invalid content request' }, 400) : contentHttpError(error);
     }
   }
+
   return request.method === 'HEAD' ? new Response(null, { status: response.status, headers: response.headers }) : response;
 }

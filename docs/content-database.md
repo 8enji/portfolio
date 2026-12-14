@@ -8,7 +8,7 @@ Use Node 24 and run `npm ci`. Copy `.env.example` to `.env.local` and replace th
 
 For Neon, set `DATABASE_URL` to the pooled connection string and `DATABASE_URL_UNPOOLED` to its direct connection string. Preserve certificate verification; `sslmode=verify-full` explicitly verifies the server's identity. Configure a server-side `DATABASE_URL` secret in Vercel, using separate application and preview databases. Run `npm run db:migrate` against each database before deploying code that needs the new schema. Migrations run explicitly, not during requests or builds.
 
-The versioned `vercel.json` keeps the static framework preset, serves only the explicit `dist/public` asset allowlist, and rewrites database pages/APIs and `/sitemap.xml` to the shared Node function. Its private `dist/runtime.json` shell asset is included in the function bundle, outside public output. The NAS uses the same request handler through `dist/server/server.mjs`. After deployment, verify both static pages and actual dynamic routes; a successful build alone does not prove the function was packaged correctly.
+The versioned `vercel.json` serves the original static frontend from an explicit `dist/public` allowlist. Only `/api/content/*` and `/api/garden/*` are rewritten to the shared Node function. The NAS uses the same API handler through `dist/server/server.mjs`. No database-backed pages, frontend styles, or client navigation are added.
 
 For local Postgres:
 
@@ -40,7 +40,7 @@ An entry's kind is stable. Both the repository and database reject changing it. 
 
 ## Content types
 
-| Kind | Public path | Revision metadata |
+| Kind | Link path | Revision metadata |
 | --- | --- | --- |
 | `garden_note` | `/garden/[slug]/` | `maturity`: seedling (default), budding, or evergreen |
 | `blog_post` | `/post/[slug]/` | Optional `coverImage` and `series` |
@@ -52,9 +52,11 @@ All metadata is versioned alongside the body: rating, artist, artwork, cover ima
 
 ## Server-only repository
 
-Import `getContent` from `@/lib/content/server` inside server code. The shared pool is lazy, bounded to four connections, reused across requests, and attached to Vercel's connection lifecycle there. Credentials and write methods are protected by `server-only`.
+In a script under `scripts/`, import `getContent` from `../src/lib/content/server.js`. The shared pool is lazy, bounded to four connections, reused across requests, and attached to Vercel's connection lifecycle there. Database modules use the local Node-only guard, and the public asset allowlist excludes backend source and credentials. Write methods are available only to server code; HTTP exposes read endpoints.
 
 ```ts
+import { getContent } from '../src/lib/content/server.js';
+
 const content = getContent();
 const review = await content.createEntry({
     kind: "music_review",
@@ -75,7 +77,7 @@ Publishing reserves the URL, replaces tags and outgoing links, switches the publ
 
 Public methods are `listPublishedEntries({ kind?, q?, tag?, maturity?, limit?, offset? })`, `getPublishedEntry(kind, slug)`, `getBacklinks(kind, slug)`, `getOutgoingLinks(kind, slug)`, and `listPublishedTags(kind?)`. Summaries include `kind`, typed `metadata`, and canonical `path`. Search weights titles above summaries, artists, albums, and series, then body text. Pagination defaults to 20 and allows up to 100. Maturity filtering applies only to garden notes.
 
-Links use the three public paths above. Markdown reference links and fragments/query strings are supported; external URLs, images, HTML, and code examples do not create backlinks. Relationships carry both destination kind and slug, so identical slugs in different sections never collide. Backlinks resolve aliases and begin working when a previously unresolved target is published. Outgoing links include `kind`, `slug`, `path`, `resolvedSlug`, and `resolvedPath`; hidden/missing targets resolve to `null`.
+Links use the three link paths above. Markdown reference links and fragments/query strings are supported; external URLs, images, HTML, and code examples do not create backlinks. Relationships carry both destination kind and slug, so identical slugs in different sections never collide. Backlinks resolve aliases and begin working when a previously unresolved target is published. Outgoing links include `kind`, `slug`, `path`, `resolvedSlug`, and `resolvedPath`; hidden/missing targets resolve to `null`.
 
 ## HTTP API and garden compatibility
 
@@ -89,9 +91,9 @@ Links use the three public paths above. Markdown reference links and fragments/q
 
 All public endpoints render at request time and return `Cache-Control: no-store`. The next request after a successful publish reads the new revision without a rebuild. Draft/archived/missing entries return 404, invalid requests return 400, and database failures return a generic 503. Error logs contain codes rather than credentials. There are no public write endpoints: the future editor must authenticate the owner before calling server-only write methods.
 
-## Published reads and public pages
+## Published API reads
 
-The public indices `/garden/`, `/blog/`, and `/reviews/music/` and their detail pages render on the shared Node server. They call `getPublishedContent()` directly, sharing the reader with the APIs; no internal HTTP request is needed. Each detail loads its entry, metadata, and graph once. Static portfolio pages remain database-free. The mobile writing teaser links to the live indices. Live documents disable the static browser router and use network navigation. Markdown uses remark/GFM, conversion to rehype, sanitization, and stringification with raw HTML disabled and safe URL protocols; code and tables scroll within the page, and images are responsive and lazy-loaded. Markdown images currently use natural dimensions; an authoring image-metadata pipeline can supply dimensions later. Blog canonical paths are `/post/<slug>/`; old `/blog/<slug>` links and Markdown references remain compatible.
+The frontend remains the original static placeholder. The API handlers call `getPublishedContent()` directly. The server-only `getContent()` and `getPublishedContent()` functions are also available for a future frontend integration. `entry.path` and graph paths describe canonical destinations such as `/post/<slug>/`; they do not create pages. Static pages, their router, and the static sitemap are generated from the original source without database reads.
 
 `003_publication_cache.sql` adds a singleton bigint generation. Publish, unpublish, archive, and restore increment it inside the existing content transaction; the new generation becomes visible with the commit. Draft saves and draft history restoration leave it unchanged. The repository and `getContent()` remain compatible and uncached; `getPublishedContent()` exposes cached published lists, topics, aggregate indices, and aggregate detail/graph results. Writers from a CLI or another server process need no framework action context or invalidation webhook.
 
@@ -99,7 +101,7 @@ Each public read checks the database generation before using an in-memory result
 
 **One database roundtrip remains on every warm read.** This does not avoid Neon waking up, cold server instances, or database network latency. A warm aggregate detail executes one generation query and zero entry/backlink/outgoing queries, compared with the previous three content queries in two roundtrip waves. A cold detail now executes two generation queries plus those three content queries in four waves; caching therefore adds work on misses. Simple lists previously used one query, so this change makes no claim of faster list responses without measurements. Hit rate and deployment instance reuse determine the practical benefit. No shared cache service is required on Vercel or a NAS; a cold instance starts with an empty cache while the database fence preserves cross-instance freshness.
 
-Freshness applies to network requests whose generation lookup follows the commit. An already running request may finish with its earlier snapshot; an already rendered page or browser history entry needs refresh to show edits. HTTP caching on database routes remains disabled so they cannot bypass this fence.
+Freshness applies to network requests whose generation lookup follows the commit. An already running request may finish with its earlier snapshot; an already rendered page or browser history entry needs refresh to show edits. HTTP caching on API routes remains disabled so they cannot bypass this fence.
 
 ### Direct SQL writes
 
@@ -118,7 +120,7 @@ Verify that the state update affects one row and roll back if it does not. Never
 
 Run `npm run typecheck` and `npm run test:db`. Without `TEST_DATABASE_URL`, the runner creates and removes a disposable Postgres 17 container on a random loopback port. With `TEST_DATABASE_URL`, it uses a dedicated database ending in `_test` or `_e2e`. Optional `TEST_DATABASE_URL_POOLED` must target that same database: migrations use the direct connection while repository/HTTP operations test Neon pooling. The runner rejects application database URLs, including pooled/unpooled variants.
 
-The suite starts one production Node server and verifies publication without rebuilds, all three types, metadata draft isolation/restoration, shared search/topics, cross-type links/redirects, namespace collisions, invalid metadata, legacy garden behavior, stale/racing edits, immutability, rollback, and migration integrity. It warms real HTML and API routes before separate-process writes, checks canonical redirects and hidden-page status codes, and exercises safe server-rendered Markdown. Cache tests count warm queries/loaders rather than inferring hits from timing, and cover two readers, negative results, concurrent/racing loads, retention/work bounds, caller mutation, and unavailable state. It also creates a separate disposable database, seeds the original garden schema with published and unpublished revisions, and verifies the migration preserves them. The test account therefore needs schema ownership and permission to create/drop its own temporary upgrade-test database. Test fixtures are removed with a transactional generation bump; no application database is seeded.
+The suite starts one production Node server and verifies publication without rebuilds, all three types, metadata draft isolation/restoration, shared search/topics, cross-type links/redirects, namespace collisions, invalid metadata, legacy garden behavior, stale/racing edits, immutability, rollback, and migration integrity. It warms API responses before separate-process writes and verifies published data, aliases, private drafts, and immutable revisions. Static tests check the original frontend, API-only routing, and exclusion of backend files. Cache tests count warm queries/loaders rather than inferring hits from timing, and cover two readers, negative results, concurrent/racing loads, retention/work bounds, caller mutation, and unavailable state. It also creates a separate disposable database, seeds the original garden schema with published and unpublished revisions, and verifies the migration preserves them. The test account therefore needs schema ownership and permission to create/drop its own temporary upgrade-test database. Test fixtures are removed with a transactional generation bump; no application database is seeded.
 
 GitHub Actions runs the suite against Postgres 17 on pull requests and pushes to `main`.
 
@@ -130,8 +132,10 @@ You can move the Node server to the NAS while keeping Neon hosted. To migrate th
 
 ## Static output and legacy import
 
-`npm run build` creates static portfolio HTML/assets in `dist/public`, a server bundle in `dist/server`, and a private runtime shell in `dist/runtime.json`. Only `dist/public` is served, on Vercel and on the NAS. Its generated browser `content.js` contains no legacy post data; templates, source files, SQL, runtime JSON, and environment files are excluded. Builds require no database connection. `/sitemap.xml` reads all current published locations through a generation-fenced aggregate, including more than 100 items; drafts, aliases, unpublished, and archived entries are omitted.
+`npm run build` runs the original static generator, copies only its public HTML/scripts/assets to `dist/public`, and creates a server bundle in `dist/server`. No server-rendered content pages or runtime template are produced. Source code, SQL, and environment files are excluded from public output. The original static placeholder posts and their source data remain unchanged. Private database content is exposed only through published API reads. Builds require no database connection. The backend `getSitemap()` aggregate remains available for future integration and returns every published location, including more than 100 items, under the same generation fence. The frontend's `/sitemap.xml` remains its original static file.
 
 Run `npm run db:import-legacy` explicitly after migrations to convert the previous `content.js` posts into Markdown database entries. Only `published: true` entries are published. Existing current or historical blog slugs are skipped, never overwritten, so reruns preserve later edits. Imports are not part of builds or deployments. The original `letting-agents-write-code` placeholder therefore remains a private draft when imported.
 
 The importer creates drafts and publishes requested entries in separate repository transactions. If publishing fails after creation, the safe draft remains reserved; a rerun reports it as skipped. Diagnose the failure and publish that entry explicitly rather than expecting the importer to overwrite it.
+
+The imported database draft remains private through the APIs. Your original static placeholder HTML is separate from that database record and is retained unchanged.

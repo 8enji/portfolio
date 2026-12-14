@@ -1,59 +1,55 @@
-import { readFile, writeFile, mkdir, copyFile, readdir, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import vm from 'node:vm';
-import { renderShell } from '../src/server/shell.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const context = vm.createContext({});
 context.window = context;
 for (const file of ['content.js', 'pages.js']) {
-  vm.runInContext(await readFile(join(root, file), 'utf8'), context, { filename: file });
+  vm.runInContext(await readFile(root + file, 'utf8'), context, { filename: file });
 }
 const { SITE, Portfolio: P } = context;
-const template = await readFile(join(root, 'templates/index.html'), 'utf8');
-const publicDir = join(root, 'dist/public');
-await rm(publicDir, { recursive: true, force: true });
-await mkdir(publicDir, { recursive: true });
-// Only this directory is served. Source posts, backend code and runtime assets
-// never become static files, even if they exist elsewhere in the checkout.
-const assets = ['apple-touch-icon.png', 'crackle-mask.png', 'favicon.ico', 'favicon.svg',
-  'grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'social-preview.png', 'social-preview.svg'];
-for (const asset of assets) await copyFile(join(root, asset), join(publicDir, asset));
-await mkdir(join(publicDir, 'fonts'), { recursive: true });
-for (const font of await readdir(join(root, 'fonts'))) {
-  if (/\.(?:otf|ttf|woff2?)$/.test(font)) await copyFile(join(root, 'fonts', font), join(publicDir, 'fonts', font));
-}
-const publicSite = { ...SITE, posts: {}, blog: { ...SITE.blog, items: [] } };
-await writeFile(join(publicDir, 'content.js'), `window.SITE = ${JSON.stringify(publicSite).replace(/</g, '\\u003c')};\n`);
-await copyFile(join(root, 'pages.js'), join(publicDir, 'pages.js'));
-const routes = [...P.keys.map(key => ({ key })), { key: 'notfound' }];
-for (const { key } of routes) {
-  const meta = P.metadata(key);
-  const pathname = key === 'notfound' ? '/404.html' : P.path(key);
-  const html = renderShell(template, SITE, { key, title: meta.title, description: meta.description,
-    pathname, robots: meta.robots, body: P.render(key) });
+const template = await readFile(root + 'templates/index.html', 'utf8');
+const routes = P.keys.map(key => ({ key }));
+routes.push(...Object.keys(SITE.posts).map(slug => ({ key: 'post', slug })), { key: 'notfound' });
+const sitemap = [];
+for (const { key, slug } of routes) {
+  const meta = P.metadata(key, slug);
+  const esc = P.escape;
+  const head = [
+    `<title>${esc(meta.title)}</title>`,
+    `<meta name="description" content="${esc(meta.description)}" />`,
+    `<meta name="author" content="${esc(SITE.name)}" />`,
+    `<meta name="robots" content="${meta.robots}" />`,
+    `<link rel="canonical" href="${esc(meta.url)}" />`,
+    ...['title', 'description', 'url', 'type', 'image'].map(name => `<meta property="og:${name}" content="${esc(meta[name])}" />`),
+    `<meta property="og:site_name" content="${esc(SITE.name)}" />`,
+    '<meta property="og:locale" content="en_US" />',
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:alt" content="Ben Charest — Backend Software Engineer" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+    '<meta name="twitter:creator" content="@bcharest_dev" />',
+    ...['title', 'description', 'image'].map(name => `<meta name="twitter:${name}" content="${esc(meta[name])}" />`),
+    '<meta name="twitter:image:alt" content="Ben Charest — Backend Software Engineer" />',
+    `<script type="application/ld+json" id="structured-data">${JSON.stringify(P.structuredData(key, slug)).replace(/</g, '\\u003c')}</script>`
+  ].join('\n');
+  const active = key === 'post' ? 'blog' : key;
+  const nav = `<nav id="primary-nav" class="rail" aria-label="Primary">\n${P.keys.map(item =>
+    `  <a href="${P.path(item)}" data-route="${item}"${item === active ? ' class="current" aria-current="page"' : ''}>${item[0].toUpperCase() + item.slice(1)}</a>`
+  ).join('\n')}\n</nav>`;
+  const html = template.replace('<!-- SEO_HEAD -->', () => head)
+    .replace('<!-- PAGE_KEY -->', key)
+    .replace('<!-- PRIMARY_NAV -->', () => nav)
+    .replace('<!-- PAGE_HTML -->', () => P.render(key, slug));
+  const pathname = key === 'notfound' ? '/404.html' : P.path(key, slug);
   const file = pathname.endsWith('/') ? pathname.slice(1) + 'index.html' : pathname.slice(1);
-  await mkdir(dirname(join(root, file)), { recursive: true });
-  await writeFile(join(root, file), html);
-  // Blog is always rendered by the database server. Its source HTML is only a
-  // static teaser for the mobile stack; it must not shadow the live route.
-  if (key !== 'blog') {
-    await mkdir(dirname(join(publicDir, file)), { recursive: true });
-    await writeFile(join(publicDir, file), html);
-  }
+  await mkdir(dirname(root + file), { recursive: true });
+  await writeFile(root + file, html);
+  if (!meta.robots.startsWith('noindex')) sitemap.push(meta.url);
 }
-// Retire former generated post pages without deleting their source/import data.
-for (const slug of Object.keys(SITE.posts)) {
-  if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) await rm(join(root, 'post', slug, 'index.html'), { force: true });
-}
-const staticUrls = P.keys.filter(key => key !== 'blog').map(key => SITE.url + P.path(key));
-const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  staticUrls.map(url => `  <url><loc>${P.escape(url)}</loc></url>`).join('\n') + '\n</urlset>\n';
-await writeFile(join(root, 'sitemap.xml'), xml);
-const robots = `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`;
-await writeFile(join(root, 'robots.txt'), robots);
-await writeFile(join(publicDir, 'robots.txt'), robots);
-// The function bundle includes this file explicitly; dist/public never does.
-await writeFile(join(root, 'dist/runtime.json'), JSON.stringify({ template, site: publicSite }));
-console.log('Built static portfolio pages and private runtime assets; content pages and sitemap render at request time.');
+await writeFile(root + 'sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  sitemap.map(url => `  <url><loc>${P.escape(url)}</loc></url>`).join('\n') + '\n</urlset>\n');
+await writeFile(root + 'robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
+console.log(`Built ${routes.length} pages; ${sitemap.length} indexable URLs in sitemap.xml.`);

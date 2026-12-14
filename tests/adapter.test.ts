@@ -38,20 +38,20 @@ test('rewrite reconstruction preserves public filters and removes only its inter
   assert.equal(url.pathname, '/api/content/entries');
   assert.equal(url.searchParams.has('__path'), false);
   assert.deepEqual(Object.fromEntries(url.searchParams), { kind: 'music_review', q: 'slow songs', tag: 'ambient', limit: '4', offset: '8' });
-  assert.equal(publicRequestUrl('/garden/?q=notes').pathname, '/garden/');
-  assert.equal(publicRequestUrl('/garden/?q=notes').searchParams.get('q'), 'notes');
+  assert.equal(publicRequestUrl('/api/content/entries?q=notes').pathname, '/api/content/entries');
+  assert.equal(publicRequestUrl('/api/content/entries?q=notes').searchParams.get('q'), 'notes');
 });
 
 test('rewrites reject duplicates, protocol-relative/absolute paths, query shadowing, and unsupported destinations', () => {
   for (const path of ['', '?q=only', '?__path=/garden/&__path=/blog/', '?__path=https://evil.example/blog/',
     '?__path=//evil.example/blog/', '?__path=blog/', '?__path=/about/', '?__path=/api/router',
-    '?__path=/garden/%2e%2e/about/', '?__path=/garden/%3Fq%3Dshadow', '?__path=/blog/%23fragment', '?__path=/blog/%5Cbad', '?__path=/blog/%00bad']) {
+    '?__path=/api/%2e%2e/about/', '?__path=/api/content/entries%3Fq%3Dshadow', '?__path=/api/content/%23fragment', '?__path=/api/content/%5Cbad', '?__path=/api/content/%00bad']) {
     assert.throws(() => publicRequestUrl('/api/router' + path, true), /Invalid public route/, path);
   }
 });
 
 test('actual Vercel handler returns safe 503 for rewritten DB-backed requests and keeps HEAD empty', async () => {
-  for (const path of ['/api/content/entries', '/api/garden/notes', '/blog/', '/garden/', '/reviews/music/', '/sitemap.xml']) {
+  for (const path of ['/api/content/entries', '/api/garden/notes']) {
     const rewritten = '/api/router?__path=' + encodeURIComponent(path);
     const response = await request(rewritten);
     assert.equal(response.status, 503, path); assert.equal(response.headers['cache-control'], 'no-store');
@@ -61,7 +61,7 @@ test('actual Vercel handler returns safe 503 for rewritten DB-backed requests an
 });
 
 test('actual Vercel handler rejects malformed rewrites and returns 405 before constructing unsupported Web Requests', async () => {
-  for (const path of ['/api/router', '/api/router?__path=/garden/&__path=/blog/', '/api/router?__path=//evil.example/blog/', '/api/router?__path=/about/']) {
+  for (const path of ['/api/router', '/api/router?__path=/garden/&__path=/blog/', '/api/router?__path=//evil.example/blog/', '/api/router?__path=/about/', '/api/router?__path=/blog/', '/api/router?__path=/garden/', '/api/router?__path=/sitemap.xml']) {
     const response = await request(path); assert.equal(response.status, 400); assert.equal(response.headers['cache-control'], 'no-store');
     assert.deepEqual(JSON.parse(response.body), { error: 'Invalid content request' });
   }
