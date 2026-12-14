@@ -79,7 +79,7 @@ before(async () => {
     await new Promise<void>((resolve, reject) => socket.close(error => error ? reject(error) : resolve()));
     baseUrl = `http://127.0.0.1:${port}`;
     server = spawn(process.execPath, ["dist/server/server.mjs"], {
-        env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), SITE_URL: baseUrl, DATABASE_URL: runtimeDatabaseUrl, DATABASE_URL_UNPOOLED: undefined }, stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: runtimeDatabaseUrl, DATABASE_URL_UNPOOLED: undefined }, stdio: ["ignore", "pipe", "pipe"],
     });
     // Do not print process output: a database error can contain credentials.
     server.stdout?.resume();
@@ -357,48 +357,6 @@ test("two reader caches immediately observe aliases, links, tags, and visibility
     for (const reader of readers) assert.equal(await reader.getDocument("garden_note", target.slug), null);
 });
 
-test("real server pages render safe Markdown and refresh warmed content across all types without rebuilding", async () => {
-    for (const kind of ["garden_note", "blog_post", "music_review"] as const) {
-        const slug = `${prefix}-html-${kind.replaceAll("_", "-")}`;
-        const metadata = kind === "garden_note" ? { maturity: "seedling" as const } : kind === "blog_post" ? {} : { artist: "Test artist", album: "Test album", rating: 8 };
-        const draft = { kind, slug, title: `HTML ${kind}`, body: `**Server-rendered content**\n\n<script>window.badMarkdown=1</script>\n\n[bad](javascript:alert(1))\n\n| A | B |\n| - | - |\n| 1 | 2 |`, metadata } as ContentDraftInput;
-        let item = await createContent(draft);
-        const path = item.path;
-        assert.equal((await fetch(`${baseUrl}${path}`, { redirect: "manual" })).status, 404);
-        item = await content.publishEntry(item.id, item.version);
-        const response = await fetch(`${baseUrl}${path}`, { redirect: "manual" });
-        assert.equal(response.status, 200);
-        assert.match(response.headers.get("cache-control") ?? "", /no-store/);
-        const html = await response.text();
-        assert.ok(/<strong>Server-rendered content<\/strong>/.test(html), `${kind} detail renders Markdown emphasis`);
-        assert.ok(/<main[^>]+id="content"/.test(html), `${kind} detail has the main content landmark`);
-        assert.ok(/<table(?:\s|>)/.test(html), `${kind} detail renders the GFM table`);
-        assert.ok(!/<script>window\.badMarkdown/.test(html), `${kind} detail strips raw scripts`);
-        assert.ok(!/href="javascript:/i.test(html), `${kind} detail strips unsafe link URLs`);
-        const index = kind === "blog_post" ? "/blog/" : contentPaths[kind];
-        const indexResponse = await fetch(`${baseUrl}${index}`);
-        assert.equal(indexResponse.status, 200, `${kind} index responds`);
-        assert.ok((await indexResponse.text()).includes(`HTML ${kind}`), `${kind} index includes the published entry`);
-        assert.equal((await fetch(`${baseUrl}${index}?q=&tag=${kind === "garden_note" ? "&maturity=" : ""}`)).status, 200);
-        // Both HTML and API have now been warmed in the separate Node process.
-        assert.equal((await contentApi(`entries/${kind}/${slug}`)).status, 200);
-        item = await content.saveDraft(item.id, { ...draft, body: "Published replacement" } as ContentDraftInput, item.version);
-        item = await content.publishEntry(item.id, item.version);
-        assert.ok((await (await fetch(`${baseUrl}${path}`)).text()).includes("Published replacement"), `${kind} detail refreshes after publication`);
-        item = await content.saveDraft(item.id, { ...draft, slug: `${slug}-renamed` } as ContentDraftInput, item.version);
-        item = await content.publishEntry(item.id, item.version);
-        const alias = await fetch(`${baseUrl}${path}`, { redirect: "manual" });
-        assert.equal(alias.status, 308);
-        assert.equal(alias.headers.get("location"), item.path);
-        item = await content.archiveEntry(item.id, item.version);
-        assert.equal((await fetch(`${baseUrl}${item.path}`)).status, 404);
-        item = await content.restoreEntry(item.id, item.version);
-        assert.equal((await fetch(`${baseUrl}${item.path}`)).status, 200);
-        item = await content.unpublishEntry(item.id, item.version);
-        assert.equal((await fetch(`${baseUrl}${item.path}`)).status, 404);
-    }
-});
-
 test("missing publication state fails closed and rolls back publication", async () => {
     const item = await create("missing-state");
     const generation = await content.getPublicationGeneration();
@@ -413,7 +371,7 @@ test("missing publication state fails closed and rolls back publication", async 
     }
 });
 
-test("sitemap includes more than 100 published canonical locations and refreshes publication, rename, and visibility", async () => {
+test("cached published locations include more than 100 entries and refresh publication, rename, and visibility", async () => {
     const reader = new PublishedContentReader(content);
     let privateEntry = await createContent({ kind: "blog_post", slug: `${prefix}-sitemap-private`, title: "Private sitemap draft", body: "Private." });
     let archived = await createContent({ kind: "blog_post", slug: `${prefix}-sitemap-archived`, title: "Archived sitemap post", body: "Archived." });
@@ -423,7 +381,6 @@ test("sitemap includes more than 100 published canonical locations and refreshes
     unpublished = await content.publishEntry(unpublished.id, unpublished.version);
     unpublished = await content.unpublishEntry(unpublished.id, unpublished.version);
     await reader.getSitemap();
-    await (await fetch(`${baseUrl}/sitemap.xml`)).text();
 
     // Seed many valid published snapshots in one transaction rather than doing
     // hundreds of network roundtrips. Raw SQL follows the invalidation contract.
@@ -451,33 +408,28 @@ test("sitemap includes more than 100 published canonical locations and refreshes
     const locations = await reader.getSitemap();
     assert.equal(locations.filter(location => location.slug.startsWith(`${prefix}-sitemap-`)).length, 105);
     assert.ok(locations.every(location => location.updatedAt instanceof Date));
-    const readXml = async () => {
-        const response = await fetch(`${baseUrl}/sitemap.xml`);
-        assert.equal(response.status, 200);
-        assert.match(response.headers.get("cache-control") ?? "", /no-store/);
-        return response.text();
-    };
-    const initial = await readXml();
+    const readLocations = async () => (await reader.getSitemap()).map(location => baseUrl + location.path).join("\n");
+    const initial = await readLocations();
     for (const fixture of fixtures) assert.ok(initial.includes(`${baseUrl}/post/${fixture.slug}/`), fixture.slug);
     for (const item of [privateEntry, archived, unpublished]) assert.equal(initial.includes(`${baseUrl}${item.path}`), false);
     assert.equal(initial.includes(`${baseUrl}/blog/${fixtures[0].slug}`), false);
 
     privateEntry = await content.publishEntry(privateEntry.id, privateEntry.version);
-    assert.ok((await readXml()).includes(`${baseUrl}${privateEntry.path}`));
+    assert.ok((await readLocations()).includes(`${baseUrl}${privateEntry.path}`));
     let renamed = await content.getEditorEntry(fixtures[0].id);
     const oldPath = renamed.path;
     renamed = await content.saveDraft(renamed.id, { kind: "blog_post", slug: `${renamed.slug}-renamed`, title: "Renamed sitemap post", body: "Renamed." }, renamed.version);
-    assert.ok((await readXml()).includes(`${baseUrl}${oldPath}`), "unpublished rename remains private");
+    assert.ok((await readLocations()).includes(`${baseUrl}${oldPath}`), "unpublished rename remains private");
     renamed = await content.publishEntry(renamed.id, renamed.version);
-    const afterRename = await readXml();
+    const afterRename = await readLocations();
     assert.ok(afterRename.includes(`${baseUrl}${renamed.path}`));
     assert.equal(afterRename.includes(`${baseUrl}${oldPath}`), false);
     renamed = await content.unpublishEntry(renamed.id, renamed.version);
-    assert.equal((await readXml()).includes(`${baseUrl}${renamed.path}`), false);
+    assert.equal((await readLocations()).includes(`${baseUrl}${renamed.path}`), false);
     archived = await content.restoreEntry(archived.id, archived.version);
-    assert.ok((await readXml()).includes(`${baseUrl}${archived.path}`));
+    assert.ok((await readLocations()).includes(`${baseUrl}${archived.path}`));
     archived = await content.archiveEntry(archived.id, archived.version);
-    assert.equal((await readXml()).includes(`${baseUrl}${archived.path}`), false);
+    assert.equal((await readLocations()).includes(`${baseUrl}${archived.path}`), false);
 });
 
 test("migration checksums detect drift without changing the recorded schema", async () => {

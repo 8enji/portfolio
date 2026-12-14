@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
-    "build": "node scripts/build.mjs && node scripts/build-server.mjs",
+    "build": "node scripts/build-public.mjs && node scripts/build-server.mjs",
     "dev": "npm run build && node --watch --env-file-if-exists=.env.local --import tsx src/server/server.ts",
     "start": "node --env-file-if-exists=.env.local dist/server/server.mjs",
     "typecheck": "tsc --noEmit",
@@ -17,11 +19,8 @@
   "dependencies": {
     "@vercel/functions": "^4.0.0",
     "pg": "^8.23.1",
-    "rehype-sanitize": "^6.0.0",
-    "rehype-stringify": "^10.0.1",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
-    "remark-rehype": "^11.1.2",
     "turndown": "^7.2.5",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",

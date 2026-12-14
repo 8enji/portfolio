@@ -805,32 +805,6 @@
     margin-top: 2px;
   }
 
-  /* Live database pages share the existing paper, type, and reading column. */
-  .content-skip{ position: fixed; left: 24px; top: 12px; z-index: 10; transform: translateY(-200%); background: var(--sun); padding: 8px; }
-  .content-skip:focus{ transform: none; }
-  .live-content{ overflow-wrap: anywhere; }
-  .live-content.blog > div{ width: 100%; max-width: 980px; }
-  .content-sections, .content-meta, .content-tags, .content-filters, .content-next{ font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: var(--fs-meta); }
-  .content-sections{ display: flex; flex-wrap: wrap; gap: 12px 24px; margin: var(--space-md) 0; }
-  .content-filters{ display: flex; align-items: end; flex-wrap: wrap; gap: 12px; margin-bottom: var(--space-md); }
-  .content-filters label{ display: flex; flex-direction: column; gap: 4px; max-width: 100%; }
-  .content-filters :is(input, select, button){ max-width: 100%; min-height: 44px; padding: 8px; border: 1px solid var(--ink-soft); background: rgba(255,230,0,.12); color: var(--ink); font: inherit; }
-  .content-filters button{ cursor: pointer; }
-  .content-filters button:hover{ background: rgba(10,10,10,.12); }
-  .content-empty{ font-size: var(--fs-prose); }
-  .content-next{ display: inline-block; margin-top: var(--space-md); }
-  .content-meta{ margin-bottom: var(--space-sm); }
-  .content-tags{ display: flex; flex-wrap: wrap; gap: 12px; list-style: none; margin-bottom: var(--space-md); }
-  .live-content :is(a, input, select, button, pre, [tabindex]):focus-visible{ outline: 2px solid currentColor; outline-offset: 4px; }
-  .live-content .body :is(ul, ol){ padding-left: 1.3em; margin: var(--space-sm) 0; }
-  .live-content .body img{ max-width: 100%; height: auto; margin-block: var(--space-sm); }
-  .live-content .body :is(h2, h3, h4){ scroll-margin-top: var(--space-lg); }
-  .content-table{ max-width: 100%; overflow-x: auto; margin-block: var(--space-sm); }
-  .content-table table{ border-collapse: collapse; width: 100%; }
-  .content-table :is(th, td){ border: 1px solid var(--ink-soft); padding: 8px; text-align: left; }
-  .live-content .content-backlinks{ min-height: 0; display: block; padding: var(--space-md) 0 0; margin-top: var(--space-md); border-top: 1px solid var(--ink-soft); }
-  .content-backlinks h2{ font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: var(--fs-meta); margin-bottom: var(--space-sm); }
-
   /* ================================================ A11Y */
   @media (prefers-reduced-motion: reduce) {
     .scroll, .stack{ scroll-behavior: auto !important; }
@@ -842,14 +816,14 @@
 
 </style>
 </head>
-<body data-page="work" >
+<body data-page="work">
 
 <nav id="primary-nav" class="rail" aria-label="Primary">
-<a href="/" data-route="home">Home</a>
-<a href="/about/" data-route="about">About</a>
-<a href="/work/" data-route="work" class="current" aria-current="page">Work</a>
-<a href="/blog/" data-route="blog">Blog</a>
-<a href="/socials/" data-route="socials">Socials</a>
+  <a href="/" data-route="home">Home</a>
+  <a href="/about/" data-route="about">About</a>
+  <a href="/work/" data-route="work" class="current" aria-current="page">Work</a>
+  <a href="/blog/" data-route="blog">Blog</a>
+  <a href="/socials/" data-route="socials">Socials</a>
 </nav>
 
 <div id="page"><main class="scroll work"><div><h1>work</h1>
@@ -887,9 +861,6 @@
 <script src="/pages.js?v=1"></script>
 <script>
 (function () {
-  // Database pages already contain authoritative server-rendered HTML. Native
-  // navigation preserves it across resizing, history, and publication changes.
-  if (document.body.hasAttribute('data-server-rendered')) return;
   const mount = document.getElementById('page');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const cs = getComputedStyle(document.documentElement);
@@ -901,9 +872,7 @@
   // Migrate bookmarked hash URLs to the corresponding crawlable URL.
   if (location.hash.startsWith('#/')) {
     const legacy = Portfolio.route(location.hash.slice(1));
-    const pathname = legacy.key === 'notfound' ? '/404.html' : Portfolio.path(legacy.key, legacy.slug);
-    if (Portfolio.isLivePath(pathname)) { location.replace(pathname); return; }
-    history.replaceState(null, '', pathname);
+    history.replaceState(null, '', legacy.key === 'notfound' ? '/404.html' : Portfolio.path(legacy.key, legacy.slug));
   }
 
   function parseRoute() { return Portfolio.route(location.pathname); }
@@ -1054,7 +1023,6 @@
   }
 
   function render() {
-    if (Portfolio.isLivePath(location.pathname)) { location.replace(location.href); return; }
     const { key, slug } = parseRoute();
 
     // Mobile branch: primary routes share one stacked document.
@@ -1139,7 +1107,6 @@
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
     const url = new URL(link.href, location.href);
     if (url.origin !== location.origin || url.hash || url.search) return;
-    if (Portfolio.isLivePath(url.pathname)) return;
     if (Portfolio.route(url.pathname).key === 'notfound') return;
     event.preventDefault();
     history.pushState(null, '', url.pathname);
@@ -1149,9 +1116,7 @@
   window.addEventListener('hashchange', function () {
     if (location.hash.startsWith('#/')) {
       const route = Portfolio.route(location.hash.slice(1));
-      const pathname = route.key === 'notfound' ? '/404.html' : Portfolio.path(route.key, route.slug);
-      if (Portfolio.isLivePath(pathname)) { location.replace(pathname); return; }
-      history.replaceState(null, '', pathname);
+      history.replaceState(null, '', route.key === 'notfound' ? '/404.html' : Portfolio.path(route.key, route.slug));
       render();
     }
   });

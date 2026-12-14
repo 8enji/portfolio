@@ -5,8 +5,6 @@ import { createServer, request as httpRequest } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import vm from 'node:vm';
-import { renderShell, type Site } from '../src/server/shell.js';
-import { renderMarkdown } from '../src/server/markdown.js';
 
 const publicDir = resolve('dist/public');
 const keys = ['home', 'about', 'work', 'blog', 'socials'];
@@ -67,98 +65,61 @@ after(async () => {
   if (server.exitCode === null) server.kill('SIGKILL');
 });
 
-test('static output contains only public assets/core pages and strips every legacy post', async () => {
+test('public output contains the original static frontend and excludes backend files', async () => {
   const output = await files(publicDir);
-  const core = ['index.html', 'about/index.html', 'work/index.html', 'socials/index.html', '404.html'];
-  for (const file of core) assert.ok(output.includes(file), `Missing static core page ${file}`);
-  const allowed = new Set([...core, 'apple-touch-icon.png', 'crackle-mask.png', 'favicon.ico', 'favicon.svg',
+  const core = ['index.html', 'about/index.html', 'work/index.html', 'blog/index.html', 'socials/index.html', '404.html'];
+  const context = vm.createContext({}); context.window = context;
+  vm.runInContext(await readFile('content.js', 'utf8'), context);
+  const posts = Object.keys(context.SITE.posts).map(slug => `post/${slug}/index.html`);
+  const allowed = new Set([...core, ...posts, 'apple-touch-icon.png', 'crackle-mask.png', 'favicon.ico', 'favicon.svg',
     'grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'social-preview.png', 'social-preview.svg',
-    'content.js', 'pages.js', 'robots.txt']);
+    'content.js', 'pages.js', 'robots.txt', 'sitemap.xml']);
+  for (const file of [...core, ...posts]) assert.ok(output.includes(file), `Missing original page ${file}`);
   for (const file of output) assert.ok(allowed.has(file) || /^fonts\/[^/]+\.(?:otf|ttf|woff2?)$/.test(file), `Unexpected public output ${file}`);
-  assert.equal(output.some(file => /^(?:api|src|scripts|tests|templates|db|server|post|blog|garden|reviews)\//.test(file)), false);
-  assert.equal(output.some(file => /(?:^|\/)(?:\.env[^/]*|runtime\.json|package(?:-lock)?\.json|sitemap\.xml)$/.test(file)), false);
-  const context = vm.createContext({});
-  context.window = context;
-  const publicContent = await readFile(resolve(publicDir, 'content.js'), 'utf8');
-  vm.runInContext(publicContent, context);
-  assert.deepEqual(Object.keys(context.SITE.posts), []);
-  assert.equal(context.SITE.blog.items.length, 0);
-  const source = vm.createContext({}); source.window = source;
-  vm.runInContext(await readFile('content.js', 'utf8'), source);
-  for (const [slug, post] of Object.entries(source.SITE.posts) as [string, { title: string; dek: string }][]) {
-    assert.equal(publicContent.includes(slug), false, 'legacy slug must not be shipped as browser content');
-    assert.equal(publicContent.includes(post.title), false, 'draft title must not be shipped as browser content');
-    assert.equal(publicContent.includes(post.dek), false, 'draft summary must not be shipped as browser content');
+  assert.equal(output.some(file => /^(?:api|src|scripts|tests|templates|db|server|garden|reviews)\//.test(file)), false);
+  for (const file of ['content.js', 'pages.js', 'sitemap.xml', ...core, ...posts]) {
+    assert.equal(await readFile(resolve(publicDir, file), 'utf8'), await readFile(file, 'utf8'), `${file} must match the static frontend`);
   }
 });
 
-test('static metadata, primary navigation, and five-section mobile teaser remain intact', async () => {
-  for (const file of ['index.html', 'about/index.html', 'work/index.html', 'socials/index.html']) {
+test('original metadata, navigation, and static mobile blog rendering remain intact', async () => {
+  for (const file of ['index.html', 'about/index.html', 'work/index.html', 'blog/index.html', 'socials/index.html']) {
     const html = await readFile(resolve(publicDir, file), 'utf8');
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<link rel="canonical" href="https:\/\/www\.bencharest\.com\//);
-    assert.match(html, /<meta name="description" content="[^"]+"/);
     const nav = /<nav id="primary-nav"[\s\S]*?<\/nav>/.exec(html)?.[0];
     assert.ok(nav);
     assert.deepEqual([...nav.matchAll(/data-route="([^"]+)"/g)].map(match => match[1]), keys);
-    const structured = /<script type="application\/ld\+json" id="structured-data">([\s\S]*?)<\/script>/.exec(html);
-    assert.ok(structured); assert.equal(JSON.parse(structured[1])['@context'], 'https://schema.org');
+    assert.equal(html.includes('data-server-rendered'), false);
   }
   const context = vm.createContext({}); context.window = context;
-  vm.runInContext(await readFile(resolve(publicDir, 'content.js'), 'utf8'), context);
-  vm.runInContext(await readFile(resolve(publicDir, 'pages.js'), 'utf8'), context);
+  vm.runInContext(await readFile('content.js', 'utf8'), context);
+  vm.runInContext(await readFile('pages.js', 'utf8'), context);
   assert.deepEqual(Array.from(context.Portfolio.keys), keys);
-  const teaser = context.Portfolio.render('blog');
-  for (const path of ['/blog/', '/garden/', '/reviews/music/']) assert.ok(teaser.includes(`href="${path}"`));
-  for (const path of ['/blog/', '/blog/example/', '/post/example/', '/garden/example/', '/reviews/music/example/']) assert.equal(context.Portfolio.isLivePath(path), true);
-  assert.equal(context.Portfolio.isLivePath('/about/'), false);
-  const template = await readFile('templates/index.html', 'utf8');
-  assert.match(template, /const STACK_KEYS = Portfolio\.keys/);
-  const router = [...template.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(match => match[1]).find(script => script.includes('const STACK_KEYS'));
-  assert.ok(router);
-  let checks = 0;
-  vm.runInNewContext(router, { document: { body: { hasAttribute: (name: string) => { assert.equal(name, 'data-server-rendered'); checks++; return true; } } } });
-  assert.equal(checks, 1, 'SSR content exits before any client router repaint or listeners');
+  assert.ok(context.Portfolio.render('blog').includes('/post/letting-agents-write-code/'));
+  assert.equal(context.Portfolio.isLivePath, undefined);
 });
 
-test('NAS server serves core/assets/404 without database and fails dynamic content closed', async () => {
-  for (const path of ['/', '/about/', '/work/', '/socials/']) assert.equal((await request(path)).status, 200);
-  const asset = await request('/content.js'); assert.equal(asset.status, 200); assert.match(String(asset.headers['content-type']), /javascript/);
-  for (const path of ['/missing-page', '/src/server/server.ts', '/dist/runtime.json', '/.env.local', '/db/migrations/001_garden.sql', '/post/letting-agents-write-code/index.html']) {
-    const response = await request(path);
-    assert.equal(response.status, 404, path);
-    assert.equal(response.body.includes('DATABASE_URL'), false);
+test('NAS serves the static frontend without a database and keeps API failures private', async () => {
+  for (const path of ['/', '/about/', '/work/', '/socials/', '/blog/', '/sitemap.xml', '/post/letting-agents-write-code/']) assert.equal((await request(path)).status, 200, path);
+  for (const path of ['/missing-page', '/garden/', '/reviews/music/', '/src/server/server.ts', '/dist/runtime.json', '/.env.local', '/db/migrations/001_garden.sql']) {
+    assert.equal((await request(path)).status, 404, path);
   }
-  for (const path of ['/api/content/entries', '/api/garden/notes', '/blog/', '/garden/', '/reviews/music/', '/sitemap.xml']) {
+  for (const path of ['/api/content/entries', '/api/garden/notes']) {
     const response = await request(path);
     assert.equal(response.status, 503, path); assert.equal(response.headers['cache-control'], 'no-store');
     assert.doesNotMatch(response.body, /DATABASE_URL|postgres(?:ql)?:\/\/|password|stack trace|node_modules/i);
   }
-  assert.equal((await request('/')).status, 200, 'content failure must not take down the static homepage');
+  assert.equal((await request('/')).status, 200);
 });
 
-test('NAS HEAD omits bodies and unsupported static/dynamic methods return 405', async () => {
+test('NAS HEAD and unsupported methods retain their API behavior', async () => {
   const home = await request('/', 'HEAD'); assert.equal(home.status, 200); assert.equal(home.body, '');
   const api = await request('/api/content/entries', 'HEAD'); assert.equal(api.status, 503); assert.equal(api.body, '');
   for (const method of ['POST', 'TRACE']) {
-    for (const path of ['/', '/api/content/entries', '/garden/']) {
+    for (const path of ['/', '/api/content/entries']) {
       const response = await request(path, method);
-      assert.equal(response.status, 405, `${method} ${path}`); assert.equal(response.headers.allow, 'GET, HEAD');
+      assert.equal(response.status, 405); assert.equal(response.headers.allow, 'GET, HEAD');
     }
   }
-});
-
-test('metadata and JSON-LD escape hostile text; Markdown retains formatting while dropping executable content', async () => {
-  const hostile = '</script><script>alert("metadata")</script><img src=x onerror=alert(1)>';
-  const site: Site = { url: 'https://www.bencharest.com', name: 'Ben Charest', titles: {}, descriptions: {}, socials: { items: [] } };
-  const html = renderShell('<!-- SEO_HEAD --><!-- PAGE_KEY --><!-- PRIMARY_NAV --><!-- PAGE_HTML -->', site,
-    { key: 'post', title: hostile, description: hostile, pathname: '/post/example/', body: '<main>Safe body</main>', article: { title: hostile, publishedAt: new Date(0), updatedAt: new Date(1) } });
-  assert.doesNotMatch(html, /<script>alert|<img src=x/);
-  const json = /id="structured-data">([\s\S]*?)<\/script>/.exec(html)?.[1];
-  assert.ok(json); assert.equal(json.includes('<'), false);
-  assert.equal(JSON.parse(json)['@graph'].find((entry: { '@type': string }) => entry['@type'] === 'BlogPosting').headline, hostile);
-  const markdown = await renderMarkdown('**Safe** ~~old~~ [safe](https://example.com)\n\n<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[bad](javascript:alert(1))\n\n![bad](data:text/html;base64,PHNjcmlwdD4=)\n\n| A | B |\n| - | - |\n| 1 | 2 |\n\n```js\nconsole.log("safe")\n```');
-  assert.match(markdown, /<strong>Safe<\/strong>/); assert.match(markdown, /<del>old<\/del>/);
-  assert.match(markdown, /href="https:\/\/example.com"/); assert.match(markdown, /role="region"/); assert.match(markdown, /<pre tabindex="0">/);
-  assert.doesNotMatch(markdown, /<(?:script|iframe|svg)\b|onerror\s*=|(?:href|src)="(?:javascript|data):/i);
 });
