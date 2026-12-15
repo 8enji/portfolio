@@ -184,6 +184,77 @@ async function journey(width, verify, recordings, replayMs) {
   return stats;
 }
 
+// Read real animations at parse time and at landmark focus. A delayed script
+// or network response must not move these assertions past the last frame.
+async function checkMotion(width) {
+  const mobile = width < 1024;
+  const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile });
+  page.setDefaultTimeout(10000);
+  await page.addInitScript(() => {
+    function record() {
+      const main = document.querySelector('main');
+      window.entrance = main.getAnimations({ subtree: true })
+        .filter(animation => !(animation instanceof CSSTransition))
+        .map(({ effect }) => {
+          const { duration, delay, easing, fill } = effect.getTiming();
+          const [start, end] = effect.getKeyframes();
+          return [effect.target.tagName, duration, delay, easing, fill, start.transform, start.opacity, end.opacity];
+        });
+    }
+    document.addEventListener('readystatechange', () => {
+      if (document.readyState === 'interactive') record();
+    });
+    document.addEventListener('focusin', event => {
+      if (event.target.matches('main')) record();
+    });
+  });
+
+  async function check(selector, initial = false) {
+    const tags = await page.locator(selector).evaluateAll(items =>
+      items.filter(item => item.getClientRects().length).map(item => item.tagName));
+    assert.ok(tags.length, selector);
+    const actual = await page.evaluate(() => window.entrance);
+    assert.deepEqual(actual, tags.map((tag, i) => [
+      tag, initial ? 600 : 320, Math.min(i, 5) * (initial ? 65 : 32),
+      'cubic-bezier(0.23, 1, 0.32, 1)', 'backwards', 'translateX(-0.17em)', '0', '1',
+    ]), selector);
+  }
+  async function follow(selector) {
+    const link = page.locator(selector).first();
+    if (mobile) await link.tap();
+    else await link.click();
+  }
+
+  try {
+    await page.goto(origin);
+    await check('.ben span', true);
+    for (const [key, selector] of [
+      ['about', '.about h1, .about p'],
+      ['work', '.work h1, .work h2, .work p'],
+      ['socials', '.socials h1, .socials li, .socials .signoff'],
+      ['blog', '.blog h1, .blog li, .blog .pager'],
+    ]) {
+      await follow(`[data-route=${key}]`);
+      await page.waitForSelector(`main.${key}`);
+      await check(selector);
+    }
+    await follow('.blog .title');
+    await page.waitForSelector('.reader');
+    const cover = '.post header > *, .post .sheet';
+    await check(cover);
+    await page.reload();
+    await check(cover, true);
+    await page.locator('.post-back').press('Enter');
+    await page.waitForSelector('main.blog');
+    assert.deepEqual(await page.evaluate(() => window.entrance), [], 'Keyboard navigation settles immediately');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await follow('[data-route=work]');
+    assert.deepEqual(await page.evaluate(() => window.entrance), [], 'Reduced motion skips entrances');
+  } finally {
+    await page.close();
+  }
+}
+
 // Hold the homepage prefetch across two clicks and a change of destination.
 // Mock time only after navigation so expiry doesn't add 30 seconds to the run.
 async function checkPrefetch() {
@@ -279,6 +350,7 @@ try {
     const measurements = [];
     for (let i = 0; i < runs; i++) measurements.push(await journey(width, !baseline && i === 0));
     console.table(measurements);
+    if (!baseline) await checkMotion(width);
   }
   if (!baseline && !replay) {
     await checkPrefetch();

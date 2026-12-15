@@ -1,9 +1,6 @@
 (function () {
   const mount = document.getElementById('page');
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const compact = window.matchMedia('(max-width: 1023px), (max-height: 600px)');
-  const ease = getComputedStyle(document.documentElement).getPropertyValue('--enter-ease').trim();
-  const aboutFonts = ['1em Newsreader', 'italic 1em Newsreader'];
   const accept = 'application/vnd.bencharest.page+json';
   let pending;
   let readerEvents;
@@ -100,47 +97,10 @@
 
   function updateScrollCue() {
     const scroller = mount.querySelector('.scroll');
-    document.getElementById('scroll-cue').hidden = compact.matches || !scroller ||
-      scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+    const visible = !compact.matches && scroller &&
+      scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1;
+    document.getElementById('scroll-cue').classList.toggle('visible', !!visible);
   }
-
-  const entrances = [];
-  function settleEntrances() {
-    for (const animation of entrances) animation.cancel();
-    entrances.length = 0;
-  }
-
-  function enter(main, initial) {
-    if (reduceMotion.matches || document.body.classList.contains('keyboard')) return;
-    // Move the reading sheet as one surface, keeping the back arrow stationary.
-    const items = main.matches('.post')
-      ? main.querySelectorAll('header > .category, header > .title, header > .dek, article > .sheet')
-      : main.querySelectorAll('.ben span, h1:not(.ben), p, .work-group h2, .entries li, .socials li, .signoff');
-    const duration = initial ? 600 : 320;
-    const stagger = initial ? 65 : 32;
-    const visible = Array.from(items).filter(item => item.getClientRects().length);
-    for (const [index, item] of visible.entries()) {
-      let transform = 'translateX(-.17em)';
-      if (item.matches('.sheet')) {
-        transform = compact.matches ? 'translateY(14px)' : 'translateX(14px)';
-      }
-      entrances.push(item.animate([
-        { opacity: 0, transform },
-        { opacity: 1, transform: 'none' },
-      ], { duration, delay: Math.min(index, 5) * stagger, easing: ease, fill: 'backwards' }));
-    }
-  }
-
-  window.addEventListener('keydown', () => {
-    document.body.classList.add('keyboard');
-    settleEntrances();
-  });
-  function usePointer() {
-    document.body.classList.remove('keyboard');
-  }
-  window.addEventListener('pointerdown', usePointer);
-  window.addEventListener('pointermove', usePointer);
-  reduceMotion.addEventListener('change', settleEntrances);
 
   let dotTarget;
   const dot = document.createElement('span');
@@ -149,13 +109,17 @@
 
   // Layout offsets exclude the link's hover transform. Set the initial
   // position before inserting the dot, including on return from a post.
-  function pointTo(link) {
+  function pointTo(link, animate = true) {
     dotTarget = link;
     dot.hidden = !link;
     if (!link) return;
     const x = link.offsetLeft + (compact.matches ? link.offsetWidth / 2 : -6);
     const y = link.offsetTop + (compact.matches ? link.offsetHeight + 1 : link.offsetHeight / 2);
-    dot.style.transform = `translate(${x}px, ${y}px)`;
+    const transform = `translate(${x}px, ${y}px)`;
+    if (dot.style.transform === transform) return;
+    dot.style.transform = transform;
+    // Layout changes should never send the dot flying between rail orientations.
+    if (!animate) dot.getAnimations().forEach(animation => animation.finish());
   }
 
   function pointToCurrent() {
@@ -177,13 +141,20 @@
         link.addEventListener('pointerenter', event => {
           if (event.pointerType === 'mouse') pointTo(link);
         });
-        link.addEventListener('pointerleave', pointToCurrent);
         link.addEventListener('focus', () => pointTo(link));
-        link.addEventListener('blur', pointToCurrent);
+        link.addEventListener('blur', event => {
+          if (!rail.contains(event.relatedTarget)) pointToCurrent();
+        });
       }
     }
     pointToCurrent();
-    if (!dot.isConnected) rail.append(dot);
+    if (!dot.isConnected) {
+      // Crossing a gap between links should not briefly reverse the glide.
+      rail.addEventListener('pointerleave', event => {
+        if (event.pointerType === 'mouse') pointToCurrent();
+      });
+      rail.append(dot);
+    }
   }
 
   function rewriteExternalLinks() {
@@ -212,7 +183,7 @@
   }
 
   function show(key, main, { initial = false, data, restore } = {}) {
-    settleEntrances();
+    if (!initial) pageMotion.settle();
     readerEvents?.abort();
     const post = key === 'post';
     const nav = document.getElementById('primary-nav');
@@ -222,14 +193,13 @@
     updateRailCurrent(key);
     if (!initial) updateMetadata(key, data);
 
-    if (!initial && !compact.matches && key === 'about' && !aboutFonts.every(font => document.fonts.check(font))) {
-      main.classList.add('use-fallback');
-    }
     if (main !== mount.firstElementChild) mount.replaceChildren(main);
     if (post) connectReader(main.querySelector('.reader'));
     if (main.matches('.scroll')) main.addEventListener('scroll', updateScrollCue, { passive: true });
-    // Direct article loads and history restores should be ready to read immediately.
-    if (Portfolio.keys.includes(key) || (post && !initial && !restore)) enter(main, initial);
+    // The template starts the server-rendered entrance before this script loads.
+    // Never obscure a restored reading position or an in-page target.
+    const reading = post && (restore?.reader || restore?.y);
+    if (!initial && !reading && !location.hash) pageMotion.enter(main);
     rewriteExternalLinks();
     if (key === 'blog') prefetchFirstPost();
     if (key === 'post') prefetch('/blog/');
@@ -344,7 +314,7 @@
   });
   window.addEventListener('hashchange', migrateHash);
   function refreshLayout() {
-    pointTo(dotTarget);
+    pointTo(dotTarget, false);
     updateScrollCue();
   }
   window.addEventListener('resize', refreshLayout);
@@ -354,9 +324,10 @@
     if (Portfolio.keys.includes(document.body.dataset.page) && document.body.dataset.page !== 'blog') {
       prefetch('/blog/');
     }
-    // Warm About's fonts on desktop to preserve line breaks on the first visit.
-    if (!compact.matches && document.body.dataset.page !== 'post') {
-      Promise.allSettled(aboutFonts.map(font => document.fonts.load(font)));
+    // Warm the faces shared by the text routes while Home is visible.
+    if (document.body.dataset.page === 'home') {
+      const fonts = ['1em Newsreader', 'italic 1em Newsreader', '1em "JetBrains Mono"'];
+      Promise.allSettled(fonts.map(font => document.fonts.load(font)));
     }
     document.fonts.ready.then(refreshLayout);
   });
