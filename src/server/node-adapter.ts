@@ -1,3 +1,4 @@
+import { applyBlogCdn } from "./blog-cdn.js";
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { handleDynamic, isDynamicPath } from './handler.js';
 
@@ -47,6 +48,7 @@ export async function handleNodeDynamic(incoming: IncomingMessage, outgoing: Ser
     method: incoming.method ?? 'GET', headers: { Accept: incoming.headers.accept ?? '*/*' },
   }));
   if (!response) return false;
+  if (vercelRewrite) await applyBlogCdn(url, response);
   incoming.resume();
   await writeResponse(response, outgoing, incoming.method === 'HEAD');
   return true;

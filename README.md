@@ -20,8 +20,8 @@ approaches the viewport. The remaining pages work without a database.
 
 Save Markdown through the content repository as a `blog_post`. The index pairs the first tag (or “Writing” for untagged posts) with a linked title.
 The summary appears below the article headline. Only published revisions appear on the
-site. Never copy draft text into `content.js`. Changes to published content take
-effect on the next request without rebuilding. See [the database guide](docs/content-database.md)
+site. Never copy draft text into `content.js`. Publishing queues a CDN refresh without
+rebuilding. Cached responses can briefly show an earlier publication. See [the database guide](docs/content-database.md)
 for draft and publication operations.
 
 `social-preview.png` is a screenshot of the homepage. To refresh it, capture the
@@ -36,8 +36,11 @@ Console and inspect the public `/`, `/about/`, and `/work/` URLs.
 
 Direct links return complete HTML. Internal transitions fetch the same URL
 with `Accept: application/vnd.bencharest.page+json` for just the server-rendered
-main element, metadata and JSON-LD. Both formats check Postgres on every request
-and use `Cache-Control: no-store`. Browser history keeps scroll offsets only.
+main element, metadata and JSON-LD. Production Vercel caches successful public
+pages in both formats for five minutes. A cache hit avoids the server and
+database. An origin request still checks the publication generation.
+See [CDN operation and rollback](docs/content-database.md#blog-cdn) for the
+purge path. Browser history keeps scroll offsets only.
 Each server instance reuses sanitized article HTML in the bounded publication
 cache. Static pages still work if the database is asleep or unavailable.
 
@@ -47,7 +50,7 @@ the first article, and hovering, focusing or pressing other links can start
 their requests early. Hidden tabs and connections reporting data saver or 2G
 skip speculative requests. A tab shares pending requests and reuses up to six
 successful views for 30 seconds. A recent edit or removal can take that long to
-appear on internal navigation. Reloading always fetches the current publication.
+appear on internal navigation. Reloading bypasses the tab cache but can still hit the CDN.
 
 Run the read-only browser check against a running build with a published post.
 Use a long article with diagrams to exercise scrolling and responsive images.
@@ -57,6 +60,9 @@ npx playwright install chromium
 npm run test:blog
 # Start at Home and open Blog after 500 ms
 npm run test:blog -- --from-home
+# Trace request timing or replay an identical response with added latency
+npm run test:blog -- --from-home --trace
+npm run test:blog -- --replay
 # For comparison, point the same script at a running older build
 BLOG_ORIGIN=http://127.0.0.1:3001 npm run test:blog -- --baseline
 ```

@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from "pg";
 import { ContentError, postgresCode } from "./errors.js";
 import { extractContentLinks } from "./links.js";
 import { entryPath } from "./paths.js";
+import { notifyBlogChange } from "./blog-refresh.js";
 import {
     draftSchema, listSchema, entryIdSchema, entryKindSchema, slugSchema, versionSchema,
     type Draft, type DraftInput, type EditorEntry, type ListInput,
@@ -149,8 +150,14 @@ export class ContentRepository {
         });
     }
 
+    private async publication(run: (client: PoolClient) => Promise<EditorEntry>): Promise<EditorEntry> {
+        const entry = await this.transaction(run);
+        if (entry.kind === "blog_post") await notifyBlogChange(this.pool);
+        return entry;
+    }
+
     async publishEntry(id: string, expectedVersion: number): Promise<EditorEntry> {
-        return this.transaction(async client => {
+        return this.publication(async client => {
             const entry = await this.lockEntry(client, id, expectedVersion);
             const { draft } = await this.editorEntry(client, id);
             await client.query("INSERT INTO content.slugs(kind, slug, entry_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [draft.kind, draft.slug, id]);
@@ -175,7 +182,7 @@ export class ContentRepository {
     }
 
     async unpublishEntry(id: string, expectedVersion: number): Promise<EditorEntry> {
-        return this.transaction(async client => {
+        return this.publication(async client => {
             await this.lockEntry(client, id, expectedVersion);
             await client.query("DELETE FROM content.links WHERE source_entry_id = $1", [id]);
             await client.query("DELETE FROM content.entry_tags WHERE entry_id = $1", [id]);
@@ -195,7 +202,7 @@ export class ContentRepository {
     }
 
     private async setArchived(id: string, expectedVersion: number, archived: boolean): Promise<EditorEntry> {
-        return this.transaction(async client => {
+        return this.publication(async client => {
             await this.lockEntry(client, id, expectedVersion, true);
             await client.query(`UPDATE content.entries SET archived_at = CASE WHEN $2 THEN clock_timestamp() ELSE NULL END,
                 updated_at = clock_timestamp(), version = version + 1 WHERE id = $1`, [id, archived]);
