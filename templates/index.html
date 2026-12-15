@@ -48,7 +48,7 @@
        (≤1023px) and Large (≥1600px) values are set in their media
        queries below. Shared type sizes snap
        once at each breakpoint. */
-    --fs-meta:     13px;    /* section labels, signoff */
+    --fs-meta:     13px;    /* section labels */
     --fs-link:     13px;    /* rail navigation */
     --fs-prose:    24px;    /* work/about/blog/socials prose */
     --fs-h1-page:  120px;   /* primary page headings */
@@ -566,16 +566,6 @@
     .context-architecture img{ aspect-ratio: 340 / 222; }
   }
 
-  /* The signoff appears beneath the centered social links on mobile. */
-  .socials .signoff{
-    display: none;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: var(--fs-meta);
-    letter-spacing: var(--ls-caps-wide);
-    text-transform: uppercase;
-    color: var(--ink-soft);
-  }
-
   /* ===================== LINK RECIPE ==================== */
 
   /* A color crossfade keeps underlines intact across line breaks.
@@ -709,12 +699,6 @@
       align-items: center;
     }
     .blog li .category{ font-size: 14px; }
-
-    .socials .signoff{
-      display: block;
-      margin-top: var(--space-md);
-      text-align: right;
-    }
 
     /* ============ TOGGLEABLE EXPERIMENTS (driven by tweak panel) ============ */
 
@@ -926,7 +910,7 @@ const pageMotion = (() => {
     // paragraphs, the back control, or a heading and its children together.
     const items = main.matches('.post')
       ? main.querySelectorAll('article > header > :is(.category, .title, .dek), article > .sheet')
-      : main.querySelectorAll('.ben span, h1:not(.ben), p, .work-group h2, .entries li, .pager, .socials li, .signoff');
+      : main.querySelectorAll('.ben span, h1:not(.ben), p, .work-group h2, .entries li, .pager, .socials li');
     const duration = initial ? 600 : routeDuration;
     const stagger = initial ? 65 : 32;
     const visible = Array.from(items).filter(item => item.getClientRects().length);

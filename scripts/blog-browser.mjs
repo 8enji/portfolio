@@ -231,7 +231,7 @@ async function checkMotion(width) {
     for (const [key, selector] of [
       ['about', '.about h1, .about p'],
       ['work', '.work h1, .work h2, .work p'],
-      ['socials', '.socials h1, .socials li, .socials .signoff'],
+      ['socials', '.socials h1, .socials li'],
       ['blog', '.blog h1, .blog li, .blog .pager'],
     ]) {
       await follow(`[data-route=${key}]`);

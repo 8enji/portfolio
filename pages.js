@@ -71,7 +71,7 @@
         <li><p><strong class="work-name">${entry.linkHref ? `<a href="${escape(entry.linkHref)}">${escape(entry.name)}</a>` : escape(entry.name)}</strong> — ${escape(entry.body)}</p></li>`).join('')}</ul></section>`).join('')}</div></main>`;
     if (key === 'blog') return '<main class="scroll blog"><div><h1>blog</h1><div class="entries" aria-live="polite"><p>Loading posts…</p></div></div></main>';
     if (key === 'socials') return `<main class="socials"><div><h1>${escape(SITE.socials.h1)}</h1><ul>${SITE.socials.items.map(item => `
-      <li><a href="${escape(item.href)}">${escape(item.name)} <span class="handle">${escape(item.handle)}</span></a></li>`).join('')}</ul><div class="signoff">© ${escape(SITE.name)}</div></div></main>`;
+      <li><a href="${escape(item.href)}">${escape(item.name)} <span class="handle">${escape(item.handle)}</span></a></li>`).join('')}</ul></div></main>`;
     return '<main class="about"><div><h1>not found</h1><p>This page could not be found. <a href="/">Return home</a>.</p></div></main>';
   }
 
