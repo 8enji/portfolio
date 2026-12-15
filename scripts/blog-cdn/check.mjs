@@ -13,29 +13,38 @@ async function read(path, accept) {
   const render = r.headers.get('x-spike-render');
   assert.ok(render, 'Expected the disposable fixture deployment');
   const cache = r.headers.get('x-vercel-cache');
-  rows.push({ path, accept: accept === fragment ? 'json' : 'html', status: r.status,
+  rows.push({ path, accept: accept === fragment ? 'json' : accept, status: r.status,
     cache, render: render.slice(0, 8), ms: Math.round(performance.now() - start) });
   return { r, body, render, cache };
 }
 
 const renders = new Set();
+async function checkHit(path, accept) {
+  const first = await read(path, accept);
+  const second = await read(path, accept);
+  assert.equal(first.r.status, 200);
+  if (process.argv.includes('--after-delete')) assert.equal(first.cache, 'REVALIDATED', path);
+  const type = accept === fragment ? 'application/json' : accept;
+  assert.ok(first.r.headers.get('content-type').startsWith(type));
+  assert.equal(second.cache, 'HIT', path);
+  assert.equal(second.body, first.body);
+  assert.equal(second.render, first.render);
+  renders.add(first.render);
+  return first.body;
+}
 for (const [path, sample] of [['/blog/', 0], ['/blog/?page=2', 20], ['/post/sample-0/', 0]]) {
   for (const accept of ['text/html', fragment]) {
-    const first = await read(path, accept);
-    const second = await read(path, accept);
-    assert.equal(first.r.status, 200);
-    if (process.argv.includes('--after-delete')) assert.equal(first.cache, 'REVALIDATED', path);
-    const html = accept === fragment ? JSON.parse(first.body).main : first.body;
+    const body = await checkHit(path, accept);
+    const html = accept === fragment ? JSON.parse(body).main : body;
     assert.match(html, new RegExp('Synthetic post ' + sample + '<'));
-    assert.ok(first.r.headers.get('content-type').startsWith(accept === fragment ? 'application/json' : 'text/html'));
-    assert.equal(second.cache, 'HIT', path);
-    assert.equal(second.body, first.body);
-    assert.equal(second.render, first.render);
-    renders.add(first.render);
   }
 }
-assert.equal(renders.size, 6);
+for (const file of ['task-lifecycle.svg', 'task-lifecycle-mobile.svg']) {
+  await checkHit('/post/sample-0/figures/' + file, 'image/svg+xml');
+}
+assert.equal(renders.size, 8);
 for (const [path, status] of [['/blog', 308], ['/blog/?page=3', 404], ['/post/missing/', 404],
+  ['/post/sample-0/figures/context-architecture.svg', 404], ['/post/sample-1/figures/task-lifecycle.svg', 404],
   ['/post/unavailable/', 503], ['/api/content/entries', 200], ['/sitemap.xml', 200]]) {
   const a = await read(path, 'text/html');
   const b = await read(path, 'text/html');

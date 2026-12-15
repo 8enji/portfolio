@@ -85,6 +85,8 @@ async function journey(width, verify, recordings, replayMs) {
   }
 
   await page.goto(new URL(fromHome ? '/' : '/blog/', origin).href);
+  const preview = page.locator('meta[property="og:image"]');
+  const originalImage = await preview.getAttribute('content');
   let blog;
   if (fromHome) {
     await page.waitForTimeout(500);
@@ -118,6 +120,8 @@ async function journey(width, verify, recordings, replayMs) {
   if (!baseline) assert.equal(stats.documents, 1);
 
   if (verify) {
+    assert.match(originalImage, /\/assets\/social-preview\.[a-f0-9]{16}\.png$/);
+    assert.equal(await preview.getAttribute('content'), originalImage);
     await page.goBack();
     await page.waitForSelector('.reader');
     assert.equal(await page.evaluate(() => document.activeElement.matches('main.post')), true);
@@ -133,6 +137,7 @@ async function journey(width, verify, recordings, replayMs) {
     assert.equal(fragments.filter(url => url === '/blog/').length, fromHome ? 1 : 0, 'Reuse the index');
     assert.equal(fragments.filter(url => url === path).length, 1, 'Reuse the article');
     for (const image of await page.locator('.diagram img').all()) {
+      assert.equal(await image.getAttribute('loading'), 'lazy');
       await image.scrollIntoViewIfNeeded();
       await image.evaluate(el => el.decode());
       const src = await image.evaluate(el => new URL(el.currentSrc).pathname);

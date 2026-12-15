@@ -82,7 +82,9 @@ run `node scripts/blog-cdn/check.mjs <preview-url>`. The check is read-only.
 
 Submit the generated tag in the REST deletion request with an explicit
 `target` of `preview` and the preview's project ID. Run the same check with
-`--after-delete` to assert immediate revalidation on all six first reads.
+`--after-delete` to assert immediate revalidation on all eight first reads.
+The current fixture includes desktop and mobile diagrams alongside the six
+original HTML and JSON variants and uses the one-hour production lifetime.
 This strict check can catch propagation delays. Compare render IDs if it
 fails, then run without the flag to check steady-state hits. Remove only
 the disposable preview deployment and staging directory when finished.

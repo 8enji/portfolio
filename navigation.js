@@ -438,8 +438,7 @@
     if (Portfolio.keys.includes(document.body.dataset.page) && document.body.dataset.page !== 'blog') {
       prefetch('/blog/');
     }
-    // The nonblocking font stylesheet is now active. Warm About on desktop
-    // so its first visit can keep the intended line breaks.
+    // Warm About's fonts on desktop to preserve line breaks on the first visit.
     if (!isMobile() && document.body.dataset.page !== 'post') {
       Promise.allSettled(aboutFonts.map(font => document.fonts.load(font)));
     }

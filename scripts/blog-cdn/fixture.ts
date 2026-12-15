@@ -5,7 +5,8 @@ import { listSchema, type PublicEntry } from '../../src/lib/content/validation.j
 const entries: PublicEntry[] = Array.from({ length: 21 }, (_, i) => ({
   kind: 'blog_post', id: String(i), slug: 'sample-' + i, path: '/post/sample-' + i + '/',
   title: 'Synthetic post ' + i, summary: 'CDN test', tags: [], metadata: {},
-  body: 'Sample text', createdAt: new Date(0), publishedAt: new Date(0), updatedAt: new Date(0),
+  body: i === 0 ? 'Sample text\n\n![Diagram](figures/task-lifecycle.svg)' : 'Sample text',
+  createdAt: new Date(0), publishedAt: new Date(0), updatedAt: new Date(0),
 }));
 
 const reader = new PublishedContentReader({

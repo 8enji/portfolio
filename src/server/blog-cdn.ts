@@ -1,20 +1,27 @@
 import { dangerouslyDeleteByTag, waitUntil } from '@vercel/functions';
 import { blogOrigin, refreshBlog } from '../lib/content/blog-refresh.js';
 import { getContentPool } from '../lib/content/pool.js';
+import { figures } from '../lib/content/markdown.js';
 
 const tag = 'portfolio-published-blog';
 const fragment = 'application/vnd.bencharest.page+json';
 
 export function isBlogView(url: URL) {
-  return (url.pathname === '/blog/' && (!url.search || /^\?page=[1-9]\d*$/.test(url.search))) ||
-    (/^\/post\/[a-z0-9-]+\/$/.test(url.pathname) && !url.search);
+  if (url.pathname === '/blog/') return !url.search || /^\?page=[1-9]\d*$/.test(url.search);
+  if (url.search) return false;
+  if (/^\/post\/[a-z0-9-]+\/$/.test(url.pathname)) return true;
+  const diagram = /^\/post\/[a-z0-9-]+\/figures\/([a-z-]+)\.svg$/.exec(url.pathname);
+  return !!diagram && figures.has(diagram[1].replace(/-mobile$/, ''));
 }
 
 export function cacheBlogView(url: URL, response: Response, cacheTag = tag) {
   if (!isBlogView(url) || response.status !== 200 || response.headers.has('set-cookie')) return;
   if (response.headers.get('vary') !== 'Accept') return;
+  // Only cache published SVGs returned by the article renderer. Keep them
+  // on the same tag so removing the article also evicts both image sizes.
+  if (url.pathname.endsWith('.svg') && !response.headers.get('content-type')?.startsWith('image/svg+xml')) return;
   response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
-  response.headers.set('Vercel-CDN-Cache-Control', 'max-age=300, must-revalidate');
+  response.headers.set('Vercel-CDN-Cache-Control', 'max-age=3600, must-revalidate');
   response.headers.set('Vercel-Cache-Tag', cacheTag);
 }
 

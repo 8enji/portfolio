@@ -26,7 +26,10 @@ const server = createServer(async (request, response) => {
         file = resolve(file, 'index.html');
       }
       const data = await readFile(file);
-      response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=0, must-revalidate' });
+      const immutable = /^\/assets\/[\w-]+\.[a-f0-9]{16}\.[a-z0-9]+$/.test(pathname);
+      response.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream',
+        'X-Content-Type-Options': 'nosniff', 'Cache-Control': immutable
+          ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate' });
       response.end(request.method === 'HEAD' ? undefined : data);
     } catch {
       await writeResponse(new Response(await readFile(resolve(publicDir, '404.html'), 'utf8'), { status: 404,

@@ -3,19 +3,25 @@ import vm from 'node:vm';
 
 // Only the three trusted, checked-in site files run here. Pass page data as
 // arguments so two concurrent renders never mutate a shared post registry.
+const { urls, fontFaces } = JSON.parse(readFileSync('templates/assets.json', 'utf8'));
 const context = vm.createContext({});
 context.window = context;
 for (const file of ['content.js', 'pages.js']) {
   vm.runInContext(readFileSync(file, 'utf8'), context, { filename: file });
 }
 export const { SITE, Portfolio: P } = context;
-const template = readFileSync('templates/index.html', 'utf8');
+const template = readFileSync('templates/index.html', 'utf8')
+  .replace('/* LOCAL_FONTS */', fontFaces.join('\n  '))
+  .replace(/\{\{asset:([^}]+)\}\}/g, (_, file) => {
+    if (!urls[file]) throw new Error('Missing asset ' + file);
+    return urls[file];
+  });
 const previewAlt = 'Ben Charest in black lettering on a textured orange, yellow and red gradient';
 /** @param {string} key
  * @param {{post?: object, main?: string, pageNumber?: number, noindex?: boolean}} options */
 export function pageData(key, { post, main, pageNumber = 1, noindex = false } = {}) {
   const slug = post?.slug;
-  const meta = P.metadata(key, slug, post);
+  const meta = P.metadata(key, slug, post, SITE.url + urls['social-preview.png']);
   if (noindex) meta.robots = 'noindex, nofollow';
   if (pageNumber > 1) meta.url += '?page=' + pageNumber;
   return { key, main: main ?? P.render(key, slug), meta, structuredData: P.structuredData(key, slug, post, meta) };

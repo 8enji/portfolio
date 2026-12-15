@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { spawn, type ChildProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createServer, request as httpRequest } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
@@ -8,6 +9,8 @@ import vm from 'node:vm';
 import { article } from '../src/server/blog.js';
 
 const publicDir = resolve('dist/public');
+const { urls, fontFaces }: { urls: Record<string, string>; fontFaces: string[] } =
+  JSON.parse(await readFile('templates/assets.json', 'utf8'));
 const keys = ['home', 'about', 'work', 'blog', 'socials'];
 let server: ChildProcess;
 let origin: string;
@@ -76,16 +79,59 @@ test('public output contains the static portfolio and excludes backend files', a
     'grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'social-preview.png',
     'content.js', 'pages.js', 'navigation.js', 'robots.txt']);
   for (const file of [...core, ...posts]) assert.ok(output.includes(file), `Missing original page ${file}`);
-  for (const file of output) assert.ok(allowed.has(file) || /^fonts\/[^/]+\.(?:otf|ttf|woff2?)$/.test(file), `Unexpected public output ${file}`);
+  const fingerprinted = /^assets\/[\w-]+\.[a-f0-9]{16}\.(?:otf|woff2|ico|png|svg|js|txt)$/;
+  for (const file of output) {
+    assert.ok(allowed.has(file) || /^fonts\/[^/]+\.(?:otf|ttf|woff2?)$/.test(file) || fingerprinted.test(file),
+      'Unexpected public output ' + file);
+  }
   assert.equal(output.some(file => /^(?:api|src|scripts|tests|templates|db|server|garden|reviews)\//.test(file)), false);
   for (const file of ['content.js', 'pages.js', 'navigation.js', ...core, ...posts]) {
     assert.equal(await readFile(resolve(publicDir, file), 'utf8'), await readFile(file, 'utf8'), `${file} must match the static frontend`);
   }
 });
 
+test('only content-hashed static assets are immutable and all font files are local', async () => {
+  const output = (await files(publicDir)).filter(file => file.startsWith('assets/'));
+  const expected = new Set(Object.values(urls));
+  for (const face of fontFaces) {
+    const url = /url\("(\/assets\/[^"]+\.woff2)"\)/.exec(face)?.[1];
+    assert.ok(url && face.includes('unicode-range:'));
+    expected.add(url);
+  }
+  for (const font of ['archivo-black', 'newsreader', 'jetbrains-mono']) {
+    const license = output.find(file => file.startsWith('assets/' + font + '-license.') && file.endsWith('.txt'));
+    assert.ok(license);
+    expected.add('/' + license);
+  }
+  assert.deepEqual(new Set(output.map(file => '/' + file)), expected);
+  for (const url of expected) {
+    const bytes = await readFile(resolve(publicDir, url.slice(1)));
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    assert.equal(url.split('.')[1], hash, url);
+    const { status, headers } = await request(url, 'HEAD');
+    assert.equal(status, 200, url);
+    assert.equal(headers['cache-control'], 'public, max-age=31536000, immutable', url);
+    if (url.endsWith('.woff2')) assert.equal(headers['content-type'], 'font/woff2');
+  }
+  for (const path of ['/', '/navigation.js', '/grain-dark.png', '/fonts/Drowner-Free.otf']) {
+    assert.equal((await request(path, 'HEAD')).headers['cache-control'], 'public, max-age=0, must-revalidate');
+  }
+  for (const [source, url] of Object.entries(urls)) {
+    assert.deepEqual(await readFile(resolve(publicDir, url.slice(1))), await readFile(source));
+  }
+});
+
+function checkAssets(html: string) {
+  assert.doesNotMatch(html, /fonts\.(?:googleapis|gstatic)\.com|\{\{asset:|\/fonts\/Drowner/);
+  for (const url of Object.values(urls)) assert.ok(html.includes(url), url);
+  for (const face of fontFaces) assert.ok(html.includes(face));
+  assert.equal(html.split(urls['fonts/Drowner-Free.otf']).length - 1, 2, 'preload matches the font face');
+}
+
 test('static metadata and navigation point to the dynamic blog without embedding drafts', async () => {
   for (const file of ['index.html', 'about/index.html', 'work/index.html', 'socials/index.html']) {
     const html = await readFile(resolve(publicDir, file), 'utf8');
+    checkAssets(html);
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<link rel="canonical" href="https:\/\/www\.bencharest\.com\//);
     const nav = /<nav id="primary-nav"[\s\S]*?<\/nav>/.exec(html)?.[0];
@@ -125,6 +171,7 @@ test('an undated article uses its first publication date in Pacific time', () =>
     metadata: {}, body: 'Paragraph.', summary: '', tags: [], createdAt: new Date(),
     publishedAt: new Date('2026-01-01T03:00:00Z'), updatedAt: new Date('2026-01-04T00:00:00Z'),
   });
+  checkAssets(html);
   assert.ok(html.includes('<time datetime="2026-01-01T03:00:00.000Z">Dec 31, 2025</time>'));
 });
 

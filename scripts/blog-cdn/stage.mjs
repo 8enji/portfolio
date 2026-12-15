@@ -10,7 +10,7 @@ const stage = await mkdtemp(join(tmpdir(), 'blog-cdn-'));
 const tag = 'preview-blog-' + randomUUID();
 for (const path of ['api/router.ts', 'src', 'package.json', 'package-lock.json', 'tsconfig.json',
   'templates/index.html', 'content.js', 'pages.js', 'navigation.js', 'figures', 'fonts',
-  'scripts/build.mjs', 'scripts/build-public.mjs', 'scripts/build-server.mjs',
+  'scripts/build.mjs', 'scripts/build-assets.mjs', 'scripts/build-public.mjs', 'scripts/build-server.mjs',
   'apple-touch-icon.png', 'crackle-mask.png', 'favicon.ico', 'favicon.svg', 'grain-dark.png',
   'grain-light.png', 'letterpress-mask.png', 'social-preview.png']) {
   await cp(path, join(stage, path), { recursive: true });
@@ -26,6 +26,6 @@ await writeFile(join(stage, adapter), `import { cacheBlogView } from './blog-cdn
   response.headers.set('X-Spike-Render', crypto.randomUUID());
   if (process.env.VERCEL_ENV === 'preview' && vercelRewrite) cacheBlogView(url, response, '${tag}');`));
 const config = JSON.parse(await readFile('vercel.json', 'utf8'));
-config.headers = [{ source: '/(.*)', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] }];
+config.headers.push({ source: '/(.*)', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] });
 await writeFile(join(stage, 'vercel.json'), JSON.stringify(config));
 console.log(JSON.stringify({ stage, tag }));

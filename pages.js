@@ -14,7 +14,9 @@
     return { key: 'notfound' };
   }
 
-  function metadata(key, slug, post) {
+  // Reuse the build's social image across client-side navigation.
+  const previewImage = window.document?.querySelector('meta[property="og:image"]')?.content;
+  function metadata(key, slug, post, image = previewImage) {
     const missing = key === 'notfound';
     return {
       title: missing ? SITE.name + ' - Not Found' : post ? post.title + ' — ' + SITE.name : SITE.titles[key],
@@ -23,7 +25,7 @@
       url: SITE.url + (missing ? '/404.html' : path(key, slug)),
       type: post ? 'article' : 'website',
       robots: missing ? 'noindex, follow' : 'index, follow',
-      image: SITE.url + '/social-preview.png?v=2'
+      image
     };
   }
 

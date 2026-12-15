@@ -11,7 +11,11 @@ runs. Old `/#/about` style links are migrated to `/about/` in the browser.
 3. Run `npm ci` and `npm run build` with Node 24.
 4. Preview with `npm start`.
 
-Commit the generated static HTML and `robots.txt` alongside source changes.
+Commit the generated static HTML, `templates/assets.json` and `robots.txt` alongside source changes.
+The build hashes scripts, textures, icons, fonts and the social preview into
+`dist/public/assets/`. Those URLs are immutable for one year. Both static and
+server-rendered pages use the same manifest. Fontsource provides Archivo Black,
+Newsreader and JetBrains Mono locally, with Unicode subsets and font licenses.
 The shared server renders `/blog/`, `/post/<slug>/`, article figures, and
 `/sitemap.xml` at request time. The mobile stack loads the same blog list as it
 approaches the viewport. The remaining pages work without a database.
@@ -26,8 +30,7 @@ for draft and publication operations.
 
 `social-preview.png` is a screenshot of the homepage. To refresh it, capture the
 1200 × 630 desktop viewport at 1× after the fonts and textures have loaded.
-Increment the image version in `pages.js` and the `pages.js` version in
-`templates/index.html`, then rebuild the static pages.
+Replace the image and run `npm run build` to update its URL automatically.
 
 After deployment, submit `/sitemap.xml` in Google Search
 Console and inspect the public `/`, `/about/`, and `/work/` URLs.
@@ -37,7 +40,9 @@ Console and inspect the public `/`, `/about/`, and `/work/` URLs.
 Direct links return complete HTML. Internal transitions fetch the same URL
 with `Accept: application/vnd.bencharest.page+json` for just the server-rendered
 main element, metadata and JSON-LD. Production Vercel caches successful public
-pages in both formats for five minutes. A cache hit avoids the server and
+pages in both formats and their published diagrams for up to one hour.
+Both diagram sizes load lazily and share the publication purge tag.
+A cache hit avoids the server and
 database. An origin request still checks the publication generation.
 See [CDN operation and rollback](docs/content-database.md#blog-cdn) for the
 purge path. Browser history keeps scroll offsets only.
@@ -99,7 +104,7 @@ npm start
 
 Run the site at `http://127.0.0.1:3000` from the repository root. The same
 handler serves pages and read-only APIs on Node and Vercel. Keep the shared
-template, `pages.js`, `content.js` and the `figures/` directory available to
+template, `templates/assets.json`, `pages.js`, `content.js` and the `figures/` directory available to
 the server alongside the built output.
 
 The backend retains drafts, immutable revisions, publish/unpublish,

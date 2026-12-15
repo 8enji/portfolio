@@ -4,15 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <!-- SEO_HEAD -->
-<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
-<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="icon" href="{{asset:favicon.ico}}" sizes="16x16 32x32 48x48" />
+<link rel="icon" href="{{asset:favicon.svg}}" type="image/svg+xml" sizes="any" />
+<link rel="apple-touch-icon" href="{{asset:apple-touch-icon.png}}" />
 
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-<noscript><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" /></noscript>
-<link rel="preload" href="/fonts/Drowner-Free.otf" as="font" type="font/otf" crossorigin />
+<link rel="preload" href="{{asset:fonts/Drowner-Free.otf}}" as="font" type="font/otf" crossorigin />
 
 <style>
   /* =====================================================
@@ -22,9 +18,10 @@
      contents of <div id="page"> swap on navigation.
      ===================================================== */
 
+  /* LOCAL_FONTS */
   @font-face{
     font-family: 'Drowner';
-    src: url('/fonts/Drowner-Free.otf') format('opentype');
+    src: url('{{asset:fonts/Drowner-Free.otf}}') format('opentype');
     font-display: swap;
   }
 
@@ -121,13 +118,13 @@
     background-repeat: repeat;
   }
   body::before{
-    background-image: url("/grain-dark.png");
+    background-image: url("{{asset:grain-dark.png}}");
     background-size: 360px 360px;
     mix-blend-mode: multiply;
     opacity: .55;
   }
   body::after{
-    background-image: url("/grain-light.png");
+    background-image: url("{{asset:grain-light.png}}");
     background-size: 420px 420px;
     mix-blend-mode: screen;
     opacity: .45;
@@ -201,8 +198,8 @@
   .ben, .work h1,
   .about h1, .blog h1, .socials h1, .section-title,
   h1.title{
-    -webkit-mask-image: url("/letterpress-mask.png"), url("/crackle-mask.png");
-            mask-image: url("/letterpress-mask.png"), url("/crackle-mask.png");
+    -webkit-mask-image: url("{{asset:letterpress-mask.png}}"), url("{{asset:crackle-mask.png}}");
+            mask-image: url("{{asset:letterpress-mask.png}}"), url("{{asset:crackle-mask.png}}");
     -webkit-mask-repeat: repeat, repeat;
             mask-repeat: repeat, repeat;
     -webkit-mask-size: 360px 360px, 960px 960px;
@@ -933,9 +930,9 @@
 </aside>
 
 <!-- ==================== ROUTER ==================== -->
-<script defer src="/content.js?v=8"></script>
-<script defer src="/pages.js?v=6"></script>
-<script defer src="/navigation.js?v=2"></script>
+<script defer src="{{asset:content.js}}"></script>
+<script defer src="{{asset:pages.js}}"></script>
+<script defer src="{{asset:navigation.js}}"></script>
 
 <!-- ==================== CLICK FLASH ==================== -->
 <script>

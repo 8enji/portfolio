@@ -110,16 +110,23 @@ test('only canonical published blog views opt into the shared CDN tag', async ()
     cacheBlogView(new URL(path, origin), response);
     return response.headers;
   }
-  for (const path of ['/blog/', '/blog/?page=2', '/post/sample/']) {
-    for (const type of ['text/html', 'application/json']) {
-      const headers = view(path, 200, { 'Content-Type': type });
-      assert.equal(headers.get('vary'), 'Accept');
-      assert.equal(headers.get('cache-control'), 'public, max-age=0, must-revalidate');
-      assert.equal(headers.get('vercel-cdn-cache-control'), 'max-age=300, must-revalidate');
-      assert.equal(headers.get('vercel-cache-tag'), 'portfolio-published-blog');
-    }
+  function cached(headers: Headers) {
+    assert.equal(headers.get('vary'), 'Accept');
+    assert.equal(headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+    assert.equal(headers.get('vercel-cdn-cache-control'), 'max-age=3600, must-revalidate');
+    assert.equal(headers.get('vercel-cache-tag'), 'portfolio-published-blog');
   }
+  for (const path of ['/blog/', '/blog/?page=2', '/post/sample/']) {
+    for (const type of ['text/html', 'application/json']) cached(view(path, 200, { 'Content-Type': type }));
+  }
+  const diagram = '/post/sample/figures/task-lifecycle';
+  const svg = { 'Content-Type': 'image/svg+xml' };
+  cached(view(diagram + '.svg', 200, svg));
+  cached(view(diagram + '-mobile.svg', 200, svg));
   for (const headers of [
+    view(diagram + '.svg?preview=1', 200, svg), view('/post/sample/figures/private.svg', 200, svg),
+    ...[308, 404, 503].map(status => view(diagram + '.svg', status, svg)),
+    view(diagram + '.svg', 200, { 'Content-Type': 'text/html' }),
     ...['/api/content/entries', '/sitemap.xml', '/post/sample/figures/context-architecture.svg',
       '/blog/?refresh=1', '/blog/?page=1&page=2', '/post/sample/?preview=yes'].map(path => view(path)),
     ...[308, 404, 503].map(status => view('/blog/', status)),
