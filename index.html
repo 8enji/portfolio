@@ -113,6 +113,7 @@
     --measure-narrow: 42ch;
 
     /* Motion. */
+    --enter-ease:       cubic-bezier(.23,1,.32,1);
     --dur:              240ms;
     --ease:             cubic-bezier(.2, .7, .2, 1);
     --underline-offset: 0.40em;
@@ -205,8 +206,9 @@
     background: var(--ink);
     transform-origin: left;
     transform: scaleX(0);
-    animation: loading 1.2s ease-out 150ms forwards;
+    animation: loading 1.2s var(--enter-ease) 150ms forwards;
   }
+  body.keyboard #page[aria-busy="true"]::after{ animation: none; transform: none; }
   @keyframes loading{ from{ transform: scaleX(.08); } to{ transform: scaleX(.92); } }
 
   /* The router moves focus to the route's <main tabindex="-1"> on every
@@ -216,7 +218,6 @@
      rectangle pinned to the top of the viewport. Suppress it: this is
      programmatic landmark focus, not user-initiated interaction. */
   main:focus{ outline: none; }
-  .stack > section:focus{ outline: none; }
 
   /* The wordmark and the rail share z-stack rules: both sit under
      the grain (z 5) so the speckle blends over them. */
@@ -231,7 +232,7 @@
      - text-shadow  → soft halo behind the glyphs (the "ink bleed").
                       Sized in em so it scales across heading sizes. */
   .ben, .work h1,
-  .about h1, .blog h1, .socials h1, .section-title,
+  .about h1, .blog h1, .socials h1,
   h1.title{
     -webkit-mask-image: url("/assets/letterpress-mask.d971466ea997e8f2.png"), url("/assets/crackle-mask.486e3fd98cacf6b2.png");
             mask-image: url("/assets/letterpress-mask.d971466ea997e8f2.png"), url("/assets/crackle-mask.486e3fd98cacf6b2.png");
@@ -264,16 +265,10 @@
     letter-spacing: var(--ls-hero);
     font-size: var(--fs-hero);
     text-align: left;
-    user-select: none;
     z-index: 2;
     font-family: 'Drowner', Georgia, serif;
-    white-space: pre-line;
   }
-
-  @media (max-width: 1023px){
-    .home{ min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
-    .home .ben{ position: static; margin-left: -0.25em; }
-  }
+  .ben span{ display: block; white-space: nowrap; }
 
   /* ===================================================== WORK */
   .scroll{
@@ -311,7 +306,7 @@
      names live in the prose; only the page title uses display type. */
   .work > div{ max-width: var(--measure-narrow); font-size: var(--fs-prose); }
   .work-group + .work-group{ margin-top: var(--space-md); }
-  .work-group h2, .work-group h3{
+  .work-group h2{
     margin-bottom: var(--space-sm);
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-size: var(--fs-meta);
@@ -327,7 +322,7 @@
   /* =========================== PRIMARY PAGE TYPOGRAPHY */
   /* All primary pages share one display heading. */
   .work h1,
-  .about h1, .blog h1, .socials h1, .section-title{
+  .about h1, .blog h1, .socials h1{
     font-family: 'Drowner', Georgia, serif;
     font-weight: 400;
     font-size: var(--fs-h1-page);
@@ -615,14 +610,9 @@
 
   /* ===================== LINK RECIPE ==================== */
 
-  /* Single underline recipe across the entire page: text-decoration with
-     a color crossfade. Picked over a scaleX pseudo-element so inline prose
-     links wrap correctly across line breaks. One offset, one thickness,
-     one duration, one easing — every link on the page reads the same.
-
+  /* A color crossfade keeps underlines intact across line breaks.
      Work and About prose links have a visible underline at rest. */
-  a,
-  .rail a{
+  a{
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-decoration-color: transparent;
@@ -631,10 +621,33 @@
   }
   .work-list a,
   .about-copy a{ text-decoration-color: var(--ink-soft); }
-  a:hover,
-  a:focus-visible,
-  .rail a:hover,
-  .rail a:focus-visible{ text-decoration-color: currentColor; }
+  a:hover, a:focus-visible{ text-decoration-color: currentColor; }
+
+  /* Keep the current link identifiable before enhancement and without JS. */
+  .rail:not(:has(.rail-dot)) a[aria-current]{ text-decoration: underline; }
+  .rail-dot{
+    transition-property: none;
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    pointer-events: none;
+  }
+  .socials li a{ display: inline-block; }
+  @media (prefers-reduced-motion: no-preference){
+    body:not(.keyboard) .rail-dot{ transition: transform 320ms var(--enter-ease); }
+  }
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference){
+    body:not(.keyboard) .rail a{ transition: transform 220ms var(--enter-ease); }
+    body:not(.keyboard) .rail a:hover{ transform: translateX(2px); }
+    body:not(.keyboard) .socials li a{
+      transition: transform 240ms var(--enter-ease), text-decoration-color var(--dur) var(--ease);
+    }
+    body:not(.keyboard) .socials li a:hover{ transform: translateX(6px); }
+  }
 
   /* Click flash — text drops 1px and back while the underline stays
      put. The trick: shift the whole link down via `top: 1px`, then
@@ -654,17 +667,6 @@
     }
   }
 
-  /* ================================================ RESPONSIVE TIERS
-     Two breakpoints, three viewport tiers — derived from content's
-     stress points, not device classes:
-       Mobile ≤1023px  — rotated rail can no longer share space with
-                         body at target measure; layout switches to
-                         document-scroll + hamburger overlay.
-       Large  ≥1600px  — desktop type starts feeling underweight
-                         against canvas; type steps up.
-     Type stepped once per tier. Canvas tokens stepped at Mobile.
-     The legacy ≤900px block below is replaced in Tasks 2–4. */
-
   /* --- LARGE (≥1600px) --- type tier overrides --- */
   @media (min-width: 1600px){
     :root{
@@ -676,102 +678,34 @@
     }
   }
 
-  /* --- MOBILE (≤1023px) --- type, canvas, and (legacy) layout overrides --- */
+  /* --- MOBILE (≤1023px) --- */
   @media (max-width: 1023px){
     :root{
-      /* Type tier — stepped, one fixed value per role. */
-      --fs-meta:     12px;
-      --fs-link:     12px;
-      --fs-prose:    18px;
-      --fs-h1-page:  64px;
-      --fs-hero:     108px;
-
-      /* Canvas tier — no rail, so gutter collapses to match pad-x.
-         Fixed pixels (not vw) so margins stay consistent across the
-         360–1023px Mobile range — content edges don't drift. */
-      --canvas-pad-x:  24px;
+      --fs-meta: 12px;
+      --fs-prose: 18px;
+      --fs-h1-page: 64px;
+      --canvas-pad-x: 24px;
       --canvas-gutter: 24px;
-      --page-top-padding: calc(var(--space-lg) + env(safe-area-inset-top, 0px));
     }
 
-    /* Wordmark fills width — no rail gutter to respect. */
-    .ben{ right: auto; }
-
-    /* Scroll containers (Work/blog .scroll, primary-route .stack) use the
-       same fixed-inset + mask model as Desktop. On Mobile the mask
-       is TOP only — the nav bar sits in the fade region, so content
-       scrolling up dissolves behind it. No bottom fade. */
-    .scroll,
-    .stack{
-      position: fixed;
-      inset: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
-      z-index: 1;
-      /* Reduced motion overrides this on the scroll container below. */
-      scroll-behavior: smooth;
-      mask-image: linear-gradient(
-        to bottom,
-        transparent 0,
-        #000 var(--page-top-padding),
-        #000 100%
-      );
-      scrollbar-width: none;
+    .work, .about, .blog, .socials{
+      padding-inline: max(var(--canvas-pad-x), env(safe-area-inset-left, 0px))
+        max(var(--canvas-pad-x), env(safe-area-inset-right, 0px));
+      padding-bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
     }
-    .scroll::-webkit-scrollbar,
-    .stack::-webkit-scrollbar{ display: none; }
-    .scroll-cue{ display: none; }
-
-    /* Work's desktop scroller flows normally inside the mobile stack,
-       where the stack owns scrolling. */
-    .stack > .scroll{
-      position: static;
-      inset: auto;
-      overflow: visible;
-      mask-image: none;
+    .home .ben{
+      font-size: min(31.4vw, 18svh, calc((100vw - 2 * var(--canvas-pad-x)) / 2.76));
     }
-
-    /* Each primary section fills a viewport and centers its content.
-       Taller sections grow naturally inside the shared mobile scroller. */
-    .home, .work, .about, .blog, .socials{
-      padding: var(--page-top-padding) max(var(--canvas-pad-x), env(safe-area-inset-right, 0px))
-        calc(var(--space-lg) + env(safe-area-inset-bottom, 0px)) max(var(--canvas-pad-x), env(safe-area-inset-left, 0px));
+    .work, .about, .socials{
+      --fs-prose: 20px;
+      --fs-h1-page: clamp(80px, 8vw, 122px);
     }
-    .stack{ display: block; }
-    .stack > section:not(.home){
-      min-height: 100svh;
-      display: flex;
+    :is(.work, .about, .socials) h1{
+      line-height: .817;
+      letter-spacing: -.016em;
     }
-
-    /* Center the wordmark in the hero. */
-    .stack > section.home{
-      min-height: 100svh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: flex-start;
-    }
-    .stack > section.home .ben{
-      position: static;
-      left: auto;
-      right: auto;
-      bottom: auto;
-    }
-
-    /* ============ MOBILE REFINEMENTS (baked-in defaults) ============
-       Originally prototyped via the tweak panel; the variants the
-       design landed on are applied unconditionally here. Comments keep
-       the original "fix-*" names so each rule's intent is traceable
-       back to the design review. Four leftover experiments still live
-       in the toggle block below this one. */
-
-    /* hero-clamp + word-tight — scale the wordmark to viewport (76px
-       floor, 108px ceiling) and tighten tracking so "charest" fits
-       inside narrow viewports without clipping. */
-    .ben{
-      font-size: clamp(76px, 28vw, 108px);
-      letter-spacing: -0.04em;
-    }
+    .work p, .about p, .socials ul{ line-height: 1.4; }
+    .socials li a .handle{ font-size: clamp(10px, 3.2vw, 15px); }
 
     /* Content links keep comfortable touch targets. Navigation targets
        are sized in the shared horizontal-header rule below. */
@@ -791,13 +725,7 @@
     }
     .blog li .category{ font-size: 14px; }
 
-    /* prose-tight — body leading 1.45 on mobile (was 1.55). Tighter
-       columns read more poetic; desktop measure stays at 1.55. */
-    .work p,
-    .about p,
-    .blog p{
-      line-height: 1.45;
-    }
+    .blog p{ line-height: 1.45; }
 
     .socials .signoff{
       display: block;
@@ -811,65 +739,94 @@
        less with the letterpress mask on small viewports. */
     body.fix-grain-soft::before{ opacity: 0.45; }
     body.fix-grain-soft::after{ opacity: 0.35; }
-
-    /* scroll-instant — disable smooth-scroll on nav-taps; useful for
-       comparing the 4–5-viewport animated travel against an instant jump. */
-    body.fix-scroll-instant .stack{ scroll-behavior: auto; }
   }
 
-
-  /* Compact single-row header on narrow or short viewports. Its opaque
-     gradient keeps scrolling copy from showing through the navigation.
-     Only 2px of vertical padding surrounds the 44px touch targets. */
+  /* Compact header on narrow or short viewports. */
   @media (max-width: 1023px), (max-height: 600px){
-    /* Safari can use the solid color beyond the painted viewport. Match
-       it at both ends and align the header and paper to the same gradient. */
+    :root{
+      --nav-top: max(3svh, env(safe-area-inset-top, 0px));
+      --nav-gap: 3.2vw;
+    }
+    /* Blend the edges of the fixed paper into Safari chrome. */
     html, body{ background-color: var(--amber); }
     body{
       min-height: 100dvh;
       background-image: none;
       isolation: isolate;
     }
-    .paper, .rail{
+    .paper{
       background-color: var(--amber);
       background-image: linear-gradient(var(--amber), transparent var(--space-lg),
         transparent calc(100% - var(--space-lg)), var(--amber)), var(--bg-gradient);
       background-size: 100% 100vh;
       background-size: 100% 100dvh;
       background-repeat: no-repeat;
-    }
-    .paper{
       display: block;
       position: fixed;
       inset: 0;
       z-index: -1;
       pointer-events: none;
     }
-    .rail, .rail a{ letter-spacing: var(--ls-caps-wide); }
     .rail{
-      top: 0;
-      left: 0;
-      right: 0;
-      padding: calc(env(safe-area-inset-top, 0px) + 2px) max(12px, env(safe-area-inset-right, 0px))
-        2px max(12px, env(safe-area-inset-left, 0px));
+      inset: var(--nav-top) 5vw auto auto;
       transform: none;
       writing-mode: horizontal-tb;
-      gap: 0;
-      flex-wrap: nowrap;
-      justify-content: space-between;
-      border-bottom: 1px solid rgba(10,10,10,.15);
+      gap: var(--nav-gap);
     }
     .rail a{
-      min-width: 44px;
-      line-height: 44px;
-      padding: 0 0.3em;
-      text-align: center;
+      display: grid;
+      place-items: center;
+      height: 44px;
+      padding: 0;
+      font-size: clamp(10px, 2.5vw, 14px);
+      letter-spacing: .06em;
     }
-  }
+    .rail a::before{
+      content: "";
+      position: absolute;
+      /* Leave room for the 2px pointer shift between adjacent targets. */
+      inset: 0 calc(1px - var(--nav-gap) / 2);
+    }
+    .home{
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-left: max(var(--canvas-pad-x), env(safe-area-inset-left, 0px));
+    }
+    .home .ben{
+      position: static;
+      margin-left: -.25em;
+      padding-right: 0;
+      line-height: .817;
+      letter-spacing: -.016em;
+    }
 
-  @media (max-width: 360px){
-    .rail, .rail a{ font-size: 11px; letter-spacing: .1em; }
-    .rail a{ padding-inline: 3px; }
+    /* Auto margins on the inner column collapse when the copy overflows. */
+    .about, .work, .socials, .blog{
+      position: fixed;
+      inset: 0;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-top: calc(var(--nav-top) + 98px);
+      scroll-padding-top: calc(var(--nav-top) + 90px);
+      mask-image: linear-gradient(transparent calc(var(--nav-top) + 52px), #000 calc(var(--nav-top) + 88px));
+      scrollbar-width: none;
+    }
+    :is(.about, .work, .socials, .blog)::-webkit-scrollbar, .scroll-cue{ display: none; }
+  }
+  @media (max-width: 335px){
+    :root{ --nav-gap: 2.6vw; }
+  }
+  @media (max-height: 550px) and (orientation: landscape){
+    :root{
+      --nav-top: max(10px, env(safe-area-inset-top, 0px));
+      --nav-gap: 2.7vw;
+    }
+    .rail a{ font-size: 10px; }
+    .home .ben{ font-size: 22svh; }
   }
 
   /* ================================================ TWEAK PANEL */
@@ -954,7 +911,6 @@
 
   /* ================================================ A11Y */
   @media (prefers-reduced-motion: reduce) {
-    .scroll, .stack{ scroll-behavior: auto !important; }
     *, *::before, *::after {
       transition-duration: 0.01ms !important;
       animation-duration: 0.01ms !important;
@@ -974,8 +930,7 @@
   <a href="/socials/" data-route="socials">Socials</a>
 </nav>
 
-<div id="page"><main class="home"><h1 class="ben">ben
-charest</h1></main></div>
+<div id="page"><main class="home"><h1 class="ben" aria-label="ben charest"><span>ben</span> <span>charest</span></h1></main></div>
 <div id="scroll-cue" class="scroll-cue" hidden aria-hidden="true">Scroll to explore ↓</div>
 
 <aside id="tweak" hidden aria-label="Tweak panel">
@@ -993,15 +948,14 @@ charest</h1></main></div>
 
   <header>experiments</header>
   <label class="fix"><input type="checkbox" data-fix="grain-soft"><span>grain-soft</span><em>softer grain layers</em></label>
-  <label class="fix"><input type="checkbox" data-fix="scroll-instant"><span>scroll-instant</span><em>no smooth scroll on tap</em></label>
 
   <footer>press ` to hide</footer>
 </aside>
 
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.d2ca7dc725415c30.js"></script>
-<script defer src="/assets/pages.0ebd9d49153ccc5f.js"></script>
-<script defer src="/assets/navigation.d0ba69b0aad449fc.js"></script>
+<script defer src="/assets/pages.0d7426061fdf7764.js"></script>
+<script defer src="/assets/navigation.bb758ade0b84fd10.js"></script>
 
 <!-- ==================== CLICK FLASH ==================== -->
 <script>
@@ -1011,7 +965,7 @@ charest</h1></main></div>
   // are wiped on navigation, but this listener lives on the document.
   document.addEventListener('click', function (e) {
     const a = e.target.closest('a[href]');
-    if (!a) return;
+    if (!a || a.closest('.rail')) return;
     a.classList.add('clicked');
     setTimeout(function () { a.classList.remove('clicked'); }, DUR_MS);
   });
@@ -1047,7 +1001,7 @@ charest</h1></main></div>
      panel, so toggles always read what the CSS is doing. */
   /* Storage key versioned (v2) so the old v1 entries — which held the
      9 toggles that are now baked-in defaults — don't re-apply stale
-     state. The 4 remaining experiments start fresh. */
+     state. */
   const FIX_STORE_KEY = 'mobile-fixes-v2';
   const fixInputs = panel.querySelectorAll('input[type="checkbox"][data-fix]');
   function loadFixState() {

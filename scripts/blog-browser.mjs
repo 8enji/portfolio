@@ -59,8 +59,10 @@ async function journey(width, verify, recordings, replayMs) {
     if (mobile) await link.tap({ noWaitAfter: true });
     else await link.click({ noWaitAfter: true });
     await page.waitForFunction(selector => {
-      const rect = document.querySelector(selector)?.getBoundingClientRect();
+      const title = document.querySelector(selector);
+      const rect = title?.getBoundingClientRect();
       return rect && rect.top < innerHeight && rect.bottom > 0 &&
+        Number(getComputedStyle(title.closest('li') ?? title).opacity) > 0.5 &&
         Number(getComputedStyle(document.getElementById('page')).opacity) > 0.5;
     }, title);
     const elapsed = await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() =>
@@ -153,17 +155,26 @@ async function journey(width, verify, recordings, replayMs) {
     assert.ok(Math.abs(await position() - end) < 2, 'Back should undo the jump to the top');
     await page.locator('.signoff a[href="/blog/"]').click();
     await page.waitForSelector('.blog .title');
+    assert.equal(await page.locator('.rail-dot').count(), 1);
+    await page.locator('[data-route=work]').click();
+    await page.waitForSelector('main.work');
+    assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'work');
     if (mobile) {
       await page.locator('[data-route=home]').tap();
       await page.locator('[data-route=blog]').tap();
       await page.waitForURL('**/blog/');
       await page.goBack();
-      await page.waitForFunction(() => document.querySelector('.stack')?.scrollTop === 0);
+      await page.waitForSelector('main.home');
+      assert.equal(await page.locator('main').count(), 1);
+      assert.equal(await page.evaluate(() => window.scrollY), 0);
+      assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'home');
       await page.goForward();
-      await page.waitForSelector('body[data-page=blog]');
+      await page.waitForSelector('main.blog .title');
+      const index = await page.locator('main.blog').elementHandle();
       const fetches = requests.filter(t => t === 'fetch').length;
       await page.setViewportSize({ width: 1366, height: 844 });
-      await page.waitForSelector('main.blog');
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.rail')).writingMode === 'vertical-rl');
+      assert.ok(await index.evaluate(el => el.isConnected), 'Resize should preserve the mounted index');
       assert.equal(requests.filter(t => t === 'fetch').length, fetches, 'resize should be local');
     }
     assert.equal(requests.filter(t => t === 'document').length, 1);
@@ -203,7 +214,7 @@ async function checkPrefetch() {
   await page.close();
 }
 
-// A slow index must not hold up navigation within the mobile stack.
+// A slow index must not hijack a later tap, even after resizing and scrolling.
 async function checkMobileScroll() {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   page.setDefaultTimeout(5000);
@@ -216,22 +227,41 @@ async function checkMobileScroll() {
     await page.goto(origin);
     await page.evaluate(() => document.fonts.ready);
     await page.locator('[data-route=blog]').tap();
-    const stack = page.locator('.stack');
-    await page.waitForFunction(() => {
-      const top = document.querySelector('.stack').scrollTop;
-      return top > 0 && top < document.getElementById('blog').offsetTop;
+    await page.waitForSelector('#page[aria-busy=true]', { state: 'attached' });
+    await page.setViewportSize({ width: 320, height: 568 });
+    const tap = key => page.locator(`[data-route=${key}]`).tap();
+    await tap('work');
+    const work = page.locator('main.work');
+    await work.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.locator('main').count(), 1);
+    const offset = await work.evaluate(el => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
     });
-    await page.waitForFunction(() => Math.abs(document.getElementById('blog').getBoundingClientRect().top) < 1);
-    assert.equal(new URL(page.url()).pathname, '/blog/');
-    assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'blog');
-
-    // Scroll back immediately, before the list arrives.
-    await stack.evaluate(el => el.scrollTo({ top: document.getElementById('work').offsetTop, behavior: 'instant' }));
-    await page.waitForURL('**/work/');
+    assert.ok(offset > 0, 'Work should scroll on a small phone');
+    const response = page.waitForResponse('**/blog/');
     held.resolve();
-    await page.waitForSelector('.blog .title');
-    assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'work');
+    await (await response).finished();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(new URL(page.url()).pathname, '/work/');
+    assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'work');
+    assert.equal(await work.evaluate(el => el.scrollTop), offset);
+    assert.equal(await page.locator('#page[aria-busy]').count(), 0);
+
+    await tap('socials');
+    await tap('work');
+    assert.equal(await work.evaluate(el => el.scrollTop), 0, 'A fresh visit starts at the top');
+    await page.goBack();
+    await page.waitForSelector('main.socials');
+    await page.goBack();
+    await work.waitFor();
+    assert.equal(await work.evaluate(el => el.scrollTop), offset, 'Back restores the previous visit');
+    await page.goForward();
+    await page.waitForSelector('main.socials');
+    await page.goForward();
+    assert.equal(await work.evaluate(el => el.scrollTop), 0);
+    assert.equal(await page.locator('.rail-dot').count(), 1);
   } finally {
     held.resolve();
     await page.close();

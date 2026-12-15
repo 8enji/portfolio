@@ -17,8 +17,8 @@ The build hashes scripts, textures, icons, fonts and the social preview into
 server-rendered pages use the same manifest. Fontsource provides Archivo Black,
 Newsreader and JetBrains Mono locally, with Unicode subsets and font licenses.
 The shared server renders `/blog/`, `/post/<slug>/`, article figures, and
-`/sitemap.xml` at request time. The mobile stack loads the same blog list as it
-approaches the viewport. The remaining pages work without a database.
+`/sitemap.xml` at request time. Mobile and desktop navigation both mount one page at a time.
+The remaining pages work without a database.
 
 ## Blog
 

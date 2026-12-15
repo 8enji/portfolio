@@ -10,8 +10,8 @@
     "crackle-mask.png": "/assets/crackle-mask.486e3fd98cacf6b2.png",
     "fonts/Drowner-Free.otf": "/assets/Drowner-Free.6a47bbec31a3c35b.otf",
     "content.js": "/assets/content.d2ca7dc725415c30.js",
-    "navigation.js": "/assets/navigation.d0ba69b0aad449fc.js",
-    "pages.js": "/assets/pages.0ebd9d49153ccc5f.js"
+    "navigation.js": "/assets/navigation.bb758ade0b84fd10.js",
+    "pages.js": "/assets/pages.0d7426061fdf7764.js"
   },
   "fontFaces": [
     "@font-face{font-family:'Archivo Black';font-style:normal;font-weight:400;font-display:swap;src:url(\"/assets/archivo-black-latin-ext-400-normal.a69dfe4ff8ea7fd2.woff2\") format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}",

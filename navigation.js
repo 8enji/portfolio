@@ -1,14 +1,11 @@
 (function () {
   const mount = document.getElementById('page');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const cs = getComputedStyle(document.documentElement);
-  const DUR_MS = parseFloat(cs.getPropertyValue('--dur'));
-  const EASE   = cs.getPropertyValue('--ease').trim();
+  const compact = window.matchMedia('(max-width: 1023px), (max-height: 600px)');
+  const ease = getComputedStyle(document.documentElement).getPropertyValue('--enter-ease').trim();
   const aboutFonts = ['1em Newsreader', 'italic 1em Newsreader'];
-  const mobile = window.matchMedia('(max-width: 1023px)');
   const accept = 'application/vnd.bencharest.page+json';
   let pending;
-  let blogObserver;
   let readerEvents;
 
   // Resolve relative links and images only once the destination URL is current.
@@ -30,8 +27,7 @@
     return { ...data, main, destination, ok: response.ok };
   }
 
-  // Share the request, never a mounted DOM tree. The mobile stack moves
-  // children out of <main>, so every consumer needs its own copy.
+  // Share the request, never a mounted DOM tree.
   const views = new Map();
   function rememberView(path, request) {
     const entry = { request, expires: Date.now() + 30_000 };
@@ -86,34 +82,6 @@
     }, { passive: true, signal });
   }
 
-  // Passive scrolling and explicit navigation share the same list request.
-  async function loadBlog(entries) {
-    try {
-      const { main } = await requestView('/blog/');
-      const list = main.querySelector('.entries');
-      if (!list) throw new Error('Missing blog list');
-      if (!entries.isConnected) return;
-      entries.replaceWith(list.cloneNode(true));
-      if (document.body.dataset.page === 'blog') prefetchFirstPost();
-    } catch {
-      if (entries.hasAttribute('aria-live')) {
-        entries.innerHTML = '<p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p>';
-      }
-    }
-  }
-
-  function observeBlog() {
-    blogObserver?.disconnect();
-    const entries = mount.querySelector('.blog .entries[aria-live]');
-    if (!entries) return;
-    blogObserver = new IntersectionObserver(([entry], observer) => {
-      if (!entry.isIntersecting || !entries.isConnected) return;
-      observer.disconnect();
-      loadBlog(entries);
-    }, { rootMargin: '300px 0px' });
-    blogObserver.observe(entries);
-  }
-
   function updateMetadata(key, data) {
     const meta = data?.meta ?? Portfolio.metadata(key);
     document.title = meta.title;
@@ -130,57 +98,87 @@
     document.getElementById('structured-data').textContent = JSON.stringify(data?.structuredData ?? Portfolio.structuredData(key));
   }
 
-  function isMobile() {
-    return mobile.matches;
-  }
-
   function updateScrollCue() {
     const scroller = mount.querySelector('.scroll');
-    document.getElementById('scroll-cue').hidden = isMobile() || !scroller ||
+    document.getElementById('scroll-cue').hidden = compact.matches || !scroller ||
       scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
   }
 
-  // Compose all five primary routes into one stack. Each section gets:
-  //   - id matching the route key (used by scroll-spy + scrollIntoView)
-  //   - className from the per-route renderer (preserves .home/.scroll/etc.)
-  //   - innerHTML from the per-route renderer
-  // We strip the outer <main> the renderer produces and re-wrap as <section>.
-  const STACK_KEYS = Portfolio.keys;
+  let entrances = [];
+  function settleText() {
+    for (const animation of entrances) animation.cancel();
+    entrances = [];
+  }
 
-  function buildStack(blog) {
-    const stack = document.createElement('main');
-    stack.className = 'stack';
-    STACK_KEYS.forEach(function (key) {
-      const rendered = key === 'blog' && blog ? blog : parseMain(Portfolio.render(key));
-      const sec = document.createElement('section');
-      sec.id = key;
-      sec.className = rendered.className;
-      sec.append(...rendered.childNodes);
-      if (key !== 'home') {
-        const heading = sec.querySelector('h1');
-        const h2 = document.createElement('h2');
-        h2.className = 'section-title';
-        h2.textContent = heading.textContent;
-        heading.replaceWith(h2);
-        sec.querySelectorAll('.work-group h2').forEach(function (heading) {
-          const h3 = document.createElement('h3');
-          h3.id = heading.id;
-          h3.textContent = heading.textContent;
-          heading.replaceWith(h3);
-        });
-      }
-      stack.appendChild(sec);
-    });
-    return stack;
+  function enter(main, initial) {
+    if (reduceMotion.matches || document.body.classList.contains('keyboard')) return;
+    const items = main.querySelectorAll(
+      '.ben span, h1:not(.ben), p, .work-group h2, .entries li, .socials li, .signoff'
+    );
+    const duration = initial ? 600 : 320;
+    const stagger = initial ? 65 : 32;
+    const visible = Array.from(items).filter(item => item.getClientRects().length);
+    for (const item of visible) {
+      entrances.push(item.animate([
+        { opacity: 0, transform: 'translateX(-.17em)' },
+        { opacity: 1, transform: 'none' },
+      ], { duration, delay: Math.min(entrances.length, 5) * stagger, easing: ease, fill: 'backwards' }));
+    }
+  }
+
+  window.addEventListener('keydown', () => {
+    document.body.classList.add('keyboard');
+    settleText();
+  });
+  function usePointer() {
+    document.body.classList.remove('keyboard');
+  }
+  window.addEventListener('pointerdown', usePointer);
+  window.addEventListener('pointermove', usePointer);
+  reduceMotion.addEventListener('change', settleText);
+
+  let dotTarget;
+  const dot = document.createElement('span');
+  dot.className = 'rail-dot';
+  dot.setAttribute('aria-hidden', 'true');
+
+  // Layout offsets exclude the link's hover transform. Set the initial
+  // position before inserting the dot, including on return from a post.
+  function pointTo(link) {
+    dotTarget = link;
+    dot.hidden = !link;
+    if (!link) return;
+    const x = link.offsetLeft + (compact.matches ? link.offsetWidth / 2 : -6);
+    const y = link.offsetTop + (compact.matches ? link.offsetHeight + 1 : link.offsetHeight / 2);
+    dot.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  function pointToCurrent() {
+    pointTo(document.querySelector('.rail a[aria-current="page"]'));
   }
 
   function updateRailCurrent(active) {
-    document.querySelectorAll('.rail a').forEach(function (a) {
-      const isActive = a.dataset.route === active;
-      a.classList.toggle('current', isActive);
-      if (isActive) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
-    });
+    const rail = document.getElementById('primary-nav');
+    if (!rail) {
+      dotTarget = null;
+      return;
+    }
+    for (const link of rail.querySelectorAll('a')) {
+      const isActive = link.dataset.route === active;
+      link.classList.toggle('current', isActive);
+      if (isActive) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+      if (!dot.isConnected) {
+        link.addEventListener('pointerenter', event => {
+          if (event.pointerType === 'mouse') pointTo(link);
+        });
+        link.addEventListener('pointerleave', pointToCurrent);
+        link.addEventListener('focus', () => pointTo(link));
+        link.addEventListener('blur', pointToCurrent);
+      }
+    }
+    pointToCurrent();
+    if (!dot.isConnected) rail.append(dot);
   }
 
   function rewriteExternalLinks() {
@@ -192,105 +190,26 @@
     });
   }
 
-  // We drive the stack scroller directly instead of scrollIntoView —
-  // scrollIntoView's smooth behavior on a non-root container is flaky
-  // across browsers (e.g. Chrome silently no-ops some adjacent jumps).
-  // Suppress scroll-spy while a smooth scroll is in flight: the spy and
-  // show() both write to the active rail link, and the spy fires for
-  // every section the slab crosses during the animation — left
-  // unsuppressed it can overwrite the destination set by show().
-  function scrollToSection(key, opts) {
-    const target = document.getElementById(key);
-    const stack = mount.querySelector('.stack');
-    if (!target || !stack) return;
-    const instant = reduceMotion.matches || (opts && opts.instant);
-    const top = Math.min(target.offsetTop, stack.scrollHeight - stack.clientHeight);
-    spyLock = !instant && Math.abs(stack.scrollTop - top) >= 1;
-    stack.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
-  }
-
-  let scrollSpy = null;
-  let spyLock = false;
-
-  // Section becomes "active" when its top crosses the middle of the
-  // viewport. rootMargin of `-50% 0px -49% 0px` creates a ~1%-tall
-  // slab at the vertical midpoint; exactly one section intersects it
-  // at any scroll position, which makes the transition unambiguous.
-  function attachScrollSpy() {
-    if (scrollSpy) scrollSpy.disconnect();
-    // The .stack is now a contained scroll container (fixed inset:0 on
-    // Mobile), so the IO root must be the .stack — not the document
-    // viewport, which doesn't scroll.
-    const stackEl = mount.querySelector('.stack');
-    if (!stackEl) return;
-    scrollSpy = new IntersectionObserver(function (entries) {
-      if (spyLock || pending || !stackEl.isConnected) return;
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        const key = entry.target.id;
-        updateRailCurrent(key);
-        // Scrolling keeps the address and metadata aligned with the section.
-        const pathname = Portfolio.path(key);
-        if (location.pathname !== pathname) {
-          history.replaceState(history.state, '', pathname);
-          current = pathname;
-          document.body.dataset.page = key;
-          updateMetadata(key);
-          if (key === 'blog') prefetchFirstPost();
-        }
-      });
-    }, { root: stackEl, rootMargin: '-50% 0px -49% 0px', threshold: 0 });
-    function observeSections() {
-      for (const section of stackEl.children) scrollSpy.observe(section);
-    }
-    function resumeScrollSpy() {
-      if (!spyLock || !stackEl.isConnected) return;
-      spyLock = false;
-      // Recheck the visible section even if a gesture interrupted the jump.
-      scrollSpy.disconnect();
-      observeSections();
-    }
-    if ('onscrollend' in stackEl) {
-      stackEl.addEventListener('scrollend', resumeScrollSpy);
-    } else {
-      // Older browsers report only the individual scroll events.
-      let timer;
-      stackEl.addEventListener('scroll', () => {
-        if (!spyLock) return;
-        clearTimeout(timer);
-        timer = setTimeout(resumeScrollSpy, 100);
-      });
-    }
-    observeSections();
-  }
-
   function position() {
-    const stack = mount.querySelector('.stack');
-    const section = stack && document.getElementById(document.body.dataset.page);
     return {
-      // During a smooth jump the stack can still be several sections away.
-      offset: section ? Math.max(0, Math.min(stack.scrollTop - section.offsetTop,
-        section.offsetHeight - stack.clientHeight)) : mount.querySelector('.scroll, .reader')?.scrollTop,
+      offset: mount.querySelector('main')?.scrollTop ?? 0,
+      reader: mount.querySelector('.reader')?.scrollTop ?? 0,
       y: window.scrollY,
     };
   }
 
   function restorePosition(saved) {
     if (!saved) return;
-    const stack = mount.querySelector('.stack');
-    if (stack) {
-      const section = document.getElementById(document.body.dataset.page);
-      stack.scrollTo({ top: section.offsetTop + (saved.offset ?? 0), behavior: 'instant' });
-    } else {
-      mount.querySelector('.scroll, .reader')?.scrollTo({ top: saved.offset ?? 0, behavior: 'instant' });
-    }
+    mount.firstElementChild.scrollTop = saved.offset;
+    const reader = mount.querySelector('.reader');
+    if (reader) reader.scrollTop = saved.reader;
     window.scrollTo(0, saved.y);
   }
 
   function show(key, main, { initial = false, data, restore } = {}) {
+    settleText();
     readerEvents?.abort();
     const post = key === 'post';
-    const stacked = isMobile() && Portfolio.keys.includes(key) && !(key === 'blog' && location.search);
     const nav = document.getElementById('primary-nav');
     if (post) nav?.remove();
     else if (!nav) mount.insertAdjacentHTML('beforebegin', Portfolio.navigation(key));
@@ -298,50 +217,24 @@
     updateRailCurrent(key);
     if (!initial) updateMetadata(key, data);
 
-    let focus;
-    if (stacked) {
-      let stack = mount.querySelector('.stack');
-      const justMounted = !stack;
-      const blog = key === 'blog';
-      if (!stack) {
-        stack = buildStack(blog ? main : null);
-        mount.replaceChildren(stack);
-        attachScrollSpy();
-        observeBlog();
-      } else if (blog) {
-        blogObserver?.disconnect();
-        const entries = stack.querySelector('.blog .entries');
-        if (data) entries.replaceWith(main.querySelector('.entries'));
-        else loadBlog(entries);
-      }
-      focus = document.getElementById(key);
-      scrollToSection(key, { instant: initial || justMounted || !!restore });
-    } else {
-      scrollSpy?.disconnect();
-      blogObserver?.disconnect();
-      if (!initial && key === 'about' && !aboutFonts.every(font => document.fonts.check(font))) {
-        main.classList.add('use-fallback');
-      }
-      if (main !== mount.firstElementChild) mount.replaceChildren(main);
-      if (post) connectReader(main.querySelector('.reader'));
-      if (main.querySelector('.entries[aria-live]')) observeBlog();
-      if (main.matches('.scroll')) main.addEventListener('scroll', updateScrollCue, { passive: true });
-      focus = main;
-      if (!initial && !data && !reduceMotion.matches) {
-        mount.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR_MS, easing: EASE });
-      }
+    if (!initial && !compact.matches && key === 'about' && !aboutFonts.every(font => document.fonts.check(font))) {
+      main.classList.add('use-fallback');
     }
+    if (main !== mount.firstElementChild) mount.replaceChildren(main);
+    if (post) connectReader(main.querySelector('.reader'));
+    if (main.matches('.scroll')) main.addEventListener('scroll', updateScrollCue, { passive: true });
+    if (Portfolio.keys.includes(key)) enter(main, initial);
     rewriteExternalLinks();
-    updateScrollCue();
     if (key === 'blog') prefetchFirstPost();
     if (key === 'post') prefetch('/blog/');
     if (!initial) {
       if (restore) restorePosition(restore);
       else window.scrollTo(0, 0);
-      focus.tabIndex = -1;
-      focus.focus({ preventScroll: true });
+      main.tabIndex = -1;
+      main.focus({ preventScroll: true });
       if (location.hash && !restore) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
+    updateScrollCue();
   }
 
   function route(url) {
@@ -371,10 +264,7 @@
     try {
       let key = route(url);
       let data;
-      // The mobile stack already contains Blog. Scroll now and fill in
-      // its list independently, without letting a late response navigate.
-      const inStack = key === 'blog' && !url.search && mode !== 'pop' && mount.querySelector('.stack');
-      if (key === 'post' || (key === 'blog' && !inStack)) {
+      if (key === 'post' || key === 'blog') {
         mount.setAttribute('aria-busy', 'true');
         data = await requestView(url.pathname + url.search);
         if (pending !== navigation) return;
@@ -447,24 +337,22 @@
     navigate(new URL(location.href), 'pop');
   });
   window.addEventListener('hashchange', migrateHash);
-  mobile.addEventListener('change', () => {
-    const key = document.body.dataset.page;
-    if (!Portfolio.keys.includes(key) || (key === 'blog' && location.search)) return;
-    // Reflow the visible page immediately, even during a network request.
-    const main = parseMain(Portfolio.render(key));
-    if (key === 'blog') main.querySelector('.entries').replaceWith(mount.querySelector('.blog .entries'));
-    show(key, main, { initial: true });
-  });
-  window.addEventListener('resize', updateScrollCue);
+  function refreshLayout() {
+    pointTo(dotTarget);
+    updateScrollCue();
+  }
+  window.addEventListener('resize', refreshLayout);
+  window.addEventListener('orientationchange', refreshLayout);
+  document.fonts.addEventListener('loadingdone', refreshLayout);
   window.addEventListener('load', () => {
     if (Portfolio.keys.includes(document.body.dataset.page) && document.body.dataset.page !== 'blog') {
       prefetch('/blog/');
     }
     // Warm About's fonts on desktop to preserve line breaks on the first visit.
-    if (!isMobile() && document.body.dataset.page !== 'post') {
+    if (!compact.matches && document.body.dataset.page !== 'post') {
       Promise.allSettled(aboutFonts.map(font => document.fonts.load(font)));
     }
-    document.fonts.ready.then(updateScrollCue);
+    document.fonts.ready.then(refreshLayout);
   });
   // Reuse the server-rendered index for the first trip back from an article.
   if (document.body.dataset.page === 'blog' && !location.search) {
