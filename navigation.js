@@ -18,8 +18,8 @@
     return template.content.firstElementChild;
   }
 
-  async function fetchView(url, signal) {
-    const response = await fetch(url, { headers: { Accept: accept }, cache: 'no-store', signal });
+  async function fetchView(url, priority) {
+    const response = await fetch(url, { headers: { Accept: accept }, cache: 'no-store', priority });
     const destination = new URL(response.url);
     if (destination.origin !== location.origin || !response.headers.get('content-type')?.startsWith('application/json')) {
       throw new Error('Expected a local page');
@@ -27,7 +27,37 @@
     const data = await response.json();
     const main = parseMain(data.main);
     if (!main?.matches('main') || !data.meta || !data.structuredData) throw new Error('Invalid page');
-    return { ...data, main, destination };
+    return { ...data, main, destination, ok: response.ok };
+  }
+
+  // Share the request, never a mounted DOM tree. The mobile stack moves
+  // children out of <main>, so every consumer needs its own copy.
+  const views = new Map();
+  function rememberView(path, request) {
+    const entry = { request, expires: Date.now() + 30_000 };
+    views.set(path, entry);
+    if (views.size > 6) views.delete(views.keys().next().value);
+    function discard() {
+      if (views.get(path) === entry) views.delete(path);
+    }
+    request.then(data => { if (!data.ok) discard(); }, discard);
+    return request;
+  }
+
+  function requestView(path, priority = 'auto') {
+    const cached = views.get(path);
+    if (cached && cached.expires > Date.now()) return cached.request;
+    return rememberView(path, fetchView(path, priority));
+  }
+
+  function prefetch(path) {
+    const connection = navigator.connection;
+    if (!path || document.hidden || connection?.saveData || connection?.effectiveType?.includes('2g')) return;
+    requestView(path, 'low');
+  }
+
+  function prefetchFirstPost() {
+    prefetch(mount.querySelector('.blog .entries a.title')?.getAttribute('href'));
   }
 
   function connectReader(reader) {
@@ -56,8 +86,7 @@
     }, { passive: true, signal });
   }
 
-  // Passive scrolling into the mobile list should not wake the database
-  // until the section is close. Explicit navigations fetch their own view.
+  // Passive scrolling and explicit navigation share the same list request.
   function observeBlog() {
     blogObserver?.disconnect();
     const entries = mount.querySelector('.blog .entries[aria-live]');
@@ -66,10 +95,11 @@
       if (!entry.isIntersecting || !entries.isConnected) return;
       observer.disconnect();
       try {
-        const { main } = await fetchView('/blog/');
+        const { main } = await requestView('/blog/');
         const list = main.querySelector('.entries');
         if (!list) throw new Error('Missing blog list');
-        entries.replaceWith(list);
+        entries.replaceWith(list.cloneNode(true));
+        if (document.body.dataset.page === 'blog') prefetchFirstPost();
       } catch {
         entries.innerHTML = '<p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p>';
       }
@@ -208,6 +238,7 @@
           current = pathname;
           document.body.dataset.page = key;
           updateMetadata(key);
+          if (key === 'blog') prefetchFirstPost();
         }
       });
     }, { root: stackEl, rootMargin: '-50% 0px -49% 0px', threshold: 0 });
@@ -283,6 +314,8 @@
     }
     rewriteExternalLinks();
     updateScrollCue();
+    if (key === 'blog') prefetchFirstPost();
+    if (key === 'post') prefetch('/blog/');
     if (!initial) {
       if (restore) restorePosition(restore);
       else window.scrollTo(0, 0);
@@ -313,18 +346,19 @@
   }
 
   async function navigate(url, mode = 'push') {
-    pending?.abort();
-    const controller = new AbortController();
-    pending = controller;
+    // Supersede the navigation without aborting a shared request.
+    const navigation = {};
+    pending = navigation;
     try {
       let key = route(url);
       let data;
       if (key === 'post' || key === 'blog') {
         mount.setAttribute('aria-busy', 'true');
-        data = await fetchView(url, controller.signal);
-        if (controller.signal.aborted) return;
-        data.destination.hash = url.hash;
-        url = data.destination;
+        data = await requestView(url.pathname + url.search);
+        if (pending !== navigation) return;
+        const destination = new URL(data.destination);
+        destination.hash = url.hash;
+        url = destination;
         key = data.key;
       }
       if (mode === 'push') {
@@ -337,17 +371,26 @@
       }
       const restore = mode === 'pop' ? positions.get(activeId) : null;
       current = location.pathname + location.search;
-      show(key, data?.main ?? parseMain(Portfolio.render(key)), { data, restore });
+      show(key, data?.main.cloneNode(true) ?? parseMain(Portfolio.render(key)), { data, restore });
     } catch {
       // Ordinary links and the complete server response remain the fallback.
-      if (!controller.signal.aborted) location.assign(url);
+      if (pending === navigation) location.assign(url);
     } finally {
-      if (pending === controller) {
+      if (pending === navigation) {
         pending = null;
         mount.removeAttribute('aria-busy');
       }
     }
   }
+
+  function prefetchLink(event) {
+    const link = event.target.closest('a[href]');
+    if (!link || link.origin !== location.origin || link.hash || link.target) return;
+    if (link.pathname === '/blog/' || route(link) === 'post') prefetch(link.pathname + link.search);
+  }
+  document.addEventListener('pointerover', prefetchLink);
+  document.addEventListener('focusin', prefetchLink);
+  document.addEventListener('pointerdown', prefetchLink);
 
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
@@ -372,7 +415,8 @@
     if (location.hash.startsWith('#/')) return;
     // Native in-page anchors should not reload the article.
     if (current === location.pathname + location.search) {
-      pending?.abort();
+      pending = null;
+      mount.removeAttribute('aria-busy');
       activeId = history.state?.id ?? newId();
       history.replaceState({ id: activeId }, '');
       restorePosition(positions.get(activeId));
@@ -391,6 +435,9 @@
   });
   window.addEventListener('resize', updateScrollCue);
   window.addEventListener('load', () => {
+    if (Portfolio.keys.includes(document.body.dataset.page) && document.body.dataset.page !== 'blog') {
+      prefetch('/blog/');
+    }
     // The nonblocking font stylesheet is now active. Warm About on desktop
     // so its first visit can keep the intended line breaks.
     if (!isMobile() && document.body.dataset.page !== 'post') {
@@ -398,5 +445,13 @@
     }
     document.fonts.ready.then(updateScrollCue);
   });
+  // Reuse the server-rendered index for the first trip back from an article.
+  if (document.body.dataset.page === 'blog' && !location.search) {
+    rememberView('/blog/', Promise.resolve({
+      key: 'blog', ok: true, destination: new URL(location.href),
+      main: mount.firstElementChild.cloneNode(true),
+      meta: Portfolio.metadata('blog'), structuredData: Portfolio.structuredData('blog'),
+    }));
+  }
   if (!migrateHash()) show(document.body.dataset.page, mount.firstElementChild, { initial: true });
 })();

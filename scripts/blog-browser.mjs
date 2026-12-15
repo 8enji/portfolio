@@ -1,5 +1,5 @@
 // Read-only. Run against a built server with at least one published post.
-// --baseline collects the same timings on the old multi-document site.
+// --baseline collects the same timings on older builds without behavior checks.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
@@ -7,6 +7,7 @@ const origin = process.env.BLOG_ORIGIN ?? 'http://127.0.0.1:3000';
 const runs = Number(process.env.RUNS ?? 5);
 const latency = Number(process.env.LATENCY_MS ?? 100);
 const baseline = process.argv.includes('--baseline');
+const fromHome = process.argv.includes('--from-home');
 const browser = await chromium.launch({ channel: 'chromium' });
 
 async function journey(width, verify) {
@@ -14,8 +15,12 @@ async function journey(width, verify) {
   const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile });
   page.setDefaultTimeout(10000);
   const requests = [];
+  const fragments = [];
   const errors = [];
-  page.on('request', r => requests.push(r.resourceType()));
+  page.on('request', r => {
+    requests.push(r.resourceType());
+    if (r.resourceType() === 'fetch') fragments.push(new URL(r.url()).pathname);
+  });
   page.on('pageerror', e => errors.push(e.message));
   const session = await page.context().newCDPSession(page);
   await session.send('Network.emulateNetworkConditions', {
@@ -41,11 +46,19 @@ async function journey(width, verify) {
     return elapsed;
   }
 
-  await page.goto(new URL('/blog/', origin).href);
+  await page.goto(new URL(fromHome ? '/' : '/blog/', origin).href);
+  let blog;
+  if (fromHome) {
+    await page.waitForTimeout(500);
+    if (verify) assert.ok(fragments.includes('/blog/'), 'Start loading the index before a tap');
+    blog = await follow('[data-route=blog]', '.blog .title');
+  }
   await page.waitForSelector('.blog .title');
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(150);
   const fcp = await page.evaluate(() => performance.getEntriesByName('first-contentful-paint')[0]?.startTime);
+  if (verify) assert.ok(fragments.includes(await page.locator('.blog .title').first().getAttribute('href')),
+    'Start loading the first post before a tap');
   const post = await follow('.blog .title', '.post .title');
   const path = new URL(page.url()).pathname;
   assert.match(path, /^\/post\//);
@@ -53,7 +66,8 @@ async function journey(width, verify) {
   assert.equal(new URL(await page.locator('[rel=canonical]').getAttribute('href')).pathname, path);
   const back = await follow('.post-back', '.blog .title');
   assert.doesNotMatch(await page.locator('#structured-data').textContent(), /BlogPosting/);
-  const stats = { width, fcp, post, back, documents: requests.filter(type => type === 'document').length, requests: requests.length };
+  const stats = { width, fcp, ...(fromHome && { blog }), post, back,
+    documents: requests.filter(type => type === 'document').length, requests: requests.length };
   if (!baseline) assert.equal(stats.documents, 1);
 
   if (verify) {
@@ -69,6 +83,8 @@ async function journey(width, verify) {
     await page.goForward();
     await page.waitForSelector('.reader');
     assert.ok(Math.abs(await position() - offset) < 2, 'Forward should restore reading position');
+    assert.equal(fragments.filter(url => url === '/blog/').length, fromHome ? 1 : 0, 'Reuse the index');
+    assert.equal(fragments.filter(url => url === path).length, 1, 'Reuse the article');
     for (const image of await page.locator('.diagram img').all()) {
       await image.scrollIntoViewIfNeeded();
       await image.evaluate(el => el.decode());
@@ -105,7 +121,38 @@ async function journey(width, verify) {
   return stats;
 }
 
+// Hold the homepage prefetch across two clicks and a change of destination.
+// Mock time only after navigation so expiry doesn't add 30 seconds to the run.
+async function checkPrefetch() {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
+  const held = Promise.withResolvers();
+  let loads = 0;
+  await page.route('**/blog/', async route => {
+    if (++loads === 1) await held.promise;
+    await route.continue();
+  });
+  await page.goto(origin);
+  const blog = page.locator('[data-route=blog]');
+  await blog.click();
+  await page.locator('[data-route=work]').click();
+  const finished = page.waitForResponse('**/blog/');
+  held.resolve();
+  await (await finished).finished();
+  await blog.click();
+  await page.waitForSelector('.blog .title');
+  assert.equal(loads, 1, 'A click shares a pending prefetch even across a detour');
+  await page.goBack();
+  await page.waitForSelector('main.work');
+  await page.clock.setFixedTime(Date.now() + 31_000);
+  await blog.click();
+  await page.waitForSelector('.blog .title');
+  assert.equal(loads, 2, 'Expired entries must refetch');
+  await page.close();
+}
+
 try {
+  if (!baseline) await checkPrefetch();
   for (const width of [1366, 390]) {
     const measurements = [];
     for (let i = 0; i < runs; i++) measurements.push(await journey(width, !baseline && i === 0));

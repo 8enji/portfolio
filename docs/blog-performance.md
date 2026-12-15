@@ -1,12 +1,34 @@
 # Blog navigation measurements
 
+## Prefetching and short-lived reuse
+
+Compared `149eb7f` with the in-tab cache using `npm run test:blog -- --from-home`
+and `--baseline` on the older build. Both Node 24 builds used the same isolated
+Postgres 17 database with two synthetic posts and two diagrams per post.
+The table shows median click-to-visible times over five fresh Chromium contexts
+per viewport, with 100 ms latency, 10 Mbps down and 4 Mbps up.
+
+| Transition | 1366 × 844 before | After | 390 × 844 before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Home to Blog | 131 ms | 62 ms | 132 ms | 30 ms |
+| Open first article | 134 ms | 32 ms | 134 ms | 16 ms |
+| Back arrow to index | 131 ms | 13 ms | 132 ms | 15 ms |
+
+The script waits 500 ms on Home before clicking Blog. Both versions loaded
+one document. Prefetching moved the list and first article requests ahead of
+the clicks, and returning to the list reused the original response. Faster
+taps can still wait for an outstanding request. These local measurements
+exclude production cold starts and don't predict direct-link load times.
+
+## Earlier comparison of server-rendered documents and fragments
+
 Compared `8c4f1bd` with the optimized build on one machine. Both ran the
 production Node 24 bundle against the same isolated Postgres 17 database.
 The only published post was a copy of the public “Letting agents write code”
 article, including both illustrations. No production writes or deployments
 were involved.
 
-## Results
+### Results
 
 Medians across five fresh Chromium contexts per build and viewport. Each run
 opened the index, followed the first title and used the article's back arrow.
@@ -35,7 +57,7 @@ queries on a cold article before and three after. Both versions check the
 publication generation once on every warm read. The full graph remains
 available through the JSON API.
 
-## Reproducing the comparison
+### Reproducing the comparison
 
 Follow [the browser check instructions](../README.md#blog-navigation-and-measurements)
 with the two builds on different local ports. Use the same database for both

@@ -41,12 +41,22 @@ and use `Cache-Control: no-store`. Browser history keeps scroll offsets only.
 Each server instance reuses sanitized article HTML in the bounded publication
 cache. Static pages still work if the database is asleep or unavailable.
 
+After a static page loads, the browser requests the blog index at low priority.
+This can wake the database even if the visitor never opens Blog. The blog warms
+the first article, and hovering, focusing or pressing other links can start
+their requests early. Hidden tabs and connections reporting data saver or 2G
+skip speculative requests. A tab shares pending requests and reuses up to six
+successful views for 30 seconds. A recent edit or removal can take that long to
+appear on internal navigation. Reloading always fetches the current publication.
+
 Run the read-only browser check against a running build with a published post.
 Use a long article with diagrams to exercise scrolling and responsive images.
 
 ```sh
 npx playwright install chromium
 npm run test:blog
+# Start at Home and open Blog after 500 ms
+npm run test:blog -- --from-home
 # For comparison, point the same script at a running older build
 BLOG_ORIGIN=http://127.0.0.1:3001 npm run test:blog -- --baseline
 ```
@@ -55,7 +65,7 @@ The script uses five fresh Chromium contexts per width (1366 and 390 px),
 100 ms simulated latency, 10 Mbps down and 4 Mbps up. Override `RUNS` or
 `LATENCY_MS` as needed. Compare medians from the same machine and dataset.
 Times are in milliseconds. `fcp` measures the first contentful paint of the
-index. `post` and `back` measure from the click event until the frame after
+starting page. `blog`, `post` and `back` measure from the click event until the frame after
 the destination title appears in the viewport. Request counts cover opening
 the index, opening the first article and using its back arrow, before scrolling.
 The first run at each width also verifies history, focus, diagrams and the

@@ -193,7 +193,8 @@
     z-index: 10;
     background: var(--ink);
     transform-origin: left;
-    animation: loading 1.2s ease-out both;
+    transform: scaleX(0);
+    animation: loading 1.2s ease-out 150ms forwards;
   }
   @keyframes loading{ from{ transform: scaleX(.08); } to{ transform: scaleX(.92); } }
 
@@ -962,7 +963,7 @@ charest</h1></main></div>
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/content.js?v=8"></script>
 <script defer src="/pages.js?v=6"></script>
-<script defer src="/navigation.js?v=1"></script>
+<script defer src="/navigation.js?v=2"></script>
 
 <!-- ==================== CLICK FLASH ==================== -->
 <script>
