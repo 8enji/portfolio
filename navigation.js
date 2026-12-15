@@ -104,38 +104,43 @@
       scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
   }
 
-  let entrances = [];
-  function settleText() {
+  const entrances = [];
+  function settleEntrances() {
     for (const animation of entrances) animation.cancel();
-    entrances = [];
+    entrances.length = 0;
   }
 
   function enter(main, initial) {
     if (reduceMotion.matches || document.body.classList.contains('keyboard')) return;
-    const items = main.querySelectorAll(
-      '.ben span, h1:not(.ben), p, .work-group h2, .entries li, .socials li, .signoff'
-    );
+    // Move the reading sheet as one surface, keeping the back arrow stationary.
+    const items = main.matches('.post')
+      ? main.querySelectorAll('header > .category, header > .title, header > .dek, article > .sheet')
+      : main.querySelectorAll('.ben span, h1:not(.ben), p, .work-group h2, .entries li, .socials li, .signoff');
     const duration = initial ? 600 : 320;
     const stagger = initial ? 65 : 32;
     const visible = Array.from(items).filter(item => item.getClientRects().length);
-    for (const item of visible) {
+    for (const [index, item] of visible.entries()) {
+      let transform = 'translateX(-.17em)';
+      if (item.matches('.sheet')) {
+        transform = compact.matches ? 'translateY(14px)' : 'translateX(14px)';
+      }
       entrances.push(item.animate([
-        { opacity: 0, transform: 'translateX(-.17em)' },
+        { opacity: 0, transform },
         { opacity: 1, transform: 'none' },
-      ], { duration, delay: Math.min(entrances.length, 5) * stagger, easing: ease, fill: 'backwards' }));
+      ], { duration, delay: Math.min(index, 5) * stagger, easing: ease, fill: 'backwards' }));
     }
   }
 
   window.addEventListener('keydown', () => {
     document.body.classList.add('keyboard');
-    settleText();
+    settleEntrances();
   });
   function usePointer() {
     document.body.classList.remove('keyboard');
   }
   window.addEventListener('pointerdown', usePointer);
   window.addEventListener('pointermove', usePointer);
-  reduceMotion.addEventListener('change', settleText);
+  reduceMotion.addEventListener('change', settleEntrances);
 
   let dotTarget;
   const dot = document.createElement('span');
@@ -207,7 +212,7 @@
   }
 
   function show(key, main, { initial = false, data, restore } = {}) {
-    settleText();
+    settleEntrances();
     readerEvents?.abort();
     const post = key === 'post';
     const nav = document.getElementById('primary-nav');
@@ -223,7 +228,8 @@
     if (main !== mount.firstElementChild) mount.replaceChildren(main);
     if (post) connectReader(main.querySelector('.reader'));
     if (main.matches('.scroll')) main.addEventListener('scroll', updateScrollCue, { passive: true });
-    if (Portfolio.keys.includes(key)) enter(main, initial);
+    // Direct article loads and history restores should be ready to read immediately.
+    if (Portfolio.keys.includes(key) || (post && !initial && !restore)) enter(main, initial);
     rewriteExternalLinks();
     if (key === 'blog') prefetchFirstPost();
     if (key === 'post') prefetch('/blog/');
