@@ -203,6 +203,41 @@ async function checkPrefetch() {
   await page.close();
 }
 
+// A slow index must not hold up navigation within the mobile stack.
+async function checkMobileScroll() {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  page.setDefaultTimeout(5000);
+  const held = Promise.withResolvers();
+  await page.route('**/blog/', async route => {
+    await held.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto(origin);
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('[data-route=blog]').tap();
+    const stack = page.locator('.stack');
+    await page.waitForFunction(() => {
+      const top = document.querySelector('.stack').scrollTop;
+      return top > 0 && top < document.getElementById('blog').offsetTop;
+    });
+    await page.waitForFunction(() => Math.abs(document.getElementById('blog').getBoundingClientRect().top) < 1);
+    assert.equal(new URL(page.url()).pathname, '/blog/');
+    assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'blog');
+
+    // Scroll back immediately, before the list arrives.
+    await stack.evaluate(el => el.scrollTo({ top: document.getElementById('work').offsetTop, behavior: 'instant' }));
+    await page.waitForURL('**/work/');
+    held.resolve();
+    await page.waitForSelector('.blog .title');
+    assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'work');
+    assert.equal(new URL(page.url()).pathname, '/work/');
+  } finally {
+    held.resolve();
+    await page.close();
+  }
+}
+
 try {
   for (const width of [1366, 390]) {
     if (replay) {
@@ -215,7 +250,10 @@ try {
     for (let i = 0; i < runs; i++) measurements.push(await journey(width, !baseline && i === 0));
     console.table(measurements);
   }
-  if (!baseline && !replay) await checkPrefetch();
+  if (!baseline && !replay) {
+    await checkPrefetch();
+    await checkMobileScroll();
+  }
 } finally {
   await browser.close();
 }

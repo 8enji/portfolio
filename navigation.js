@@ -87,22 +87,29 @@
   }
 
   // Passive scrolling and explicit navigation share the same list request.
+  async function loadBlog(entries) {
+    try {
+      const { main } = await requestView('/blog/');
+      const list = main.querySelector('.entries');
+      if (!list) throw new Error('Missing blog list');
+      if (!entries.isConnected) return;
+      entries.replaceWith(list.cloneNode(true));
+      if (document.body.dataset.page === 'blog') prefetchFirstPost();
+    } catch {
+      if (entries.hasAttribute('aria-live')) {
+        entries.innerHTML = '<p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p>';
+      }
+    }
+  }
+
   function observeBlog() {
     blogObserver?.disconnect();
     const entries = mount.querySelector('.blog .entries[aria-live]');
     if (!entries) return;
-    blogObserver = new IntersectionObserver(async ([entry], observer) => {
+    blogObserver = new IntersectionObserver(([entry], observer) => {
       if (!entry.isIntersecting || !entries.isConnected) return;
       observer.disconnect();
-      try {
-        const { main } = await requestView('/blog/');
-        const list = main.querySelector('.entries');
-        if (!list) throw new Error('Missing blog list');
-        entries.replaceWith(list.cloneNode(true));
-        if (document.body.dataset.page === 'blog') prefetchFirstPost();
-      } catch {
-        entries.innerHTML = '<p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p>';
-      }
+      loadBlog(entries);
     }, { rootMargin: '300px 0px' });
     blogObserver.observe(entries);
   }
@@ -185,7 +192,6 @@
     });
   }
 
-  // Jump directly to Blog so a tap need not scroll through the entire stack.
   // We drive the stack scroller directly instead of scrollIntoView —
   // scrollIntoView's smooth behavior on a non-root container is flaky
   // across browsers (e.g. Chrome silently no-ops some adjacent jumps).
@@ -198,21 +204,13 @@
     const stack = mount.querySelector('.stack');
     if (!target || !stack) return;
     const instant = reduceMotion.matches || (opts && opts.instant);
-    clearTimeout(spyUnlockTimer);
-    spyLock = false;
-    if (!instant) {
-      spyLock = true;
-      spyUnlockTimer = setTimeout(function () { spyLock = false; }, 1500);
-    }
-    stack.scrollTo({
-      top: target.offsetTop,
-      behavior: instant ? 'instant' : 'smooth',
-    });
+    const top = Math.min(target.offsetTop, stack.scrollHeight - stack.clientHeight);
+    spyLock = !instant && Math.abs(stack.scrollTop - top) >= 1;
+    stack.scrollTo({ top, behavior: instant ? 'instant' : 'smooth' });
   }
 
   let scrollSpy = null;
   let spyLock = false;
-  let spyUnlockTimer = 0;
 
   // Section becomes "active" when its top crosses the middle of the
   // viewport. rootMargin of `-50% 0px -49% 0px` creates a ~1%-tall
@@ -242,10 +240,28 @@
         }
       });
     }, { root: stackEl, rootMargin: '-50% 0px -49% 0px', threshold: 0 });
-    STACK_KEYS.forEach(function (key) {
-      const el = document.getElementById(key);
-      if (el) scrollSpy.observe(el);
-    });
+    function observeSections() {
+      for (const section of stackEl.children) scrollSpy.observe(section);
+    }
+    function resumeScrollSpy() {
+      if (!spyLock || !stackEl.isConnected) return;
+      spyLock = false;
+      // Recheck the visible section even if a gesture interrupted the jump.
+      scrollSpy.disconnect();
+      observeSections();
+    }
+    if ('onscrollend' in stackEl) {
+      stackEl.addEventListener('scrollend', resumeScrollSpy);
+    } else {
+      // Older browsers report only the individual scroll events.
+      let timer;
+      stackEl.addEventListener('scroll', () => {
+        if (!spyLock) return;
+        clearTimeout(timer);
+        timer = setTimeout(resumeScrollSpy, 100);
+      });
+    }
+    observeSections();
   }
 
   function position() {
@@ -285,6 +301,7 @@
     let focus;
     if (stacked) {
       let stack = mount.querySelector('.stack');
+      const justMounted = !stack;
       const blog = key === 'blog';
       if (!stack) {
         stack = buildStack(blog ? main : null);
@@ -293,10 +310,12 @@
         observeBlog();
       } else if (blog) {
         blogObserver?.disconnect();
-        stack.querySelector('.blog .entries').replaceWith(main.querySelector('.entries'));
+        const entries = stack.querySelector('.blog .entries');
+        if (data) entries.replaceWith(main.querySelector('.entries'));
+        else loadBlog(entries);
       }
       focus = document.getElementById(key);
-      scrollToSection(key, { instant: initial || blog || !!restore });
+      scrollToSection(key, { instant: initial || justMounted || !!restore });
     } else {
       scrollSpy?.disconnect();
       blogObserver?.disconnect();
@@ -352,7 +371,10 @@
     try {
       let key = route(url);
       let data;
-      if (key === 'post' || key === 'blog') {
+      // The mobile stack already contains Blog. Scroll now and fill in
+      // its list independently, without letting a late response navigate.
+      const inStack = key === 'blog' && !url.search && mode !== 'pop' && mount.querySelector('.stack');
+      if (key === 'post' || (key === 'blog' && !inStack)) {
         mount.setAttribute('aria-busy', 'true');
         data = await requestView(url.pathname + url.search);
         if (pending !== navigation) return;
