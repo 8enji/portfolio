@@ -62,7 +62,7 @@
 
   function render(key, slug) {
     if (key === 'home') return `<main class="home"><h1 class="ben">${escape(SITE.home.wordmark)}</h1></main>`;
-    if (key === 'about') return `<main class="about"><div><h1>${escape(SITE.about.h1)}</h1>${SITE.about.bodyHtml}</div></main>`;
+    if (key === 'about') return `<main class="about"><div class="about-copy"><h1>${escape(SITE.about.h1)}</h1>${SITE.about.bodyHtml}</div></main>`;
     if (key === 'work') return `<main class="scroll work"><div><h1>${escape(SITE.work.h1)}</h1>${SITE.work.sections.map((section, index) => `
       <section class="work-group" aria-labelledby="work-group-${index}"><h2 id="work-group-${index}">${escape(section.label)}</h2><ul class="work-list">${section.entries.map(entry => `
         <li><p><strong class="work-name">${entry.linkHref ? `<a href="${escape(entry.linkHref)}">${escape(entry.name)}</a>` : escape(entry.name)}</strong> — ${escape(entry.body)}</p></li>`).join('')}</ul></section>`).join('')}</div></main>`;

@@ -53,7 +53,7 @@ window.SITE = {
             linkHref: 'https://runparallax.dev'
           },
           {
-            name: 'Powered dev',
+            name: 'Powered-dev',
             body: 'My agentic coding workflow/system.',
             linkHref: 'https://github.com/8enji/powered-dev'
           }
@@ -98,7 +98,7 @@ window.SITE = {
   descriptions: {
     home: 'Ben Charest is a backend software engineer with experience at Netflix and Amazon, building distributed systems and tools for AI coding agents.',
     about: 'Meet Ben Charest, a backend software engineer with experience at Netflix and Amazon. Explore his interests, side projects, and approach to software engineering.',
-    work: 'Explore Ben Charest’s backend engineering experience at Netflix and Amazon, plus projects including Veil, Parallax, and Powered dev.',
+    work: 'Explore Ben Charest’s backend engineering experience at Netflix and Amazon, plus projects including Veil, Parallax, and Powered-dev.',
     blog: 'Writing by Ben Charest about software engineering, AI coding agents, and agentic development workflows.',
     socials: 'Get in touch with Ben Charest by email, or connect on LinkedIn, GitHub, and Twitter. Find his software projects and social profiles.'
   }

@@ -583,7 +583,7 @@
      links wrap correctly across line breaks. One offset, one thickness,
      one duration, one easing — every link on the page reads the same.
 
-     Rest state: transparent (revealed on hover or keyboard focus). */
+     Work and About prose links have a visible underline at rest. */
   a,
   .rail a{
     text-decoration: underline;
@@ -592,6 +592,8 @@
     text-underline-offset: var(--underline-offset);
     transition: text-decoration-color var(--dur) var(--ease);
   }
+  .work-list a,
+  .about-copy a{ text-decoration-color: var(--ink-soft); }
   a:hover,
   a:focus-visible,
   .rail a:hover,

@@ -617,7 +617,7 @@
      links wrap correctly across line breaks. One offset, one thickness,
      one duration, one easing — every link on the page reads the same.
 
-     Rest state: transparent (revealed on hover or keyboard focus). */
+     Work and About prose links have a visible underline at rest. */
   a,
   .rail a{
     text-decoration: underline;
@@ -626,6 +626,8 @@
     text-underline-offset: var(--underline-offset);
     transition: text-decoration-color var(--dur) var(--ease);
   }
+  .work-list a,
+  .about-copy a{ text-decoration-color: var(--ink-soft); }
   a:hover,
   a:focus-visible,
   .rail a:hover,
@@ -946,7 +948,7 @@
   <a href="/socials/" data-route="socials">Socials</a>
 </nav>
 
-<div id="page"><main class="about"><div><h1>about</h1><p>Hey! I'm Ben. I've worked as a backend software engineer at <em>Netflix</em> and <em>Amazon</em>, and I am pretty into coding some projects on the side. I really like turning complex problems into simple, elegant solutions, and I am honestly pretty excited for the future of SWE.</p>
+<div id="page"><main class="about"><div class="about-copy"><h1>about</h1><p>Hey! I'm Ben. I've worked as a backend software engineer at <em>Netflix</em> and <em>Amazon</em>, and I am pretty into coding some projects on the side. I really like turning complex problems into simple, elegant solutions, and I am honestly pretty excited for the future of SWE.</p>
 <p>Outside of work, I am passionate about fitness: rock climbing, lifting, biking, etc. I also love traveling and like going to places less known and exploring. For music, <em>Bladee</em> and <em>Fakemink</em> have been on repeat. And, I am trying to get better at cooking and reading more. Reach me at <a href="mailto:bcharest.dev@gmail.com">bcharest.dev@gmail.com</a> or find my work on <a href="https://github.com/8enji">GitHub</a>.</p></div></main></div>
 <div id="scroll-cue" class="scroll-cue" hidden aria-hidden="true">Scroll to explore ↓</div>
 
@@ -971,8 +973,8 @@
 </aside>
 
 <!-- ==================== ROUTER ==================== -->
-<script defer src="/assets/content.e9fd875bfd223f83.js"></script>
-<script defer src="/assets/pages.9c0eb29923dee93e.js"></script>
+<script defer src="/assets/content.d2ca7dc725415c30.js"></script>
+<script defer src="/assets/pages.0ebd9d49153ccc5f.js"></script>
 <script defer src="/assets/navigation.374bfff4087435bb.js"></script>
 
 <!-- ==================== CLICK FLASH ==================== -->
