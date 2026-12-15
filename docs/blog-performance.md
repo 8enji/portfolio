@@ -1,5 +1,92 @@
 # Blog navigation measurements
 
+## Production investigation at `17c0a89`
+
+The long pauses occur when a click catches a prefetch still waiting for the
+server. In `navigation.js`, Home starts fetching the list on window load.
+Showing the list starts fetching the first article. Each click awaits its
+own response before changing the URL and displayed content. An early click
+can therefore encounter a separate wait on each leg. Going back reuses the
+list already in the tab.
+
+### Production evidence
+
+Vercel reported the following invocations for `/blog/` and
+`/post/letting-agents-write-code/` on the [production deployment](https://vercel.com/8enjis-projects/portfolio/ADyWpXQRtUzgDAozZmSvQ3MxvXBi)
+from 05:50 to 05:54 UTC on December 15, 2026. The sample includes deployment
+checks and automated journeys. It cannot establish the typical cold-start rate.
+
+| Vercel start type | Requests | Median time to first byte | Range | Over 900 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Cold | 8 | 1,231 ms | 1,033–1,415 ms | 8 |
+| Hot | 44 | 52 ms | 37–1,047 ms | 1 |
+| Prewarmed | 1 | 283 ms | 283 ms | 0 |
+
+All eight cold requests ran in `iad1`. Vercel measured 610–799 ms of
+cold-start time. During the desktop check starting at 05:50:41 UTC, the
+index and article both hit cold functions (1,123 and 1,415 ms to first byte).
+The browser measured 813 and 930 ms from click to visible title. A subsequent
+mobile run hit hot functions (45 and 202 ms) and took 47 and 32 ms respectively.
+Both journeys loaded one HTML document.
+
+The first-byte time includes more than startup. Every new function has an
+empty process cache and must connect to Postgres. A cold content read checks
+the generation, reads the content and checks the generation again. An uncached
+article also renders Markdown. The logs don't separate these costs. One hot
+request took 1,047 ms, so startup alone cannot account for every spike.
+There is no direct evidence here of a Neon wake-up.
+
+The roughly five seconds of extra function duration occur after the response.
+`src/lib/content/pool.ts` configures a 5,000 ms idle timeout and attaches
+the pool to Vercel. The installed adapter schedules background work through
+`waitUntil` for this timeout plus a 100 ms margin. For example, the desktop
+live trace at 05:53:40 UTC returned the list to the browser in 140 ms, while
+the matching invocation logged 55 ms to first byte and 5,145 ms total.
+
+### Reproduction
+
+Run the browser check with Node 24 and the Chromium installation from the
+[README](../README.md#blog-navigation-and-measurements).
+
+```sh
+export BLOG_ORIGIN=https://www.bencharest.com LATENCY_MS=0
+RUNS=1 npm run test:blog -- --from-home --trace
+npm run test:blog -- --replay
+```
+
+The trace records milliseconds from fetch start to click (`lead`), from
+fetch start to first byte (`firstByte`), body transfer time (`transfer`),
+response time left at click (`remaining`) and click to visible title
+(`visible`). Match `requestId` with Vercel function invocations. A repeated
+ID for the return trip refers to the original fetch. Opening a new browser
+context clears the tab cache but cannot force a cold Vercel function.
+
+Replay records the two public JSON responses in memory per viewport, then
+serves identical data through Playwright with 0 and 1,250 ms of added delay.
+Only the fragment timing is simulated. The homepage and assets still load
+from the chosen origin. The script waits 500 ms on Home before clicking.
+
+| Click to visible title | Desktop immediate | Desktop delayed | Mobile immediate | Mobile delayed |
+| --- | ---: | ---: | ---: | ---: |
+| Home to Blog | 60 ms | 729 ms | 31 ms | 713 ms |
+| Open first article | 45 ms | 698 ms | 47 ms | 664 ms |
+| Return to Blog | 14 ms | 14 ms | 14 ms | 14 ms |
+
+For the delayed desktop list, the request started 556 ms before the click
+and finished 699 ms after it. The title appeared another 30 ms later.
+This reproduces the visible pause even with a warm server.
+
+### Recommendation at the time of the investigation
+
+See [the CDN rollout](content-database.md#blog-cdn) for the resulting implementation. Separate connection, query and render timings would help explain the remaining outlier.
+To remove the wait for visitors even when the function is cold, evaluate
+caching published list and article responses at the edge. Separate HTML and
+JSON cache keys, preserve pagination, and invalidate on publication, rename,
+unpublish and archive. Test invalidation from the CLI writer as well as the
+server. Existing `no-store` responses and the database check on every request
+protect publication freshness. A shared cache without invalidation would
+change that guarantee for new visitors.
+
 ## Prefetching and short-lived reuse
 
 Compared `149eb7f` with the in-tab cache using `npm run test:blog -- --from-home`

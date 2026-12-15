@@ -102,3 +102,31 @@ test('Vercel forwards navigation requests and returns a compact, private failure
   assert.match(body.main, /Try again/);
   assert.doesNotMatch(JSON.stringify(body), /DATABASE_URL|postgres(?:ql)?:\/\/|password|stack trace|node_modules/i);
 });
+
+test('only canonical published blog views opt into the shared CDN tag', async () => {
+  const { cacheBlogView } = await import('../src/server/blog-cdn.js');
+  function view(path: string, status = 200, headers: Record<string, string> = {}) {
+    const response = new Response(null, { status, headers: { 'Cache-Control': 'no-store', Vary: 'Accept', ...headers } });
+    cacheBlogView(new URL(path, origin), response);
+    return response.headers;
+  }
+  for (const path of ['/blog/', '/blog/?page=2', '/post/sample/']) {
+    for (const type of ['text/html', 'application/json']) {
+      const headers = view(path, 200, { 'Content-Type': type });
+      assert.equal(headers.get('vary'), 'Accept');
+      assert.equal(headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+      assert.equal(headers.get('vercel-cdn-cache-control'), 'max-age=300, must-revalidate');
+      assert.equal(headers.get('vercel-cache-tag'), 'portfolio-published-blog');
+    }
+  }
+  for (const headers of [
+    ...['/api/content/entries', '/sitemap.xml', '/post/sample/figures/context-architecture.svg',
+      '/blog/?refresh=1', '/blog/?page=1&page=2', '/post/sample/?preview=yes'].map(path => view(path)),
+    ...[308, 404, 503].map(status => view('/blog/', status)),
+    view('/blog/', 200, { 'Set-Cookie': 'session=private' }), view('/blog/', 200, { Vary: 'Cookie' }),
+  ]) {
+    assert.equal(headers.get('cache-control'), 'no-store');
+    assert.equal(headers.has('vercel-cache-tag'), false);
+    assert.equal(headers.has('vercel-cdn-cache-control'), false);
+  }
+});

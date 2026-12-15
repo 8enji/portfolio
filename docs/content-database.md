@@ -31,6 +31,7 @@ The local service binds to loopback and persists data in the `garden_postgres` v
 | `content.slugs` | Current and historical slugs, reserved within each content kind |
 | `content.links` | Published outgoing links, with destination kind and slug; unresolved links are retained |
 | `content.tags` / `content.entry_tags` | Shared topics and published content-to-topic relationships |
+| `content.blog_cdn` | Optional singleton tracking pending and delivered blog refreshes and the active worker lease |
 | `content.publication_state` | Transactional generation fence for published-read caches across processes |
 | `garden.schema_migrations` | Original private migration ledger, retained to preserve applied checksums and locking compatibility |
 
@@ -89,11 +90,11 @@ Links use the three link paths above. Markdown reference links and fragments/que
 
 `getGarden()` / `GardenRepository` remain compatibility adapters using the same repository and pool. Existing note methods and `/api/garden/notes`, `/api/garden/notes/[slug]`, `/api/garden/tags` remain note-scoped, preserving the `note` response field and top-level `maturity`. Public responses gain additive kind/path/metadata information; backlinks may now contain posts or reviews. Garden editor methods reject IDs belonging to other content kinds.
 
-All public endpoints render at request time and return `Cache-Control: no-store`. The next request after a successful publish reads the new revision without a rebuild. Draft/archived/missing entries return 404, invalid requests return 400, and database failures return a generic 503. Error logs contain codes rather than credentials. There are no public write endpoints: the future editor must authenticate the owner before calling server-only write methods.
+All public JSON API endpoints render at request time and return `Cache-Control: no-store`. The next request after a successful publish reads the new revision without a rebuild. Draft/archived/missing entries return 404, invalid requests return 400, and database failures return a generic 503. Error logs contain codes rather than credentials. There are no public write endpoints: the future editor must authenticate the owner before calling server-only write methods.
 
 ## Published API reads
 
-The blog reads only through `getPublishedContent()`. The index requests 20 published blog summaries per page, with older pages at `/blog/?page=2` and beyond. The article route uses `getDocument("blog_post", slug)`. Historical slugs redirect to the canonical article. Draft-only, unpublished and archived entries return 404. The sitemap combines the primary site pages with published blog locations from `getSitemap()`.
+The blog reads only through `getPublishedContent()`. The index requests 20 published blog summaries per page, with older pages at `/blog/?page=2` and beyond. The article route uses `getBlogPost(slug)`. Historical slugs redirect to the canonical article. Draft-only, unpublished and archived entries return 404. The sitemap combines the primary site pages with published blog locations from `getSitemap()`.
 
 The Markdown renderer supports GFM, drops raw HTML and sanitizes the generated markup. For paired desktop and mobile illustrations use a relative Markdown image like `![Description](figures/task-lifecycle.svg)`. Register its basename in `src/server/blog.ts` and store both SVGs (including the `-mobile.svg` variant) under `figures/`. The server checks that the published article references the illustration before serving it. Draft previews must stay outside the public output.
 
@@ -107,13 +108,27 @@ Blog HTML and navigation responses use a dedicated snapshot without the API link
 
 Freshness applies to network requests whose generation lookup follows the commit. An already running request may finish with its earlier snapshot; an already rendered page or browser history entry needs refresh to show edits. HTTP caching on API routes remains disabled so they cannot bypass this fence.
 
+## Blog CDN
+
+Only production Vercel responses for the blog index, its page numbers and canonical articles qualify. The browser revalidates. Vercel can reuse a successful response for 300 seconds with separate HTML and JSON variants under the `portfolio-published-blog` tag. Local servers, previews, errors, redirects, APIs, figures and the sitemap retain `no-store`.
+
+Migration 005 installs a trigger and an empty queue. For the production database only, run `node --import tsx scripts/blog-cdn/enable.ts` in the Vercel production environment as an explicit provisioning step. This validates and applies migrations, inserts the singleton if absent and queues the first refresh. Ordinary builds never perform this step. Leave the row absent on other databases, including copies of production.
+
+- Publishing, renaming through publication, unpublishing, archiving and restoring published blog posts increment `requested` in the same transaction. A rollback also undoes the increment. Draft saves and unrelated content do nothing.
+- The repository sends an uncached HEAD to `https://www.bencharest.com/blog/?refresh=1` after commit. It sends no content or secrets. This only wakes the reader. Requests cannot enqueue work, change a post or select a tag. Failed notifications retry twice. Use the same HEAD to wake pending work manually after a network outage or an older CLI write.
+- An origin read with pending work skips cache writes and uses Vercel's background execution. One worker claims a 45-second database lease, deletes the tag, waits 1.5 seconds and deletes it again to catch late responses. It acknowledges only the generation it claimed and repeats if another publication arrived. After a one-second propagation delay it fetches the index and first article in both formats. This warms the requesting region only.
+- If a purge fails, the worker retries after one and four seconds. Persistent failures leave the job pending for a later origin request after lease expiry. Check Vercel logs for `[blog]` warnings and compare `requested` and `delivered` in `content.blog_cdn`. Recover by retrying the HEAD after the lease expires. Do not replay the content write.
+- Removal is asynchronous. A cached public version can outlive a change until the purge propagates or its TTL expires. A tab can also reuse its own copy for 30 seconds. For urgent removals check the old slug and both formats from the public domain.
+- To roll back, set `BLOG_CDN_DISABLED=1` and redeploy. Delete the production tag using [foreground deletion](https://vercel.com/docs/caching/cdn-cache/purge) to flush any still-active deployment. Leave the trigger in place so changes accumulate for the next enablement.
+
 ### Direct SQL writes
 
-Any SQL write outside the repository that changes public content must increment the fence **in the same transaction**, including deletions and changes to aliases, links, or entry tags. There are no automatic invalidation triggers. For example:
+Any SQL write outside the repository that changes public content must increment the fence **in the same transaction**, including deletions and changes to aliases, links, or entry tags. The CDN trigger only covers publication and archive columns. For other changes to public blog data, increment the queue as well and send the HEAD after commit. For example, a direct deletion requires both updates.
 
 ```sql
 BEGIN;
 DELETE FROM content.entries WHERE id = '00000000-0000-0000-0000-000000000000';
+UPDATE content.blog_cdn SET requested = requested + 1 WHERE id = true;
 UPDATE content.publication_state SET generation = generation + 1 WHERE id = true;
 COMMIT;
 ```
@@ -136,7 +151,7 @@ You can move the Node server to the NAS while keeping Neon hosted. To migrate th
 
 ## Static output and legacy import
 
-The build generates the static portfolio pages and bundles the Node server. It never reads a database or emits article files. The published HTML and XML responses are generated at request time with `Cache-Control: no-store`.
+The build generates the static portfolio pages and bundles the Node server. It never reads a database or emits article files. The origin serves dynamic pages with `no-store` except for eligible production blog views described above.
 
 Run `npm run db:import-legacy` explicitly after migrations to convert the previous `content.js` posts into Markdown database entries. Only `published: true` entries are published. Existing current or historical blog slugs are skipped, never overwritten, so reruns preserve later edits. Imports are not part of builds or deployments.
 

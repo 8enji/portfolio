@@ -814,7 +814,7 @@ test("a populated original garden upgrades without losing IDs, revisions, dates,
             await client.query("COMMIT");
         } catch (error) { await client.query("ROLLBACK"); throw error; }
         finally { client.release(); }
-        assert.deepEqual(await migrateGarden(upgradePool), ["002_shared_content.sql", "003_publication_cache.sql", "004_blog_written_on.sql"]);
+        assert.deepEqual(await migrateGarden(upgradePool), ["002_shared_content.sql", "003_publication_cache.sql", "004_blog_written_on.sql", "005_blog_cdn.sql"]);
         const legacy = new GardenRepository(upgradePool);
         const shared = new ContentRepository(upgradePool);
         const migrated = await shared.getEditorEntry(sourceId);
@@ -839,5 +839,70 @@ test("a populated original garden upgrades without losing IDs, revisions, dates,
         if (upgradePool) await upgradePool.end();
         if (created) await migrationPool.query(`DROP DATABASE "${name}"`);
         await rm(directory, { recursive: true, force: true });
+    }
+});
+
+test("blog CDN work follows committed public changes and survives failed or competing workers", async t => {
+    const { refreshBlog } = await import("../src/lib/content/blog-refresh.js");
+    const state = async () => (await pool.query("SELECT requested::int, delivered::int FROM content.blog_cdn")).rows[0];
+    const calls: number[] = [];
+    const wake = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+        assert.equal(url, "https://www.bencharest.com/blog/?refresh=1");
+        assert.equal(init.method, "HEAD");
+        calls.push((await state()).requested);
+        return new Response(null);
+    });
+    await pool.query("INSERT INTO content.blog_cdn DEFAULT VALUES");
+    try {
+        const draft = { kind: "blog_post" as const, title: "CDN", slug: prefix + "-cdn", body: "Test" };
+        let post = await createContent(draft);
+        await publish("unrelated-garden-note");
+        assert.deepEqual(await state(), { requested: 0, delivered: 0 });
+        post = await content.publishEntry(post.id, post.version);
+        post = await content.saveDraft(post.id, { ...draft, slug: draft.slug + "-new" }, post.version);
+        await assert.rejects(content.publishEntry(post.id, post.version - 1));
+        assert.deepEqual(await state(), { requested: 1, delivered: 0 });
+        post = await content.publishEntry(post.id, post.version);
+        post = await content.archiveEntry(post.id, post.version);
+        assert.deepEqual(calls, [1, 2, 3]);
+
+        const sleep = async () => {};
+        let deletes = 0, warmed = 0;
+        const warm = async () => { warmed++; };
+        const purge = async () => {
+            deletes++;
+            if (deletes === 1) throw new Error("rate limited");
+            if (deletes === 2) {
+                // A publication during deletion must get a second round.
+                post = await content.restoreEntry(post.id, post.version);
+                await refreshBlog(pool, { purge: async () => { deletes++; }, warm, sleep });
+                assert.deepEqual(await state(), { requested: 4, delivered: 0 });
+            }
+        };
+        await refreshBlog(pool, { purge, warm, sleep });
+        assert.deepEqual(await state(), { requested: 4, delivered: 4 });
+        assert.equal(deletes, 5);
+        assert.equal(warmed, 1);
+
+        // Rollback undoes the trigger as well as the public change.
+        const client = await pool.connect();
+        try {
+            await client.query("BEGIN");
+            await client.query("UPDATE content.entries SET archived_at = now() WHERE id = $1", [post.id]);
+            assert.equal((await client.query("SELECT requested::int FROM content.blog_cdn")).rows[0].requested, 5);
+        } finally { await client.query("ROLLBACK"); client.release(); }
+        assert.deepEqual(await state(), { requested: 4, delivered: 4 });
+        post = await content.unpublishEntry(post.id, post.version);
+        assert.deepEqual(calls, [1, 2, 3, 4, 5]);
+        const down = async () => { throw new Error("unavailable"); };
+        await refreshBlog(pool, { purge: down, warm, sleep });
+        assert.deepEqual(await state(), { requested: 5, delivered: 4 });
+        await pool.query("UPDATE content.blog_cdn SET available_at = now()");
+        await refreshBlog(pool, { purge, warm, sleep });
+        assert.deepEqual(await state(), { requested: 5, delivered: 5 });
+        assert.equal(warmed, 2);
+    } finally {
+        wake.mock.restore();
+        await pool.query("DELETE FROM content.blog_cdn WHERE id");
     }
 });

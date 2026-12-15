@@ -7,21 +7,44 @@ const origin = process.env.BLOG_ORIGIN ?? 'http://127.0.0.1:3000';
 const runs = Number(process.env.RUNS ?? 5);
 const latency = Number(process.env.LATENCY_MS ?? 100);
 const baseline = process.argv.includes('--baseline');
-const fromHome = process.argv.includes('--from-home');
+const replay = process.argv.includes('--replay');
+const fromHome = replay || process.argv.includes('--from-home');
+const trace = replay || process.argv.includes('--trace');
 const browser = await chromium.launch({ channel: 'chromium' });
 
-async function journey(width, verify) {
+async function journey(width, verify, recordings, replayMs) {
   const mobile = width < 1024;
   const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile });
   page.setDefaultTimeout(10000);
   const requests = [];
   const fragments = [];
+  const responses = new Map();
+  const timings = [];
+  const replayed = new Set();
   const errors = [];
   page.on('request', r => {
     requests.push(r.resourceType());
     if (r.resourceType() === 'fetch') fragments.push(new URL(r.url()).pathname);
   });
   page.on('pageerror', e => errors.push(e.message));
+  if (trace) page.on('response', response => {
+    if (response.request().headers().accept !== 'application/vnd.bencharest.page+json') return;
+    responses.set(response.url(), { cache: response.headers()['x-vercel-cache'],
+      requestId: response.headers()['x-vercel-id']?.split('::').at(-1) });
+    if (recordings && replayMs === undefined && response.ok()) {
+      recordings.set(response.url(), response.json());
+    }
+  });
+  // Keep public markup identical between the two replays. Only vary the
+  // time before releasing the fragment to the browser.
+  if (replayMs !== undefined) {
+    await page.route(url => recordings.has(url.href), async route => {
+      assert.equal(route.request().resourceType(), 'fetch');
+      replayed.add(route.request().url());
+      await new Promise(resolve => setTimeout(resolve, replayMs));
+      await route.fulfill({ json: await recordings.get(route.request().url()) });
+    });
+  }
   const session = await page.context().newCDPSession(page);
   await session.send('Network.emulateNetworkConditions', {
     offline: false, latency, downloadThroughput: 1250000, uploadThroughput: 500000,
@@ -42,6 +65,21 @@ async function journey(width, verify) {
     }, title);
     const elapsed = await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() =>
       resolve(Math.round(performance.timeOrigin + performance.now() - Number(sessionStorage.start))))));
+    if (trace) {
+      const timing = await page.evaluate(() => {
+        const url = location.href;
+        const entry = performance.getEntriesByName(url).find(e => e.initiatorType === 'fetch');
+        const click = Number(sessionStorage.start) - performance.timeOrigin;
+        return { url, path: location.pathname, ...(entry && {
+          lead: Math.round(click - entry.startTime),
+          firstByte: Math.round(entry.responseStart - entry.startTime),
+          transfer: Math.round(entry.responseEnd - entry.responseStart),
+          remaining: Math.max(0, Math.round(entry.responseEnd - click)),
+        }) };
+      });
+      const { url, ...metrics } = timing;
+      timings.push({ ...metrics, visible: elapsed, ...responses.get(url) });
+    }
     await page.waitForTimeout(400); // Fixed observation window for secondary requests.
     return elapsed;
   }
@@ -68,6 +106,15 @@ async function journey(width, verify) {
   assert.doesNotMatch(await page.locator('#structured-data').textContent(), /BlogPosting/);
   const stats = { width, fcp, ...(fromHome && { blog }), post, back,
     documents: requests.filter(type => type === 'document').length, requests: requests.length };
+  if (trace) {
+    console.log(width, replayMs === undefined ? 'live' : `replay +${replayMs} ms`);
+    console.table(timings);
+  }
+  if (recordings) {
+    const seen = replayMs === undefined ? recordings : replayed;
+    assert.ok(seen.has(new URL('/blog/', origin).href) && seen.has(new URL(path, origin).href));
+    await Promise.all(recordings.values());
+  }
   if (!baseline) assert.equal(stats.documents, 1);
 
   if (verify) {
@@ -152,12 +199,18 @@ async function checkPrefetch() {
 }
 
 try {
-  if (!baseline) await checkPrefetch();
   for (const width of [1366, 390]) {
+    if (replay) {
+      const recordings = new Map();
+      await journey(width, false, recordings);
+      for (const delay of [0, 1250]) await journey(width, false, recordings, delay);
+      continue;
+    }
     const measurements = [];
     for (let i = 0; i < runs; i++) measurements.push(await journey(width, !baseline && i === 0));
     console.table(measurements);
   }
+  if (!baseline && !replay) await checkPrefetch();
 } finally {
   await browser.close();
 }
