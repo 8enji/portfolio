@@ -60,6 +60,16 @@
     ).join('\n')}\n</nav>`;
   }
 
+  function state(key) {
+    const { label, message, action, to } = SITE.states[key];
+    return `<div class="state" data-state="${escape(key)}"><p class="status">${escape(label)}</p><p>${escape(message)}</p>${action ?
+      `<p class="action"><a href="${path(to)}">${escape(action)}</a></p>` : ''}</div>`;
+  }
+
+  function blogPage(entries) {
+    return `<main class="scroll blog"><div><h1>${escape(SITE.blog.h1)}</h1><div class="entries" aria-live="polite">${entries}</div></div></main>`;
+  }
+
   function render(key, slug) {
     if (key === 'home') {
       const lines = SITE.home.wordmark.split('\n').map(escape);
@@ -69,11 +79,11 @@
     if (key === 'work') return `<main class="scroll work"><div><h1>${escape(SITE.work.h1)}</h1>${SITE.work.sections.map((section, index) => `
       <section class="work-group" aria-labelledby="work-group-${index}"><h2 id="work-group-${index}">${escape(section.label)}</h2><ul class="work-list">${section.entries.map(entry => `
         <li><p><strong class="work-name">${entry.linkHref ? `<a href="${escape(entry.linkHref)}">${escape(entry.name)}</a>` : escape(entry.name)}</strong> — ${escape(entry.body)}</p></li>`).join('')}</ul></section>`).join('')}</div></main>`;
-    if (key === 'blog') return '<main class="scroll blog"><div><h1>blog</h1><div class="entries" aria-live="polite"><p>Loading posts…</p></div></div></main>';
+    if (key === 'blog') return blogPage(state('loading'));
     if (key === 'socials') return `<main class="scroll socials"><div><h1>${escape(SITE.socials.h1)}</h1><ul>${SITE.socials.items.map(item => `
-      <li><a href="${escape(item.href)}">${escape(item.name)} <span class="handle">${escape(item.handle)}</span></a></li>`).join('')}</ul></div></main>`;
-    return '<main class="scroll about"><div><h1>not found</h1><p>This page could not be found. <a href="/">Return home</a>.</p></div></main>';
+      <li><a href="${escape(item.href)}"><span class="platform">${escape(item.name)}</span> <span class="handle">${escape(item.handle)}</span></a></li>`).join('')}</ul></div></main>`;
+    return `<main class="scroll about"><div><h1>not found</h1>${state('notfound')}</div></main>`;
   }
 
-  window.Portfolio = { keys, path, route, metadata, structuredData, navigation, render, escape };
+  window.Portfolio = { keys, path, route, metadata, structuredData, navigation, render, state, blogPage, escape };
 })();

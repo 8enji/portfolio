@@ -734,7 +734,7 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     post = await content.publishEntry(post.id, post.version);
     const index = await (await get("/blog/")).text();
     assert.ok(index.includes(path));
-    assert.ok(index.includes(`<span class="category">Engineering · <time datetime="2024-02-29">2/29/24</time></span><a class="title" href="${path}">Example &amp; notes</a>`));
+    assert.ok(index.includes(`<span class="category">Engineering · <time datetime="2024-02-29">Feb 29, 2024</time></span><a class="title" href="${path}">Example &amp; notes</a>`));
     assert.ok(!index.includes(input.summary));
     assert.ok((await (await get("/sitemap.xml")).text()).includes(path));
     const res = await get(path);

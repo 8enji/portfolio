@@ -31,11 +31,11 @@ window.SITE = {
         entries: [
           {
             name: 'Netflix',
-            body: `Building the distributed systems and agentic workflows powering Netflix's catalog`
+            body: `Building distributed systems and agent workflows for Netflix’s catalog.`
           },
           {
             name: 'Amazon',
-            body: 'Built a scalable backend on AWS infrastructure to support Amazon Trade-In'
+            body: 'Built a scalable backend on AWS for Amazon Trade-In.'
           }
         ]
       },
@@ -49,12 +49,12 @@ window.SITE = {
           },
           {
             name: 'Parallax',
-            body: 'A new backend testing tool built for the agentic era.',
+            body: 'A backend testing tool for AI coding agents.',
             linkHref: 'https://runparallax.dev'
           },
           {
             name: 'Powered-dev',
-            body: 'My agentic coding workflow/system.',
+            body: 'My workflow for coding with AI agents.',
             linkHref: 'https://github.com/8enji/powered-dev'
           }
         ]
@@ -64,14 +64,20 @@ window.SITE = {
 
   about: {
     h1: 'about',
-    bodyHtml: `<p>Hey! I'm Ben. I've worked as a backend software engineer at <em>Netflix</em> and <em>Amazon</em>, and I am pretty into coding some projects on the side. I really like turning complex problems into simple, elegant solutions, and I am honestly pretty excited for the future of SWE.</p>
+    bodyHtml: `<p>Hey! I’m Ben. I’ve worked as a backend software engineer at <em>Netflix</em> and <em>Amazon</em>, and I am pretty into coding some projects on the side. I really like turning complex problems into simple, elegant solutions, and I am honestly pretty excited for the future of SWE.</p>
 <p>Outside of work, I am passionate about fitness: rock climbing, lifting, biking, etc. I also love traveling and like going to places less known and exploring. For music, <em>Bladee</em> and <em>Fakemink</em> have been on repeat. And, I am trying to get better at cooking and reading more. Reach me at <a href="mailto:bcharest.dev@gmail.com">bcharest.dev@gmail.com</a> or find my work on <a href="https://github.com/8enji">GitHub</a>.</p>`
   },
 
   blog: {
     h1: 'blog',
-    intro: 'No posts yet.',
     items: []
+  },
+
+  states: {
+    loading: { label: 'Loading', message: 'Fetching posts…' },
+    empty: { label: 'No posts yet', message: 'New writing will appear here.', action: 'Explore my work', to: 'work' },
+    unavailable: { label: 'Unavailable', message: 'Posts couldn’t load. Check your connection and try again.', action: 'Try again', to: 'blog' },
+    notfound: { label: '404', message: 'This page may have moved or the link may be incomplete.', action: 'Return home', to: 'home' }
   },
 
   socials: {

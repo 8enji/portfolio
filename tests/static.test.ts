@@ -6,7 +6,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import vm from 'node:vm';
-import { article } from '../src/server/blog.js';
+import { article, blogRow } from '../src/server/blog.js';
 
 const publicDir = resolve('dist/public');
 const { urls, fontFaces }: { urls: Record<string, string>; fontFaces: string[] } =
@@ -158,11 +158,23 @@ test('the split reader keeps the title intact in metadata and escapes both displ
   assert.ok(html.includes('<h1 class="title">Paper &amp; ink <em>(a &lt;test&gt;)</em></h1>'));
   assert.ok(html.includes('<p class="category">Engineering</p>'));
   assert.ok(!html.includes('<nav id="primary-nav"'));
-  assert.ok(html.includes('<a class="post-back" href="/blog/" aria-label="Back to blog">'));
+  assert.ok(html.includes('<a class="post-back" href="/blog/">← All posts</a>'));
   assert.match(html, /class="reader"[^>]*tabindex="0"[\s\S]*<p>Opening paragraph\.<\/p>/);
   assert.doesNotMatch(html, /class="byline"|Private draft/);
   assert.ok(html.includes('<meta name="author" content="Ben Charest"'));
   assert.ok(html.includes('content="noindex, nofollow"'));
+});
+
+test('the index keeps the original linked title and written date without a summary', () => {
+  const row = blogRow({
+    id: 'post', kind: 'blog_post', slug: 'sample', path: '/post/sample/',
+    title: 'letting agents write code (or, serious vibecoding)', summary: 'Only on the cover.',
+    tags: ['engineering'], metadata: { writtenOn: '2026-05-26' },
+    createdAt: new Date(), publishedAt: new Date(), updatedAt: new Date(),
+  });
+  assert.ok(row.includes('Engineering · <time datetime="2026-05-26">May 26, 2026</time>'));
+  assert.ok(row.includes('>Letting agents write code (or, Serious vibecoding)</a>'));
+  assert.ok(!row.includes('Only on the cover.'));
 });
 
 test('an undated article uses its first publication date in Pacific time', () => {

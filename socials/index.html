@@ -67,7 +67,6 @@
     --red:       #ff1a00;
     --ink:       #0a0a0a;
     --ink-soft:  rgba(10,10,10,0.62);
-    --ink-faint: rgba(10,10,10,0.55);
     --ink-dim:   rgba(10,10,10,0.5);
 
     --bg-gradient:
@@ -77,30 +76,29 @@
       linear-gradient(90deg, rgba(255,26,0,0) 55%, var(--red) 100%),
       radial-gradient(circle at 50% 50%, var(--sun) 0%, var(--sun) 100%);
 
-    /* === TYPE SCALE (stepped, one value per role per tier) ===
-       Defaults are the Desktop tier (1024–1599px viewport). Mobile
-       (≤1023px) and Large (≥1600px) values are set in their media
-       queries below. Shared type sizes snap
-       once at each breakpoint. */
-    --fs-meta:     13px;    /* section labels */
-    --fs-link:     13px;    /* rail navigation */
-    --fs-prose:    24px;    /* work/about/blog/socials prose */
-    --fs-h1-page:  120px;   /* primary page headings */
-    --fs-hero:     200px;   /* wordmark */
+    /* Type roles shared across the portfolio and reader. */
+    --display:     'Drowner', Georgia, serif;
+    --serif:       'Newsreader', Georgia, serif;
+    --mono:        'JetBrains Mono', ui-monospace, monospace;
+    --fs-meta:     14px;
+    --fs-link:     13px;
+    --fs-prose:    24px;
+    --fs-detail:   20px;
+    --fs-reading:  21px;
+    --fs-h1-page:  120px;
+    --fs-cover:    min(6.4vw, 11.5vh, 104px);
+    --fs-hero:     200px;
+    --leading:     1.48;
+    --ls-label:    .115em;
+    --ls-caps-wide: .22em;
 
-    /* Caps tracking. Two values — tight for inline meta, wide for labels. */
-    --ls-caps-tight: 0.14em;
-    --ls-caps-wide:  0.22em;
-
-    /* === SPACING SCALE (rem-based, anchored to html 18px) ===
-       One ramp, used horizontally and vertically. Every gap is a
-       multiple of body type. Each step is 2× the last. */
-    --space-xs:   0.5rem;   /*   9px — hairline, inline gaps */
-    --space-sm:   1rem;     /*  18px — component-internal */
-    --space-md:   2rem;     /*  36px — heading → body, sibling gaps */
-    --space-lg:   4rem;     /*  72px — between sections within a route */
-    --space-xl:   8rem;     /* 144px — major region breaks */
-    --space-2xl:  12rem;    /* 216px — page edges, scroll-route inset */
+    --space-xs:   .5rem;
+    --space-sm:   1rem;
+    --space-md:   2rem;
+    --space-lg:   4rem;
+    --inline-gap: var(--space-xs);
+    --row-gap:    var(--space-sm);
+    --group-gap:  var(--space-md);
 
     /* === CANVAS COMPOSITION (viewport-bound) ===
        Fluid in vw so the canvas breathes with the viewport. Empty
@@ -114,10 +112,17 @@
 
     /* Motion. */
     --ease:             cubic-bezier(.23,1,.32,1);
+    --enter-x:          -16px;
+    --initial-duration: 600ms;
+    --initial-stagger:  65ms;
     --route-duration:   320ms;
+    --route-stagger:    32ms;
+    --loading-delay:    150ms;
+    --cue-duration:     240ms;
     --nav-duration:     220ms;
-    --link-duration:    240ms;
-    --underline-offset: 0.40em;
+    --link-duration:    150ms;
+    --underline-offset: .23em;
+    --rule-ink:         var(--ink-soft);
 
     --ls-hero: -0.015em;
     --ls-page: -0.015em;
@@ -135,7 +140,7 @@
     background-repeat: no-repeat;
     background-size: 100% 100%;
     background-attachment: fixed;
-    font-family: 'Newsreader', Georgia, serif;
+    font-family: var(--serif);
     font-size: 1rem;
     line-height: 1.55;
   }
@@ -210,7 +215,7 @@
   @media (prefers-reduced-motion: no-preference){
     body:not(.keyboard) #page[aria-busy="true"]::after{
       transform: scaleX(0);
-      animation: loading 1.2s var(--ease) 150ms forwards;
+      animation: loading 1.2s var(--ease) var(--loading-delay) forwards;
     }
   }
   @keyframes loading{ from{ transform: scaleX(.08); } to{ transform: scaleX(.92); } }
@@ -270,7 +275,7 @@
     font-size: var(--fs-hero);
     text-align: left;
     z-index: 2;
-    font-family: 'Drowner', Georgia, serif;
+    font-family: var(--display);
   }
   .ben span{ display: block; white-space: nowrap; }
 
@@ -311,104 +316,85 @@
     right: 48px;
     bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     z-index: 3;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 12px;
-    letter-spacing: 0.08em;
+    font: 400 12px/1.55 var(--mono);
+    letter-spacing: .08em;
     pointer-events: none;
   }
-
   .scroll-cue.visible{ opacity: 1; }
 
-  /* Work follows the same reading column as About. Company and project
-     names live in the prose; only the page title uses display type. */
-  .work > div{ max-width: var(--measure-narrow); font-size: var(--fs-prose); }
-  .work-group + .work-group{ margin-top: var(--space-md); }
-  .work-group h2{
-    margin-bottom: var(--space-sm);
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: var(--fs-meta);
-    font-weight: 400;
-    letter-spacing: var(--ls-caps-wide);
-    text-transform: uppercase;
-    color: var(--ink-soft);
-  }
-  .work-list{ list-style: none; }
-  .work-list li + li{ margin-top: var(--space-sm); }
-  .work-name{ font-weight: 500; font-style: italic; }
-
-  /* =========================== PRIMARY PAGE TYPOGRAPHY */
-  /* All primary pages share one display heading. */
-  .work h1,
-  .about h1, .blog h1, .socials h1{
-    font-family: 'Drowner', Georgia, serif;
-    font-weight: 400;
-    font-size: var(--fs-h1-page);
-    line-height: 0.84;
+  /* Shared hierarchy for the portfolio pages. */
+  .scroll h1{
+    font: 400 var(--fs-h1-page)/.84 var(--display);
     letter-spacing: var(--ls-page);
     text-transform: lowercase;
-    padding: 0.25em;
-    margin: -0.25em -0.25em 0.07em -0.25em;
+    padding: .25em;
+    margin: -.25em -.25em calc(var(--group-gap) - .25em);
   }
-
-  /* Shared body-prose recipe: work copy, about copy, blog list, socials list.
-     Line-height normalized to 1.55 except .blog ul (1.35 — dense title list). */
-  .work p,
-  .about p,
-  .blog p,
-  .blog ul,
-  .socials ul{
-    font-family: 'Newsreader', Georgia, serif;
-    font-weight: 400;
+  .scroll p, .scroll ul{
+    font: 400 var(--fs-prose)/var(--leading) var(--serif);
+    letter-spacing: -.003em;
+  }
+  .scroll ul{ list-style: none; }
+  .work > div, .about-copy{
     font-size: var(--fs-prose);
-    line-height: 1.55;
-    letter-spacing: -0.003em;
-  }
-  .work p,
-  .about p{
     max-width: var(--measure-narrow);
-    text-wrap: pretty;
   }
-  .about p + p{ margin-top: var(--space-sm); }
-  .blog ul,
-  .socials ul{ list-style: none; }
-  .blog ul{ line-height: 1.35; }
+  .scroll p{ text-wrap: pretty; }
+  .work-group + .work-group, .blog li + li{ margin-top: var(--group-gap); }
+  .work-list li + li, .about-copy p + p, .socials li + li{ margin-top: var(--row-gap); }
+  .work-name{ font-weight: 500; font-style: italic; }
 
-  .about p em{ font-style: italic; }
-
-  .blog li{
-    display: grid;
-    overflow-wrap: anywhere;
-    grid-template-columns: 9.5em minmax(0, 1fr);
-    column-gap: 1em;
-    align-items: start;
-    margin-bottom: var(--space-xs);
-  }
-  .blog li:last-child{ margin-bottom: 0; }
-  .blog li .category{
-    color: var(--ink-dim);
-    font-style: italic;
-  }
-  .blog li a.title{ display: block; }
-  .category time{ white-space: nowrap; }
-
-  .pager{
-    font: 400 var(--fs-meta)/1.55 'JetBrains Mono', monospace;
+  .work-group h2, .category, .scroll .status, .pager{
+    font: 400 var(--fs-meta)/1.45 var(--mono);
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
-    letter-spacing: var(--ls-caps-tight);
-    color: rgba(10,10,10,.8);
-    margin-bottom: var(--space-xs);
-    margin-top: var(--space-md);
-    display: flex;
-    gap: var(--space-md);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
   }
+  .work-group h2, .post .category, .state .status{ margin-bottom: var(--row-gap); }
+  .state .status{ display: flex; align-items: center; gap: var(--inline-gap); }
+  .state .status::before{
+    content: "";
+    width: .55em;
+    height: .55em;
+    background: currentColor;
+    border-radius: 50%;
+  }
+  .state p{ max-width: 32ch; }
+  .state .action{ margin-top: var(--row-gap); }
 
-  /* An inline-block stops the platform underline while retaining one link target. */
-  .socials li a .handle{
-    display: inline-block;
+  /* Compact index: keep the title alongside its label wherever they fit. */
+  @media (min-width: 1024px){
+    .blog{ --canvas-gutter: 16vw; }
+  }
+  /* Reserve a row while fetching so the centered heading stays in place. */
+  .blog li, .blog .state[data-state="loading"]{
+    display: grid;
+    grid-template-columns: minmax(0, 19em) minmax(0, 1fr);
+    font-size: var(--fs-meta);
+    gap: var(--row-gap);
+    align-items: baseline;
+    overflow-wrap: anywhere;
+  }
+  .blog .state[data-state="loading"] .status{ margin-bottom: 0; }
+  .blog li a.title{
+    font-size: var(--fs-prose);
+    font-weight: 500;
+    text-wrap: balance;
+    width: fit-content;
     max-width: 100%;
-    margin-left: var(--space-xs);
+  }
+  .category time{ white-space: nowrap; }
+  .pager{ display: flex; gap: var(--group-gap); margin-top: var(--group-gap); }
+  .socials li a{
+    display: inline-grid;
+    grid-template-columns: 5.5em minmax(0, 1fr);
+    align-items: baseline;
+    max-width: 100%;
+  }
+  .socials .handle{
+    font: italic 400 var(--fs-detail)/var(--leading) var(--serif);
     color: var(--ink-dim);
-    font-style: italic;
     overflow-wrap: anywhere;
   }
 
@@ -438,13 +424,12 @@
   .post-back{
     position: absolute;
     top: calc(var(--inset) - 10px);
-    left: -10px;
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
+    left: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font: 400 var(--fs-meta)/1.45 var(--mono);
   }
-  .post-back:focus-visible{ outline: 2px solid currentColor; outline-offset: 2px; }
   .post header{
     align-self: center;
     max-height: calc(100% - 80px);
@@ -454,14 +439,8 @@
     padding: 12px 20px;
     margin-inline: -20px;
   }
-  .post .category{
-    font: 400 11px/1.55 'JetBrains Mono', monospace;
-    text-transform: uppercase;
-    letter-spacing: .13em;
-    margin-bottom: clamp(14px, 2.4vh, 26px);
-  }
   .post h1.title{
-    font: 400 min(6.4vw, 11.5vh, 104px)/.98 'Drowner', Georgia, serif;
+    font: 400 var(--fs-cover)/.98 var(--display);
     word-spacing: .04em;
     text-shadow: none;
     text-wrap: balance;
@@ -471,16 +450,16 @@
   }
   .post h1.title em{
     display: block;
-    margin-top: 12px;
-    font: italic 400 min(2.35vw, 4.7vh, 39px)/1.2 'Newsreader', Georgia, serif;
+    margin-top: var(--inline-gap);
+    font: italic 400 min(2.35vw, 4.7vh, 39px)/1.2 var(--serif);
     word-spacing: normal;
     letter-spacing: -.025em;
   }
   .post .dek{
-    font-size: clamp(17px, min(1.55vw, 3vh), 24px);
-    line-height: 1.46;
+    font-size: var(--fs-reading);
+    line-height: var(--leading);
     letter-spacing: -.012em;
-    margin-top: clamp(18px, 3vh, 32px);
+    margin-top: var(--row-gap);
     max-width: 36ch;
     text-wrap: pretty;
   }
@@ -494,8 +473,8 @@
   }
   .post .reader{
     color: var(--text);
-    font-size: clamp(19px, 1.66vw, 21.5px);
-    line-height: 1.59;
+    font: 400 var(--fs-reading)/1.58 var(--serif);
+    --rule-ink: color-mix(in srgb, var(--accent) 62%, transparent);
     letter-spacing: -.004em;
     height: 100%;
     overflow-y: auto;
@@ -509,9 +488,8 @@
   #reading-start{ scroll-margin-top: 100px; }
   .signoff a[href="#article-cover"]{ display: none; }
   .reader::selection, .reader ::selection{ color: var(--text); background: #ffc560; }
-  .reader a{ --underline-offset: .16em; color: var(--accent); text-decoration-color: #92341187; }
-  .reader a:is(:hover,:focus-visible){ text-decoration-color: currentColor; }
-  .reader p{ margin-bottom: 1em; text-wrap: pretty; }
+  .reader a{ color: var(--accent); }
+  .reader p{ margin-bottom: var(--row-gap); text-wrap: pretty; }
   .reader p:last-child{ margin-bottom: 0; }
   .reader p:has(+ol, +ul){ margin-bottom: .38em; }
   .reader strong{ font-weight: 600; }
@@ -525,10 +503,10 @@
     font-weight: 500;
     line-height: 1.15;
     letter-spacing: -.035em;
-    margin: 1.92em 0 .65em;
+    margin: var(--group-gap) 0 var(--row-gap);
     text-wrap: balance;
   }
-  .reader h3{ font-size: 1.16em; font-weight: 600; line-height: 1.28; margin: 1.45em 0 .55em; }
+  .reader h3{ font-size: 1.16em; font-weight: 600; line-height: 1.28; margin: var(--group-gap) 0 var(--row-gap); }
   .reader blockquote{
     color: var(--quiet);
     font-style: italic;
@@ -540,7 +518,7 @@
   .reader :is(th,td){ text-align: left; border-bottom: 1px solid var(--rule); padding: .4em; }
   .reader pre{ overflow-x: auto; padding: 1em; margin-block: 1em; background: #71350010; }
   .reader code{
-    font: 400 .77em/1.4 'JetBrains Mono', monospace;
+    font: 400 .77em/1.4 var(--mono);
     letter-spacing: -.024em;
     background: #71350014;
     border-radius: 3px;
@@ -551,25 +529,25 @@
   .reader .signoff{
     display: flex;
     justify-content: space-between;
-    font: 400 13px/1.55 'JetBrains Mono', monospace;
+    font: 400 var(--fs-meta)/1.45 var(--mono);
     border-top: 1px solid var(--rule);
-    margin-top: 64px;
-    padding-top: 20px;
+    margin-top: var(--group-gap);
+    padding-top: var(--row-gap);
   }
   .diagram{ display: block; margin: 1.45em auto; padding-block: .65em; border-block: 1px solid var(--rule); }
   .diagram img{ width: 100%; height: auto; margin-inline: auto; }
   .task-lifecycle img{ aspect-ratio: 600 / 54; }
   .context-architecture img{ aspect-ratio: 600 / 214; }
 
-  /* On narrow or short screens the arrow scrolls with the cover. */
+  /* On narrow or short screens the return link scrolls with the cover. */
   @media (max-width: 1023px), (max-height: 600px){
-    .post{ --post-gutter: clamp(12px, 3.3vw, 30px); }
+    .post{ --post-gutter: clamp(12px, 3.3vw, 30px); --fs-cover: clamp(44px, 12vw, 78px); }
     /* The cover and text share a scroller in the single-column layout. */
     .signoff a[href="#reading-start"]{ display: none; }
     .signoff a[href="#article-cover"]{ display: block; }
     .post-back{
       top: calc(16px + env(safe-area-inset-top, 0px));
-      left: calc(5.8% + max(var(--post-gutter), env(safe-area-inset-left, 0px)) - 10px);
+      left: calc(5.8% + max(var(--post-gutter), env(safe-area-inset-left, 0px)));
     }
     .post article{
       display: block;
@@ -580,11 +558,9 @@
         calc(24px + env(safe-area-inset-bottom, 0px)) max(var(--post-gutter), env(safe-area-inset-left, 0px));
       margin: auto;
     }
-    .post header{ max-height: none; margin: 0; padding: calc(84px + env(safe-area-inset-top, 0px)) 5.8% 40px; overflow: visible; }
-    .post h1.title{ font-size: clamp(44px, 12vw, 78px); }
-    .post h1.title em{ font-size: clamp(24px, 6vw, 36px); margin-top: 8px; }
-    .post .category{ margin-bottom: 14px; }
-    .post .dek{ font-size: 19px; margin-top: 18px; max-width: 44ch; }
+    .post header{ max-height: none; margin: 0; padding: calc(84px + env(safe-area-inset-top, 0px)) 5.8% var(--group-gap); overflow: visible; }
+    .post h1.title em{ font-size: clamp(24px, 6vw, 36px); }
+    .post .dek{ max-width: 44ch; }
     .post .reader{
       padding: clamp(30px, 7vw, 54px) 6% 50px;
       height: auto;
@@ -593,7 +569,6 @@
     }
   }
   @media (max-width: 680px){
-    .post .reader{ font-size: 18.5px; line-height: 1.55; }
     .reader h2{ font-size: 1.53em; }
     .diagram img{ max-width: 380px; }
     .task-lifecycle img{ aspect-ratio: 340 / 245; }
@@ -602,14 +577,27 @@
 
   /* ===================== LINK RECIPE ==================== */
 
-  /* Content links stay visible without hover, including errors and pagination. */
-  main a{
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-decoration-color: var(--ink-soft);
+  /* The platform and handle share one hit target. Only the platform is underlined. */
+  main a{ touch-action: manipulation; }
+  main a, .socials .platform{
+    text-decoration: underline 1px var(--rule-ink);
     text-underline-offset: var(--underline-offset);
+    text-decoration-skip-ink: auto;
   }
-  main a:is(:hover, :focus-visible){ text-decoration-color: currentColor; }
+  main a:is(:hover, :focus-visible), .socials a:is(:hover, :focus-visible) .platform{
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 2px;
+  }
+  .socials li a{ text-decoration: none; }
+  main a:focus-visible{ outline: 2px solid currentColor; outline-offset: 4px; }
+  main a:active{ opacity: .68; }
+  main:not(.socials) a[target="_blank"]::after, .socials a[target="_blank"] .platform::after{
+    content: "↗" / "";
+    display: inline-block;
+    font: normal .68em/1 system-ui, sans-serif;
+    vertical-align: .11em;
+    margin-left: .22em;
+  }
 
   /* Use the same resting dot while the router loads or when JS is off. */
   .rail-dot, .rail:not(:has(.rail-dot)) a[aria-current]::after{
@@ -628,59 +616,27 @@
     top: calc(50% - 3px);
   }
 
-  .socials li a{ display: inline-block; }
   @media (prefers-reduced-motion: no-preference){
     body:not(.keyboard) .rail-dot{ transition: transform var(--route-duration) var(--ease); }
-    body:not(.keyboard) .scroll-cue{
-      transition: opacity var(--link-duration) var(--ease);
-    }
-    body:not(.keyboard) a{ transition: text-decoration-color var(--link-duration) var(--ease); }
-    /* Inline press feedback stays under the finger. Navigation links
-       already respond through the dot and the incoming page. */
-    body:not(.keyboard) :is(.work-list, .about-copy, .reader .body) a{
-      position: relative;
-      top: 0;
-      transition: text-decoration-color var(--link-duration) var(--ease),
-        top var(--nav-duration) var(--ease), text-underline-offset var(--nav-duration) var(--ease);
-    }
-    body:not(.keyboard) :is(.work-list, .about-copy, .reader .body) a:active{
-      top: 1px;
-      text-underline-offset: calc(var(--underline-offset) - 1px);
-      transition-duration: 0s;
+    body:not(.keyboard) .scroll-cue{ transition: opacity var(--cue-duration) var(--ease); }
+    body:not(.keyboard) :is(main a, .platform){
+      transition: text-decoration-color var(--link-duration) ease, opacity var(--link-duration) ease;
     }
   }
-
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference){
-    body:not(.keyboard) :is(.rail a, .post-back svg){
-      transition: transform var(--nav-duration) var(--ease);
-    }
+    body:not(.keyboard) .rail a{ transition: transform var(--nav-duration) var(--ease); }
     body:not(.keyboard) .rail a:hover{ transform: translateX(2px); }
     .rail a::before{
       content: "";
       position: absolute;
       inset: 0 100% 0 -2px;
     }
-    body:not(.keyboard) .post-back:hover svg{ transform: translateX(-2px); }
-
-    /* The whole title is a destination, just like a social link. Keep
-       the left edge interactive when the text moves under the pointer. */
-    body:not(.keyboard) :is(.socials li a, .blog li a.title){
-      position: relative;
-      transition: transform var(--link-duration) var(--ease),
-        text-decoration-color var(--link-duration) var(--ease);
-    }
-    body:not(.keyboard) :is(.socials li a, .blog li a.title):hover{ transform: translateX(6px); }
-    body:not(.keyboard) :is(.socials li a, .blog li a.title)::before{
-      content: "";
-      position: absolute;
-      inset: 0 100% 0 -6px;
-    }
   }
 
   /* --- LARGE (≥1600px) --- type tier overrides --- */
   @media (min-width: 1600px){
     :root{
-      --fs-meta:     14px;
+      --fs-detail:   22px;
       --fs-link:     14px;
       --fs-prose:    28px;
       --fs-h1-page:  160px;
@@ -691,14 +647,16 @@
   /* --- MOBILE (≤1023px) --- */
   @media (max-width: 1023px){
     :root{
-      --fs-meta: 14px;
+      --enter-x: -10px;
+      --fs-prose: 20px;
+      --fs-h1-page: 80px;
+      --fs-detail: clamp(15px, 4.2vw, 16px);
+      --fs-reading: 19px;
+      --leading: 1.4;
       --canvas-pad-x: 24px;
       --canvas-gutter: 24px;
     }
-
     .scroll{
-      --fs-prose: 20px;
-      --fs-h1-page: clamp(80px, 8vw, 122px);
       padding-inline: max(var(--canvas-pad-x), env(safe-area-inset-left, 0px))
         max(var(--canvas-pad-x), env(safe-area-inset-right, 0px));
     }
@@ -709,30 +667,27 @@
       line-height: .817;
       letter-spacing: -.016em;
     }
-    .work p, .about p, .blog p, .blog ul, .socials ul{ line-height: 1.4; }
-    .socials li a .handle,
-    .blog li .category{ font-size: clamp(15px, 4.2vw, 16px); }
-    .post .category, .reader .signoff{ font-size: var(--fs-meta); }
-
-    /* Content links keep comfortable touch targets. Navigation targets
-       are sized in the shared horizontal-header rule below. */
-    .socials li a,
-    .blog li a.title{
-      display: inline-block;
-      padding: 12px 0;
+    .socials li a{
+      padding: .4em 0;
       min-height: 44px;
+      grid-template-columns: 5em minmax(0, 1fr);
     }
-    .socials li{ margin-bottom: 0; }
+    .socials li + li{ margin-top: var(--inline-gap); }
+    .socials ul{ margin-top: -.4em; }
+  }
 
-    .blog li{
+  @media (max-width: 840px){
+    .blog li, .blog .state[data-state="loading"]{
       grid-template-columns: minmax(0, 1fr);
-      row-gap: 2px;
-      margin-bottom: var(--space-sm);
-      align-items: center;
+      gap: var(--inline-gap);
     }
-    /* Reserve a two-line title, category and tap padding while posts load. */
-    #page[aria-busy="true"] .blog .entries[aria-live] > p{ min-height: calc(2lh + 46px); }
+    .blog li a.title, .blog .state[data-state="loading"] p:last-child{ min-height: 44px; }
+  }
+  @media (max-width: 460px){
+    .blog .state[data-state="loading"] p:last-child{ min-height: 2lh; }
+  }
 
+  @media (max-width: 1023px){
     /* ============ TOGGLEABLE EXPERIMENTS (driven by tweak panel) ============ */
 
     /* grain-soft — reduce both grain layers ~20% so the noise competes
@@ -974,11 +929,11 @@
 </nav>
 
 <div id="page"><main class="scroll socials"><div><h1>socials</h1><ul>
-      <li><a href="mailto:bcharest.dev@gmail.com">Email <span class="handle">bcharest.dev@gmail.com</span></a></li>
-      <li><a href="https://www.linkedin.com/in/ben-charest/">LinkedIn <span class="handle">in/ben-charest</span></a></li>
-      <li><a href="https://github.com/8enji">GitHub <span class="handle">@8enji</span></a></li>
-      <li><a href="https://x.com/bcharest_dev">Twitter <span class="handle">@bcharest_dev</span></a></li>
-      <li><a href="https://open.spotify.com/user/bc.charest04?si=e9b7d42b7a39463f">Spotify <span class="handle">@benji</span></a></li></ul></div></main></div>
+      <li><a href="mailto:bcharest.dev@gmail.com"><span class="platform">Email</span> <span class="handle">bcharest.dev@gmail.com</span></a></li>
+      <li><a href="https://www.linkedin.com/in/ben-charest/"><span class="platform">LinkedIn</span> <span class="handle">in/ben-charest</span></a></li>
+      <li><a href="https://github.com/8enji"><span class="platform">GitHub</span> <span class="handle">@8enji</span></a></li>
+      <li><a href="https://x.com/bcharest_dev"><span class="platform">Twitter</span> <span class="handle">@bcharest_dev</span></a></li>
+      <li><a href="https://open.spotify.com/user/bc.charest04?si=e9b7d42b7a39463f"><span class="platform">Spotify</span> <span class="handle">@benji</span></a></li></ul></div></main></div>
 
 <!-- Start the entrance with the rendered markup. Waiting for the deferred
      router can show fully painted text for a frame before it disappears. -->
@@ -1002,7 +957,7 @@ const pageMotion = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const style = getComputedStyle(document.documentElement);
   const easing = style.getPropertyValue('--ease').trim();
-  const routeDuration = parseFloat(style.getPropertyValue('--route-duration'));
+  const ms = name => parseFloat(style.getPropertyValue(name));
   const entrances = [];
 
   function settle() {
@@ -1017,14 +972,22 @@ const pageMotion = (() => {
     const items = main.matches('.post')
       ? main.querySelectorAll('article > header > :is(.category, .title, .dek), article > .sheet')
       : main.querySelectorAll('.ben span, h1:not(.ben), p, .work-group h2, .entries li, .pager, .socials li');
-    const duration = initial ? 600 : routeDuration;
-    const stagger = initial ? 65 : 32;
+    const phase = initial ? '--initial' : '--route';
+    const duration = ms(phase + '-duration');
+    const stagger = ms(phase + '-stagger');
+    const distance = style.getPropertyValue('--enter-x').trim();
     const visible = Array.from(items).filter(item => item.getClientRects().length);
+    // Longer lists keep the same finish time without bunching the last rows.
+    const interval = stagger * 5 / Math.max(5, visible.length - 1);
     for (const [index, item] of visible.entries()) {
+      // A fast response can replace the placeholder before it ever paints.
+      const delay = item.closest('[data-state="loading"]')
+        ? ms('--loading-delay') + (index - 1) * stagger
+        : Math.round(index * interval);
       entrances.push(item.animate([
-        { opacity: 0, transform: 'translateX(-.17em)' },
+        { opacity: 0, transform: 'translateX(' + distance + ')' },
         { opacity: 1, transform: 'none' },
-      ], { duration, delay: Math.min(index, 5) * stagger, easing, fill: 'backwards' }));
+      ], { duration, delay, easing, fill: 'backwards' }));
     }
   }
 
@@ -1064,9 +1027,9 @@ const pageMotion = (() => {
 </aside>
 
 <!-- ==================== ROUTER ==================== -->
-<script defer src="/assets/content.d2ca7dc725415c30.js"></script>
-<script defer src="/assets/pages.3c19447c0a11575e.js"></script>
-<script defer src="/assets/navigation.02240d8ef9f7f7f5.js"></script>
+<script defer src="/assets/content.659179ef6f03bf80.js"></script>
+<script defer src="/assets/pages.9b971e2b01952d9e.js"></script>
+<script defer src="/assets/navigation.4ae9d2b3ab80f978.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>

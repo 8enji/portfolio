@@ -68,7 +68,7 @@
       entries.replaceChildren(...list.cloneNode(true).childNodes);
       prefetchFirstPost();
     } else {
-      entries.innerHTML = '<p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p>';
+      entries.innerHTML = Portfolio.state('unavailable');
     }
     pageMotion.enter(entries);
     updateScrollCue();
@@ -185,6 +185,7 @@
       if (!href || !/^https?:/.test(href)) return;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
+      a.setAttribute('aria-description', 'Opens in a new tab');
     });
   }
 
@@ -221,8 +222,8 @@
     if (main.matches('.scroll')) main.addEventListener('scroll', updateScrollCue, { passive: true });
     // The template starts the server-rendered entrance before this script loads.
     // Never obscure a restored reading position or an in-page target.
-    const reading = post && (restore?.reader || restore?.y || restore?.offset);
-    if (!initial && !reading && !location.hash) pageMotion.enter(main);
+    const scrolled = restore?.reader || restore?.y || restore?.offset;
+    if (!initial && !scrolled && !location.hash) pageMotion.enter(main);
     rewriteExternalLinks();
     if (key === 'blog') prefetchFirstPost();
     if (key === 'post') prefetch('/blog/');

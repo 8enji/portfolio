@@ -234,9 +234,17 @@ async function checkMotion(width) {
       items.filter(item => item.getClientRects().length).map(item => item.tagName));
     assert.ok(tags.length, selector);
     const actual = await page.evaluate(() => window.entrance);
+    const step = initial ? 65 : 32;
+    const delays = actual.map(item => item[2]);
+    assert.equal(delays[0], 0);
+    assert.equal(delays.at(-1), Math.min(5, tags.length - 1) * step);
+    for (let i = 1; i < delays.length; i++) {
+      const gap = delays[i] - delays[i - 1];
+      assert.ok(gap > 0 && gap <= step, 'Rows enter in order without bunching');
+    }
     assert.deepEqual(actual, tags.map((tag, i) => [
-      tag, initial ? 600 : 320, Math.min(i, 5) * (initial ? 65 : 32),
-      'cubic-bezier(0.23, 1, 0.32, 1)', 'backwards', 'translateX(-0.17em)', '0', '1',
+      tag, initial ? 600 : 320, delays[i],
+      'cubic-bezier(0.23, 1, 0.32, 1)', 'backwards', mobile ? 'translateX(-10px)' : 'translateX(-16px)', '0', '1',
     ]), selector);
   }
   async function follow(selector) {
@@ -248,6 +256,11 @@ async function checkMotion(width) {
   try {
     await page.goto(origin);
     await check('.ben span', true);
+    const cue = await page.locator('.scroll-cue').evaluate(el => {
+      const style = getComputedStyle(el);
+      return [style.transitionProperty, style.transitionDuration, style.transitionTimingFunction];
+    });
+    assert.deepEqual(cue, ['opacity', '0.24s', 'cubic-bezier(0.23, 1, 0.32, 1)']);
     for (const [key, selector] of [
       ['about', '.about h1, .about p'],
       ['work', '.work h1, .work h2, .work p'],
@@ -257,6 +270,8 @@ async function checkMotion(width) {
       await follow(`[data-route=${key}]`);
       await page.waitForSelector(`main.${key}`);
       await check(selector);
+      await page.locator('main').evaluate(el => Promise.all(el.getAnimations({ subtree: true })
+        .map(animation => animation.finished.catch(() => {}))));
       const layout = await page.locator('main').evaluate(main => {
         const style = getComputedStyle(main);
         const content = main.firstElementChild.getBoundingClientRect();
@@ -266,13 +281,36 @@ async function checkMotion(width) {
       });
       assert.ok(Math.abs(layout.top - layout.expected) < 1, `${key} should center when it fits and start at the top otherwise`);
       const links = await page.locator('main a').evaluateAll(items => items.every(link => {
-        const style = getComputedStyle(link);
+        const style = getComputedStyle(link.querySelector('.platform') ?? link);
         return style.textDecorationLine.includes('underline') && style.textDecorationColor !== 'rgba(0, 0, 0, 0)';
       }));
       assert.ok(links, `${key} links should be underlined at rest`);
+      if (key === 'socials') {
+        assert.ok(await page.locator('.socials li a').evaluateAll(links => links.every(link =>
+          getComputedStyle(link).textDecorationLine === 'none' &&
+          getComputedStyle(link.querySelector('.handle')).textDecorationLine === 'none')));
+        assert.ok(await page.locator('.socials a[target="_blank"] .platform').first()
+          .evaluate(el => getComputedStyle(el, '::after').content.includes('↗')));
+      }
       if (mobile && key === 'socials') {
         const size = await page.locator('.handle').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
         assert.ok(size >= 15, 'Keep handles readable on small screens');
+      }
+      if (key === 'blog') {
+        await page.waitForSelector('.blog .title');
+        await page.evaluate(() => document.fonts.ready);
+        assert.equal(await page.locator('.blog .entries li p').count(), 0, 'Keep summaries on the article cover');
+        const row = page.locator('.blog .title[href="/post/letting-agents-write-code/"]');
+        if (!mobile && await row.count()) {
+          await page.setViewportSize({ width: 1024, height: 768 });
+          assert.ok(await row.evaluate(title => {
+            const label = title.previousElementSibling.getBoundingClientRect();
+            const rect = title.getBoundingClientRect();
+            return label.right < rect.left && label.top >= rect.top && label.bottom <= rect.bottom &&
+              rect.height <= Math.ceil(parseFloat(getComputedStyle(title).lineHeight));
+          }), 'The date and original title should fit one row at the desktop breakpoint');
+          await page.setViewportSize({ width, height: 844 });
+        }
       }
     }
     await follow('.blog .title');
@@ -323,8 +361,9 @@ async function checkPrefetch() {
 }
 
 // Hold both a load-blocking texture and the index. Neither should gate a tap.
-async function checkColdBlog() {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+async function checkColdBlog(width) {
+  const mobile = width < 1024;
+  const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile });
   page.setDefaultTimeout(5000);
   const texture = Promise.withResolvers();
   const index = Promise.withResolvers();
@@ -342,19 +381,29 @@ async function checkColdBlog() {
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await started;
     assert.equal(await page.evaluate(() => document.readyState), 'interactive');
-    await page.locator('[data-route=blog]').tap();
+    const link = page.locator('[data-route=blog]');
+    if (mobile) await link.tap();
+    else await link.click();
     await page.waitForSelector('#page[aria-busy=true] main.blog h1');
+    assert.equal(await page.locator('.blog .state .status').textContent(), 'Loading');
     assert.equal(new URL(page.url()).pathname, '/blog/');
     assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'blog');
     const heading = await page.locator('main.blog h1').elementHandle();
+    const top = await heading.evaluate(el => el.getBoundingClientRect().top);
     texture.resolve();
     index.resolve();
     await page.waitForSelector('.blog .title');
     assert.equal(await heading.evaluate(el => el.isConnected), true, 'Fill the list without restarting the heading');
+    if (await page.locator('.blog li').count() === 1 &&
+        await page.locator('.blog .title[href="/post/letting-agents-write-code/"]').count()) {
+      await page.evaluate(() => document.fonts.ready);
+      const finalTop = await heading.evaluate(el => el.getBoundingClientRect().top);
+      assert.ok(Math.abs(top - finalTop) < 1, `Blog heading jumped from ${top} to ${finalTop} at ${width}px`);
+    }
     assert.equal(await page.locator('#page[aria-busy]').count(), 0);
     assert.equal(loads, 1);
     await page.goBack();
-    await page.waitForSelector('main.home');
+    await page.waitForSelector('main.home .ben');
   } finally {
     texture.resolve();
     index.resolve();
@@ -408,6 +457,8 @@ async function checkMobileScroll() {
     await page.goBack();
     await work.waitFor();
     assert.equal(await work.evaluate(el => el.scrollTop), offset, 'Back restores the previous visit');
+    assert.equal(await work.evaluate(el => el.getAnimations({ subtree: true }).length), 0,
+      'Back keeps the restored text still');
     await page.goForward();
     await page.waitForSelector('main.socials');
     await page.goForward();
@@ -430,11 +481,13 @@ try {
     const measurements = [];
     for (let i = 0; i < runs; i++) measurements.push(await journey(width, !baseline && i === 0));
     console.table(measurements);
-    if (!baseline) await checkMotion(width);
+    if (!baseline) {
+      await checkMotion(width);
+      await checkColdBlog(width);
+    }
   }
   if (!baseline && !replay) {
     await checkPrefetch();
-    await checkColdBlog();
     await checkMobileScroll();
   }
 } finally {

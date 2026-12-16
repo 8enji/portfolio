@@ -23,16 +23,12 @@ function category(tags: string[]) {
   return esc((tags[0] ?? 'writing').replaceAll('-', ' ').replace(/^./, c => c.toUpperCase()));
 }
 
-function dateFormats(dateStyle: 'short' | 'medium') {
-  return {
-    written: new Intl.DateTimeFormat('en-US', { dateStyle, timeZone: 'UTC' }),
-    published: new Intl.DateTimeFormat('en-US', { dateStyle, timeZone: 'America/Los_Angeles' }),
-  };
-}
-const indexDates = dateFormats('short');
-const articleDates = dateFormats('medium');
+const dates = {
+  written: new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }),
+  published: new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'America/Los_Angeles' }),
+};
 
-function postLabel(post: PublicEntrySummary | Revision, dates: ReturnType<typeof dateFormats>) {
+function postLabel(post: PublicEntrySummary | Revision) {
   const label = category(post.tags);
   if (post.kind !== 'blog_post') return label;
   // Calendar dates have no time zone. Keep them on the author's chosen day.
@@ -50,13 +46,9 @@ function heading(title: string) {
 
 function articleMain(post: PublicEntry | Revision, body: string) {
   return `<main class="post"><article id="article-cover" tabindex="-1">
-    <a class="post-back" href="/blog/" aria-label="Back to blog">
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M28 16H4m10-10L4 16l10 10"/>
-      </svg>
-    </a>
+    <a class="post-back" href="/blog/">← All posts</a>
     <header>
-      <p class="category">${postLabel(post, articleDates)}</p>
+      <p class="category">${postLabel(post)}</p>
       <h1 class="title">${heading(post.title)}</h1>
       ${post.summary ? `<p class="dek">${esc(post.summary)}</p>` : ''}
     </header>
@@ -79,7 +71,7 @@ export function article(post: PublicEntry | Revision) {
 // author's capitalization intact in the article and its metadata.
 export function blogRow(post: PublicEntrySummary | (Revision & { path: string })) {
   const title = post.title.replace(/(^|\(or, )([a-z])/g, (_, prefix, letter) => prefix + letter.toUpperCase());
-  return `<li><span class="category">${postLabel(post, indexDates)}</span><a class="title" href="${esc(post.path)}">${esc(title)}</a></li>`;
+  return `<li><span class="category">${postLabel(post)}</span><a class="title" href="${esc(post.path)}">${esc(title)}</a></li>`;
 }
 
 const pageSize = 20;
@@ -89,9 +81,7 @@ function blogIndex(items: PublicEntrySummary[], number: number, more: boolean) {
     ${number > 1 ? `<a href="/blog/${number === 2 ? '' : '?page=' + (number - 1)}">← Newer posts</a>` : ''}
     ${more ? `<a href="/blog/?page=${number + 1}">Older posts →</a>` : ''}
   </nav>` : '';
-  return `<main class="scroll blog"><div>
-    <h1>${esc(SITE.blog.h1)}</h1><div class="entries">${rows ? '<ul>' + rows + '</ul>' : '<p>' + esc(SITE.blog.intro) + '</p>'}${pager}</div>
-  </div></main>`;
+  return P.blogPage((rows ? '<ul>' + rows + '</ul>' : P.state('empty')) + pager);
 }
 
 async function sitemap() {
@@ -138,5 +128,5 @@ export async function blogResponse(url: URL, fragment = false): Promise<Response
 }
 
 export function unavailable(fragment = false) {
-  return view(fragment, 'notfound', { main: '<main class="scroll about"><div><h1>blog</h1><p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p></div></main>' }, 503);
+  return view(fragment, 'notfound', { main: P.blogPage(P.state('unavailable')) }, 503);
 }
