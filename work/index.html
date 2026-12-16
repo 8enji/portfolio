@@ -111,16 +111,14 @@
     --measure-narrow: 42ch;
 
     /* Motion. */
-    --ease:             cubic-bezier(.23,1,.32,1);
-    --enter-x:          -16px;
-    --initial-duration: 600ms;
-    --initial-stagger:  65ms;
-    --route-duration:   320ms;
-    --route-stagger:    32ms;
+    --ease:             cubic-bezier(.28,.08,.22,1);
+    --page-duration:    500ms;
+    --page-stagger:     100ms;
+    --exit-duration:    150ms;
     --loading-delay:    150ms;
     --cue-duration:     240ms;
-    --nav-duration:     220ms;
-    --link-duration:    150ms;
+    --dot-duration:     300ms;
+    --link-duration:    180ms;
     --underline-offset: .23em;
     --rule-ink:         var(--ink-soft);
 
@@ -218,6 +216,7 @@
       animation: loading 1.2s var(--ease) var(--loading-delay) forwards;
     }
   }
+  @keyframes wait-for-index{ from{ opacity: 0; } to{ opacity: 1; } }
   @keyframes loading{ from{ transform: scaleX(.08); } to{ transform: scaleX(.92); } }
 
   /* The router moves focus to the route's <main tabindex="-1"> on every
@@ -227,6 +226,10 @@
      rectangle pinned to the top of the viewport. Suppress it: this is
      programmatic landmark focus, not user-initiated interaction. */
   main:focus{ outline: none; }
+
+  /* The previous content fades in place without a second live landmark. */
+  .departing{ pointer-events: none; }
+  .departing.post{ position: fixed; inset: 0; }
 
   /* The wordmark and the rail share z-stack rules: both sit under
      the grain (z 5) so the speckle blends over them. */
@@ -579,7 +582,7 @@
 
   /* The platform and handle share one hit target. Only the platform is underlined. */
   main a{ touch-action: manipulation; }
-  main a, .socials .platform{
+  :is(main, .departing) a, .socials .platform{
     text-decoration: underline 1px var(--rule-ink);
     text-underline-offset: var(--underline-offset);
     text-decoration-skip-ink: auto;
@@ -591,7 +594,7 @@
   .socials li a{ text-decoration: none; }
   main a:focus-visible{ outline: 2px solid currentColor; outline-offset: 4px; }
   main a:active{ opacity: .68; }
-  main:not(.socials) a[target="_blank"]::after, .socials a[target="_blank"] .platform::after{
+  :is(main, .departing):not(.socials) a[target="_blank"]::after, .socials a[target="_blank"] .platform::after{
     content: "↗" / "";
     display: inline-block;
     font: normal .68em/1 system-ui, sans-serif;
@@ -617,19 +620,14 @@
   }
 
   @media (prefers-reduced-motion: no-preference){
-    body:not(.keyboard) .rail-dot{ transition: transform var(--route-duration) var(--ease); }
+    /* A warm index can replace the loading label before it paints. */
+    body:not(.keyboard) .blog [data-state="loading"]{
+      animation: wait-for-index var(--loading-delay) step-end;
+    }
+    body:not(.keyboard) .rail-dot{ transition: transform var(--dot-duration) var(--ease); }
     body:not(.keyboard) .scroll-cue{ transition: opacity var(--cue-duration) var(--ease); }
     body:not(.keyboard) :is(main a, .platform){
       transition: text-decoration-color var(--link-duration) ease, opacity var(--link-duration) ease;
-    }
-  }
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference){
-    body:not(.keyboard) .rail a{ transition: transform var(--nav-duration) var(--ease); }
-    body:not(.keyboard) .rail a:hover{ transform: translateX(2px); }
-    .rail a::before{
-      content: "";
-      position: absolute;
-      inset: 0 100% 0 -2px;
     }
   }
 
@@ -647,7 +645,6 @@
   /* --- MOBILE (≤1023px) --- */
   @media (max-width: 1023px){
     :root{
-      --enter-x: -10px;
       --fs-prose: 20px;
       --fs-h1-page: 80px;
       --fs-detail: clamp(15px, 4.2vw, 16px);
@@ -753,7 +750,7 @@
     .rail a::before{
       content: "";
       position: absolute;
-      /* Leave room for the 2px pointer shift between adjacent targets. */
+      /* Keep a small gap between adjacent hit targets. */
       inset: 0 calc(1px - var(--nav-gap) / 2);
     }
     .home{
@@ -794,7 +791,7 @@
         linear-gradient(96deg, transparent 54%, #ff2700 98%),
         linear-gradient(#ffc300, var(--sun) 75%, #ffb400);
     }
-    .full-bleed #page > main{
+    .full-bleed #page > main, .full-bleed .departing{
       position: absolute;
       inset-block: var(--bleed-top) var(--bleed-bottom);
     }
@@ -961,36 +958,66 @@ const pageMotion = (() => {
   const easing = style.getPropertyValue('--ease').trim();
   const ms = name => parseFloat(style.getPropertyValue(name));
   const entrances = [];
+  let outgoing;
 
   function settle() {
+    outgoing?.remove();
+    outgoing = null;
     for (const animation of entrances) animation.cancel();
     entrances.length = 0;
   }
 
-  function enter(main, initial = false) {
-    if (reduce.matches || document.body.classList.contains('keyboard')) return;
-    // Use one motion per reading unit. Never animate the article's individual
-    // paragraphs, the back control, or a heading and its children together.
-    const items = main.matches('.post')
-      ? main.querySelectorAll('article > header > :is(.category, .title, .dek), article > .sheet')
-      : main.querySelectorAll('.ben span, h1:not(.ben), p, .work-group h2, .entries li, .pager, .socials li');
-    const phase = initial ? '--initial' : '--route';
-    const duration = ms(phase + '-duration');
-    const stagger = ms(phase + '-stagger');
-    const distance = style.getPropertyValue('--enter-x').trim();
-    const visible = Array.from(items).filter(item => item.getClientRects().length);
-    // Longer lists keep the same finish time without bunching the last rows.
-    const interval = stagger * 5 / Math.max(5, visible.length - 1);
-    for (const [index, item] of visible.entries()) {
-      // A fast response can replace the placeholder before it ever paints.
-      const delay = item.closest('[data-state="loading"]')
-        ? ms('--loading-delay') + (index - 1) * stagger
-        : Math.round(index * interval);
-      entrances.push(item.animate([
-        { opacity: 0, transform: 'translateX(' + distance + ')' },
+  function enabled() {
+    return !reduce.matches && !document.body.classList.contains('keyboard');
+  }
+
+  function leave(main) {
+    outgoing?.remove();
+    // Freeze an interrupted entrance at its current frame instead of
+    // flashing fully opaque text before fading it out.
+    for (const animation of entrances) {
+      if (animation.playState !== 'finished') animation.pause();
+    }
+    entrances.length = 0;
+
+    const top = main.scrollTop;
+    const reader = main.querySelector('.reader');
+    const offset = reader?.scrollTop;
+    const layer = document.createElement('div');
+    layer.className = 'departing ' + main.className;
+    layer.inert = true;
+    layer.setAttribute('aria-hidden', 'true');
+    layer.append(...main.childNodes);
+    layer.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    document.body.append(layer);
+    layer.scrollTop = top;
+    if (reader) reader.scrollTop = offset;
+    outgoing = layer;
+    const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: ms('--exit-duration'), easing: 'ease-out', fill: 'forwards',
+    });
+    fade.onfinish = () => {
+      layer.remove();
+      if (outgoing === layer) outgoing = null;
+    };
+  }
+
+  function enter(main) {
+    // Stagger whole sections within a fixed window. A longer list or a
+    // late blog response never adds time to the entrance.
+    const parts = main.querySelectorAll(
+      '.ben > span, :scope.scroll > div > *, :scope.post article > :is(header, .sheet)'
+    );
+    const spread = parts.length > 1 ? ms('--page-stagger') : 0;
+    const duration = ms('--page-duration') - spread;
+    const distance = compact.matches ? '7px' : '10px';
+    parts.forEach((part, index) => {
+      const delay = Math.round(spread * index / Math.max(1, parts.length - 1));
+      entrances.push(part.animate([
+        { opacity: 0, transform: 'translateY(' + distance + ')' },
         { opacity: 1, transform: 'none' },
       ], { duration, delay, easing, fill: 'backwards' }));
-    }
+    });
   }
 
   window.addEventListener('keydown', () => {
@@ -1003,8 +1030,8 @@ const pageMotion = (() => {
   window.addEventListener('pointerdown', usePointer);
   window.addEventListener('pointermove', usePointer);
   reduce.addEventListener('change', settle);
-  if (!location.hash) enter(document.querySelector('#page > main'), true);
-  return { enter, settle };
+  if (enabled() && !location.hash) enter(document.querySelector('#page > main'));
+  return { enabled, enter, leave, settle };
 })();
 </script>
 <div id="scroll-cue" class="scroll-cue" aria-hidden="true">Scroll to explore ↓</div>
@@ -1031,7 +1058,7 @@ const pageMotion = (() => {
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.659179ef6f03bf80.js"></script>
 <script defer src="/assets/pages.9b971e2b01952d9e.js"></script>
-<script defer src="/assets/navigation.4ae9d2b3ab80f978.js"></script>
+<script defer src="/assets/navigation.f948959cd6ec9afe.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>

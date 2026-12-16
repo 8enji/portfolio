@@ -69,9 +69,10 @@ async function journey(width, verify, recordings, replayMs) {
     if (mobile) await link.tap({ noWaitAfter: true });
     else await link.click({ noWaitAfter: true });
     await page.waitForFunction(selector => {
-      const title = document.querySelector(selector);
+      const title = document.querySelector('#page ' + selector);
       const rect = title?.getBoundingClientRect();
       return rect && rect.top < innerHeight && rect.bottom > 0 &&
+        Number(getComputedStyle(title.closest('.entries, header') ?? title).opacity) > 0.5 &&
         Number(getComputedStyle(title.closest('li') ?? title).opacity) > 0.5 &&
         Number(getComputedStyle(document.getElementById('page')).opacity) > 0.5;
     }, title);
@@ -212,8 +213,13 @@ async function checkMotion(width) {
   await page.addInitScript(() => {
     function record() {
       const main = document.querySelector('main');
+      const outgoing = document.querySelector('.departing');
+      window.exit = outgoing && {
+        inert: outgoing.inert,
+        duration: outgoing.getAnimations()[0]?.effect.getTiming().duration,
+      };
       window.entrance = main.getAnimations({ subtree: true })
-        .filter(animation => !(animation instanceof CSSTransition))
+        .filter(animation => !(animation instanceof CSSTransition || animation instanceof CSSAnimation))
         .map(({ effect }) => {
           const { duration, delay, easing, fill } = effect.getTiming();
           const [start, end] = effect.getKeyframes();
@@ -228,23 +234,17 @@ async function checkMotion(width) {
     });
   });
 
-  async function check(selector, initial = false) {
+  async function check(selector) {
     if (mobile) await checkFullBleed(page);
     const tags = await page.locator(selector).evaluateAll(items =>
       items.filter(item => item.getClientRects().length).map(item => item.tagName));
     assert.ok(tags.length, selector);
     const actual = await page.evaluate(() => window.entrance);
-    const step = initial ? 65 : 32;
-    const delays = actual.map(item => item[2]);
-    assert.equal(delays[0], 0);
-    assert.equal(delays.at(-1), Math.min(5, tags.length - 1) * step);
-    for (let i = 1; i < delays.length; i++) {
-      const gap = delays[i] - delays[i - 1];
-      assert.ok(gap > 0 && gap <= step, 'Rows enter in order without bunching');
-    }
+    assert.equal(Math.max(...actual.map(([, duration, delay]) => duration + delay)), 500,
+      'Every page settles 500 ms after the first frame');
     assert.deepEqual(actual, tags.map((tag, i) => [
-      tag, initial ? 600 : 320, delays[i],
-      'cubic-bezier(0.23, 1, 0.32, 1)', 'backwards', mobile ? 'translateX(-10px)' : 'translateX(-16px)', '0', '1',
+      tag, 400, Math.round(100 * i / (tags.length - 1)),
+      'cubic-bezier(0.28, 0.08, 0.22, 1)', 'backwards', mobile ? 'translateY(7px)' : 'translateY(10px)', '0', '1',
     ]), selector);
   }
   async function follow(selector) {
@@ -254,24 +254,28 @@ async function checkMotion(width) {
   }
 
   try {
+    await page.goto(new URL('/404.html', origin).href);
+    await check('main h1, main .state');
     await page.goto(origin);
-    await check('.ben span', true);
+    await check('main .ben span');
     const cue = await page.locator('.scroll-cue').evaluate(el => {
       const style = getComputedStyle(el);
       return [style.transitionProperty, style.transitionDuration, style.transitionTimingFunction];
     });
-    assert.deepEqual(cue, ['opacity', '0.24s', 'cubic-bezier(0.23, 1, 0.32, 1)']);
+    assert.deepEqual(cue, ['opacity', '0.24s', 'cubic-bezier(0.28, 0.08, 0.22, 1)']);
     for (const [key, selector] of [
-      ['about', '.about h1, .about p'],
-      ['work', '.work h1, .work h2, .work p'],
-      ['socials', '.socials h1, .socials li'],
-      ['blog', '.blog h1, .blog li, .blog .pager'],
+      ['about', 'main.about h1, main.about p'],
+      ['work', 'main.work h1, main.work .work-group'],
+      ['socials', 'main.socials h1, main.socials ul'],
+      ['blog', 'main.blog h1, main.blog .entries'],
     ]) {
       await follow(`[data-route=${key}]`);
       await page.waitForSelector(`main.${key}`);
       await check(selector);
+      assert.deepEqual(await page.evaluate(() => window.exit), { inert: true, duration: 150 });
       await page.locator('main').evaluate(el => Promise.all(el.getAnimations({ subtree: true })
         .map(animation => animation.finished.catch(() => {}))));
+      assert.equal(await page.locator('.departing').count(), 0, 'Remove the outgoing view before idle');
       const layout = await page.locator('main').evaluate(main => {
         const style = getComputedStyle(main);
         const content = main.firstElementChild.getBoundingClientRect();
@@ -315,16 +319,18 @@ async function checkMotion(width) {
     }
     await follow('.blog .title');
     await page.waitForSelector('.reader');
-    const cover = '.post header > *, .post .sheet';
+    const cover = 'main.post header, main.post .sheet';
     await check(cover);
     await page.reload();
-    await check(cover, true);
+    await check(cover);
     await page.locator('.post-back').press('Enter');
     await page.waitForSelector('main.blog');
     assert.deepEqual(await page.evaluate(() => window.entrance), [], 'Keyboard navigation settles immediately');
+    assert.equal(await page.evaluate(() => window.exit), null);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await follow('[data-route=work]');
     assert.deepEqual(await page.evaluate(() => window.entrance), [], 'Reduced motion skips entrances');
+    assert.equal(await page.evaluate(() => window.exit), null);
   } finally {
     await page.close();
   }
@@ -389,7 +395,8 @@ async function checkColdBlog(width) {
     assert.equal(new URL(page.url()).pathname, '/blog/');
     assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'blog');
     const heading = await page.locator('main.blog h1').elementHandle();
-    const top = await heading.evaluate(el => el.getBoundingClientRect().top);
+    // Measure layout independently of the in-flight rise.
+    const top = await heading.evaluate(el => el.offsetTop);
     texture.resolve();
     index.resolve();
     await page.waitForSelector('.blog .title');
@@ -397,7 +404,7 @@ async function checkColdBlog(width) {
     if (await page.locator('.blog li').count() === 1 &&
         await page.locator('.blog .title[href="/post/letting-agents-write-code/"]').count()) {
       await page.evaluate(() => document.fonts.ready);
-      const finalTop = await heading.evaluate(el => el.getBoundingClientRect().top);
+      const finalTop = await heading.evaluate(el => el.offsetTop);
       assert.ok(Math.abs(top - finalTop) < 1, `Blog heading jumped from ${top} to ${finalTop} at ${width}px`);
     }
     assert.equal(await page.locator('#page[aria-busy]').count(), 0);

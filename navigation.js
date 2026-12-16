@@ -62,7 +62,7 @@
 
   async function fillBlog(entries, request) {
     const data = await request.catch(() => null);
-    if (!entries.isConnected) return;
+    if (!mount.contains(entries)) return;
     const list = data?.ok && data.main.querySelector('.entries');
     if (list) {
       entries.replaceChildren(...list.cloneNode(true).childNodes);
@@ -70,7 +70,6 @@
     } else {
       entries.innerHTML = Portfolio.state('unavailable');
     }
-    pageMotion.enter(entries);
     updateScrollCue();
   }
 
@@ -129,8 +128,7 @@
   dot.className = 'rail-dot';
   dot.setAttribute('aria-hidden', 'true');
 
-  // Layout offsets exclude the link's hover transform. Set the initial
-  // position before inserting the dot, including on return from a post.
+  // Position the dot before inserting it, including on return from a post.
   function pointTo(link, animate = true) {
     dotTarget = link;
     dot.hidden = !link;
@@ -207,7 +205,12 @@
   }
 
   function show(key, main, { initial = false, data, restore } = {}) {
-    if (!initial) pageMotion.settle();
+    // Direct loads animate in the template. Keep restored reading positions
+    // and in-page targets still, including during the outgoing fade.
+    const scrolled = restore?.reader || restore?.y || restore?.offset;
+    const animate = !initial && !scrolled && !location.hash && pageMotion.enabled();
+    if (animate) pageMotion.leave(mount.firstElementChild);
+    else if (!initial) pageMotion.settle();
     readerEvents?.abort();
     const post = key === 'post';
     const nav = document.getElementById('primary-nav');
@@ -220,10 +223,7 @@
     if (main !== mount.firstElementChild) mount.replaceChildren(main);
     if (post) connectReader(main.querySelector('.reader'));
     if (main.matches('.scroll')) main.addEventListener('scroll', updateScrollCue, { passive: true });
-    // The template starts the server-rendered entrance before this script loads.
-    // Never obscure a restored reading position or an in-page target.
-    const scrolled = restore?.reader || restore?.y || restore?.offset;
-    if (!initial && !scrolled && !location.hash) pageMotion.enter(main);
+    if (animate) pageMotion.enter(main);
     rewriteExternalLinks();
     if (key === 'blog') prefetchFirstPost();
     if (key === 'post') prefetch('/blog/');
