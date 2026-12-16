@@ -1,6 +1,5 @@
 (function () {
   const mount = document.getElementById('page');
-  const compact = window.matchMedia('(max-width: 1023px), (max-height: 600px)');
   const accept = 'application/vnd.bencharest.page+json';
   let pending;
   let readerEvents;
@@ -91,7 +90,7 @@
       }
     }, { signal });
     // Allow scrolling over the cover as well as the sheet. On mobile
-    // the document owns scrolling and no forwarding is needed.
+    // the cover and sheet already scroll together.
     window.addEventListener('wheel', event => {
       if (event.ctrlKey || reader.contains(event.target) || reader.clientHeight >= reader.scrollHeight) return;
       const cover = event.target.closest('.post header');
@@ -192,16 +191,17 @@
     return {
       offset: mount.querySelector('main')?.scrollTop ?? 0,
       reader: mount.querySelector('.reader')?.scrollTop ?? 0,
-      y: window.scrollY,
+      y: document.documentElement.classList.contains('full-bleed') ? 0 : window.scrollY,
     };
   }
 
   function restorePosition(saved) {
-    if (!saved) return;
-    mount.firstElementChild.scrollTop = saved.offset;
-    const reader = mount.querySelector('.reader');
-    if (reader) reader.scrollTop = saved.reader;
-    window.scrollTo(0, saved.y);
+    if (saved) {
+      mount.firstElementChild.scrollTop = saved.offset;
+      const reader = mount.querySelector('.reader');
+      if (reader) reader.scrollTop = saved.reader;
+    }
+    if (!document.documentElement.classList.contains('full-bleed')) window.scrollTo(0, saved?.y ?? 0);
   }
 
   function show(key, main, { initial = false, data, restore } = {}) {
@@ -220,14 +220,14 @@
     if (main.matches('.scroll')) main.addEventListener('scroll', updateScrollCue, { passive: true });
     // The template starts the server-rendered entrance before this script loads.
     // Never obscure a restored reading position or an in-page target.
-    const reading = post && (restore?.reader || restore?.y);
+    const reading = post && (restore?.reader || restore?.y || restore?.offset);
     if (!initial && !reading && !location.hash) pageMotion.enter(main);
     rewriteExternalLinks();
     if (key === 'blog') prefetchFirstPost();
     if (key === 'post') prefetch('/blog/');
     if (!initial) {
-      if (restore) restorePosition(restore);
-      else window.scrollTo(0, 0);
+      syncFullBleed();
+      restorePosition(restore);
       main.tabIndex = -1;
       main.focus({ preventScroll: true });
       if (location.hash && !restore) document.getElementById(location.hash.slice(1))?.scrollIntoView();
@@ -339,7 +339,7 @@
       mount.removeAttribute('aria-busy');
       activeId = history.state?.id ?? newId();
       history.replaceState({ id: activeId }, '');
-      restorePosition(positions.get(activeId));
+      if (positions.has(activeId)) restorePosition(positions.get(activeId));
       return;
     }
     navigate(new URL(location.href), 'pop');

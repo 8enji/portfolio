@@ -12,6 +12,16 @@ const fromHome = replay || process.argv.includes('--from-home');
 const trace = replay || process.argv.includes('--trace');
 const browser = await chromium.launch({ channel: 'chromium' });
 
+async function checkFullBleed(page) {
+  const layout = await page.evaluate(() => {
+    const paper = document.querySelector('.paper').getBoundingClientRect();
+    const main = document.querySelector('main').getBoundingClientRect();
+    return { above: -paper.top, below: paper.bottom - innerHeight, top: main.top, bottom: main.bottom - innerHeight };
+  });
+  assert.ok(layout.above > 0 && layout.below > 0, 'Artwork extends beyond both viewport edges');
+  assert.ok(Math.abs(layout.top) < 1 && Math.abs(layout.bottom) < 1, 'Page content fills the visible viewport');
+}
+
 async function journey(width, verify, recordings, replayMs) {
   const mobile = width < 1024;
   const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile });
@@ -127,10 +137,11 @@ async function journey(width, verify, recordings, replayMs) {
     await page.goBack();
     await page.waitForSelector('.reader');
     assert.equal(await page.evaluate(() => document.activeElement.matches('main.post')), true);
-    const position = () => page.evaluate(() => window.scrollY || document.querySelector('.reader').scrollTop);
+    const position = () => page.locator(mobile ? 'main.post' : '.reader').evaluate(el => el.scrollTop);
     await page.keyboard.press('PageDown');
     await page.waitForTimeout(400);
     const offset = await position();
+    if (mobile) await checkFullBleed(page);
     await page.goBack();
     await page.waitForSelector('.blog .title');
     await page.goForward();
@@ -166,7 +177,7 @@ async function journey(width, verify, recordings, replayMs) {
       await page.goBack();
       await page.waitForSelector('main.home');
       assert.equal(await page.locator('main').count(), 1);
-      assert.equal(await page.evaluate(() => window.scrollY), 0);
+      await checkFullBleed(page);
       assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'home');
       await page.goForward();
       await page.waitForSelector('main.blog .title');
@@ -174,6 +185,7 @@ async function journey(width, verify, recordings, replayMs) {
       const fetches = requests.filter(t => t === 'fetch').length;
       await page.setViewportSize({ width: 1366, height: 844 });
       await page.waitForFunction(() => getComputedStyle(document.querySelector('.rail')).writingMode === 'vertical-rl');
+      assert.equal(await page.evaluate(() => window.scrollY), 0, 'Desktop has no extra document offset');
       assert.ok(await index.evaluate(el => el.isConnected), 'Resize should preserve the mounted index');
       assert.equal(requests.filter(t => t === 'fetch').length, fetches, 'resize should be local');
     }
@@ -210,6 +222,7 @@ async function checkMotion(width) {
   });
 
   async function check(selector, initial = false) {
+    if (mobile) await checkFullBleed(page);
     const tags = await page.locator(selector).evaluateAll(items =>
       items.filter(item => item.getClientRects().length).map(item => item.tagName));
     assert.ok(tags.length, selector);

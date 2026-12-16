@@ -751,20 +751,30 @@
       --nav-top: max(3svh, env(safe-area-inset-top, 0px));
       --nav-gap: 3.2vw;
     }
-    /* Blend the edges of the fixed paper into Safari chrome. */
+    /* Fallback for browsers without dynamic viewport units or scripting.
+       Fade the gradient and both grain passes into the same amber. */
     html, body{ background-color: var(--amber); }
     body{
       min-height: 100dvh;
       background-image: none;
       isolation: isolate;
     }
+    .paper, body::before, body::after{
+      --fade: min(12%, var(--space-lg));
+      mask-image: linear-gradient(
+        transparent,
+        rgba(0,0,0,.15) calc(var(--fade) * .25),
+        rgba(0,0,0,.85) calc(var(--fade) * .75),
+        #000 var(--fade),
+        #000 calc(100% - var(--fade)),
+        rgba(0,0,0,.85) calc(100% - var(--fade) * .75),
+        rgba(0,0,0,.15) calc(100% - var(--fade) * .25),
+        transparent
+      );
+    }
     .paper{
       background-color: var(--amber);
-      background-image: linear-gradient(var(--amber), transparent var(--space-lg),
-        transparent calc(100% - var(--space-lg)), var(--amber)), var(--bg-gradient);
-      background-size: 100% 100vh;
-      background-size: 100% 100dvh;
-      background-repeat: no-repeat;
+      background-image: var(--bg-gradient);
       display: block;
       position: fixed;
       inset: 0;
@@ -809,6 +819,37 @@
       padding-right: 0;
       line-height: .817;
       letter-spacing: -.016em;
+    }
+
+    /* Leave artwork above and below the viewport for Safari to display
+       behind its controls. Only the content inside main scrolls. */
+    html.full-bleed{
+      --bleed-top: 100px;
+      --bleed-bottom: 144px;
+      overflow: hidden;
+    }
+    .full-bleed body{
+      min-height: calc(100dvh + var(--bleed-top) + var(--bleed-bottom));
+    }
+    .full-bleed .paper, .full-bleed body::before, .full-bleed body::after{
+      position: absolute;
+      mask-image: none;
+    }
+    .full-bleed .paper{
+      background-image:
+        radial-gradient(circle at 13% 28%, #dc3611, transparent 21%),
+        radial-gradient(circle at 25% 26%, #ff7200 2%, transparent 35%),
+        radial-gradient(circle at 28% 24%, #ffb000, transparent 53%),
+        linear-gradient(96deg, transparent 54%, #ff2700 98%),
+        linear-gradient(#ffc300, var(--sun) 75%, #ffb400);
+    }
+    .full-bleed #page > main{
+      position: absolute;
+      inset-block: var(--bleed-top) var(--bleed-bottom);
+    }
+    .full-bleed .post{
+      inset-inline: 0;
+      overflow-y: auto;
     }
 
     /* Auto margins on the inner column collapse when the copy overflows. */
@@ -942,6 +983,21 @@
 <!-- Start the entrance with the rendered markup. Waiting for the deferred
      router can show fully painted text for a frame before it disappears. -->
 <script>
+// Position the artwork before first paint, even while the router downloads.
+const compact = matchMedia('(max-width: 1023px), (max-height: 600px)');
+function syncFullBleed() {
+  const root = document.documentElement;
+  const enabled = compact.matches && CSS.supports('height', '100dvh');
+  root.classList.toggle('full-bleed', enabled);
+  if (!enabled) return;
+  const top = document.querySelector('#page > main').offsetTop;
+  if (window.scrollY !== top) window.scrollTo(0, top);
+  if (Math.abs(window.scrollY - top) > 1) root.classList.remove('full-bleed');
+}
+syncFullBleed();
+compact.addEventListener('change', syncFullBleed);
+window.addEventListener('pageshow', syncFullBleed);
+
 const pageMotion = (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const style = getComputedStyle(document.documentElement);
@@ -1010,7 +1066,7 @@ const pageMotion = (() => {
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.d2ca7dc725415c30.js"></script>
 <script defer src="/assets/pages.dce1c8f7b74eb5a2.js"></script>
-<script defer src="/assets/navigation.42169eb0c69a29ce.js"></script>
+<script defer src="/assets/navigation.f1ebfba4f0b1b054.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>
