@@ -65,14 +65,14 @@
       const lines = SITE.home.wordmark.split('\n').map(escape);
       return `<main class="home"><h1 class="ben" aria-label="${lines.join(' ')}">${lines.map(line => `<span>${line}</span>`).join(' ')}</h1></main>`;
     }
-    if (key === 'about') return `<main class="about"><div class="about-copy"><h1>${escape(SITE.about.h1)}</h1>${SITE.about.bodyHtml}</div></main>`;
+    if (key === 'about') return `<main class="scroll about"><div class="about-copy"><h1>${escape(SITE.about.h1)}</h1>${SITE.about.bodyHtml}</div></main>`;
     if (key === 'work') return `<main class="scroll work"><div><h1>${escape(SITE.work.h1)}</h1>${SITE.work.sections.map((section, index) => `
       <section class="work-group" aria-labelledby="work-group-${index}"><h2 id="work-group-${index}">${escape(section.label)}</h2><ul class="work-list">${section.entries.map(entry => `
         <li><p><strong class="work-name">${entry.linkHref ? `<a href="${escape(entry.linkHref)}">${escape(entry.name)}</a>` : escape(entry.name)}</strong> — ${escape(entry.body)}</p></li>`).join('')}</ul></section>`).join('')}</div></main>`;
     if (key === 'blog') return '<main class="scroll blog"><div><h1>blog</h1><div class="entries" aria-live="polite"><p>Loading posts…</p></div></div></main>';
-    if (key === 'socials') return `<main class="socials"><div><h1>${escape(SITE.socials.h1)}</h1><ul>${SITE.socials.items.map(item => `
+    if (key === 'socials') return `<main class="scroll socials"><div><h1>${escape(SITE.socials.h1)}</h1><ul>${SITE.socials.items.map(item => `
       <li><a href="${escape(item.href)}">${escape(item.name)} <span class="handle">${escape(item.handle)}</span></a></li>`).join('')}</ul></div></main>`;
-    return '<main class="about"><div><h1>not found</h1><p>This page could not be found. <a href="/">Return home</a>.</p></div></main>';
+    return '<main class="scroll about"><div><h1>not found</h1><p>This page could not be found. <a href="/">Return home</a>.</p></div></main>';
   }
 
   window.Portfolio = { keys, path, route, metadata, structuredData, navigation, render, escape };

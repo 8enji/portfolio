@@ -157,11 +157,18 @@ async function journey(width, verify, recordings, replayMs) {
       assert.ok(src.startsWith(path + 'figures/'));
       assert.equal(src.endsWith('-mobile.svg'), mobile);
     }
-    const top = page.locator('.signoff a[href="#reading-start"]');
+    const target = mobile ? '#article-cover' : '#reading-start';
+    const top = page.getByRole('link', { name: 'Back to top ↑' });
+    assert.equal(await top.getAttribute('href'), target);
     await top.scrollIntoViewIfNeeded();
     const end = await position();
     await top.click();
-    await page.waitForURL('**/#reading-start');
+    await page.waitForURL('**/' + target);
+    assert.ok(await position() < 2, 'Back to top should reset the active scroller');
+    if (mobile) {
+      await checkFullBleed(page);
+      assert.ok(await page.locator('.post-back').evaluate(el => el.getBoundingClientRect().top >= 0));
+    }
     await page.goBack();
     assert.ok(Math.abs(await position() - end) < 2, 'Back should undo the jump to the top');
     await page.locator('.signoff a[href="/blog/"]').click();
@@ -250,6 +257,23 @@ async function checkMotion(width) {
       await follow(`[data-route=${key}]`);
       await page.waitForSelector(`main.${key}`);
       await check(selector);
+      const layout = await page.locator('main').evaluate(main => {
+        const style = getComputedStyle(main);
+        const content = main.firstElementChild.getBoundingClientRect();
+        const start = main.getBoundingClientRect().top + parseFloat(style.paddingTop);
+        const end = main.getBoundingClientRect().bottom - parseFloat(style.paddingBottom);
+        return { top: content.top, expected: start + Math.max(0, (end - start - content.height) / 2) };
+      });
+      assert.ok(Math.abs(layout.top - layout.expected) < 1, `${key} should center when it fits and start at the top otherwise`);
+      const links = await page.locator('main a').evaluateAll(items => items.every(link => {
+        const style = getComputedStyle(link);
+        return style.textDecorationLine.includes('underline') && style.textDecorationColor !== 'rgba(0, 0, 0, 0)';
+      }));
+      assert.ok(links, `${key} links should be underlined at rest`);
+      if (mobile && key === 'socials') {
+        const size = await page.locator('.handle').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        assert.ok(size >= 15, 'Keep handles readable on small screens');
+      }
     }
     await follow('.blog .title');
     await page.waitForSelector('.reader');
@@ -359,11 +383,14 @@ async function checkMobileScroll() {
     await work.waitFor();
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('main').count(), 1);
+    await page.waitForSelector('.scroll-cue.visible');
+    // Stop with the last item visible and part of the bottom padding still offscreen.
     const offset = await work.evaluate(el => {
-      el.scrollTop = el.scrollHeight;
+      el.scrollTop = el.scrollHeight - el.clientHeight - 24;
       return el.scrollTop;
     });
     assert.ok(offset > 0, 'Work should scroll on a small phone');
+    await page.waitForSelector('.scroll-cue.visible', { state: 'detached' });
     const response = page.waitForResponse('**/blog/');
     held.resolve();
     await (await response).finished();

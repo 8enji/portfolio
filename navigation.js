@@ -118,8 +118,9 @@
 
   function updateScrollCue() {
     const scroller = mount.querySelector('.scroll');
-    const visible = !compact.matches && scroller &&
-      scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1;
+    // Measure the content column, excluding the page's trailing padding.
+    const visible = scroller && scroller.firstElementChild.getBoundingClientRect().bottom >
+      scroller.getBoundingClientRect().bottom + 1;
     document.getElementById('scroll-cue').classList.toggle('visible', !!visible);
   }
 

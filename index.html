@@ -139,7 +139,7 @@
     font-size: 1rem;
     line-height: 1.55;
   }
-  a{ color: inherit; text-decoration: none; }
+  a{ color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   img{ display: block; max-width: 100%; }
   .paper{ display: none; }
 
@@ -274,13 +274,17 @@
   }
   .ben span{ display: block; white-space: nowrap; }
 
-  /* ===================================================== WORK */
+  /* Shared scroller for all interior pages except the article reader. */
   .scroll{
     position: fixed;
     inset: 0;
     overflow-y: auto;
     overflow-x: hidden;
     z-index: 1;
+    display: flex;
+    flex-direction: column;
+    padding-block: clamp(54px, 7.5svh, var(--space-lg));
+    padding-inline: var(--canvas-pad-x) var(--canvas-gutter);
     /* A short top fade keeps the paper treatment without obscuring
        the next entry at the bottom of the viewport. */
     mask-image: linear-gradient(
@@ -291,6 +295,12 @@
     );
     scrollbar-width: thin;
     scrollbar-color: rgba(10,10,10,0.65) transparent;
+  }
+  /* Center the heading and its content together. When space runs out,
+     the margins collapse to zero and the entire section stays reachable. */
+  .scroll > div{
+    flex: none;
+    margin-block: auto;
   }
   .scroll::-webkit-scrollbar{ width: 6px; }
   .scroll::-webkit-scrollbar-thumb{ background: rgba(10,10,10,0.65); }
@@ -338,19 +348,6 @@
     text-transform: lowercase;
     padding: 0.25em;
     margin: -0.25em -0.25em 0.07em -0.25em;
-  }
-
-  /* Auto margins center short content and collapse for long content,
-     keeping its beginning reachable in the scrolling routes. */
-  .work, .about, .blog, .socials{
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-lg) var(--canvas-gutter) var(--space-lg) var(--canvas-pad-x);
-  }
-  .work > div, .about > div, .blog > div, .socials > div{
-    margin-block: auto;
-    flex-shrink: 0;
   }
 
   /* Shared body-prose recipe: work copy, about copy, blog list, socials list.
@@ -405,15 +402,14 @@
     gap: var(--space-md);
   }
 
-  /* Only the social name gets underlined — the handle is set as an
-     atomic inline-block box, which the parent's text-decoration line
-     does not extend across (per CSS Text Decoration spec). Margin gives
-     breathing room since the handle no longer sits in the underlined run. */
+  /* An inline-block stops the platform underline while retaining one link target. */
   .socials li a .handle{
     display: inline-block;
+    max-width: 100%;
     margin-left: var(--space-xs);
     color: var(--ink-dim);
     font-style: italic;
+    overflow-wrap: anywhere;
   }
 
   /* ===================================================== POST */
@@ -511,6 +507,7 @@
   }
   .post .sheet:has(.reader:focus-visible){ outline: 2px solid var(--text); outline-offset: 3px; }
   #reading-start{ scroll-margin-top: 100px; }
+  .signoff a[href="#article-cover"]{ display: none; }
   .reader::selection, .reader ::selection{ color: var(--text); background: #ffc560; }
   .reader a{ --underline-offset: .16em; color: var(--accent); text-decoration-color: #92341187; }
   .reader a:is(:hover,:focus-visible){ text-decoration-color: currentColor; }
@@ -567,6 +564,9 @@
   /* On narrow or short screens the arrow scrolls with the cover. */
   @media (max-width: 1023px), (max-height: 600px){
     .post{ --post-gutter: clamp(12px, 3.3vw, 30px); }
+    /* The cover and text share a scroller in the single-column layout. */
+    .signoff a[href="#reading-start"]{ display: none; }
+    .signoff a[href="#article-cover"]{ display: block; }
     .post-back{
       top: calc(16px + env(safe-area-inset-top, 0px));
       left: calc(5.8% + max(var(--post-gutter), env(safe-area-inset-left, 0px)) - 10px);
@@ -602,18 +602,14 @@
 
   /* ===================== LINK RECIPE ==================== */
 
-  /* A color crossfade keeps underlines intact across line breaks.
-     Work and About prose links have a visible underline at rest. */
-  a{
-    -webkit-tap-highlight-color: transparent;
+  /* Content links stay visible without hover, including errors and pagination. */
+  main a{
     text-decoration: underline;
     text-decoration-thickness: 1px;
-    text-decoration-color: transparent;
+    text-decoration-color: var(--ink-soft);
     text-underline-offset: var(--underline-offset);
   }
-  .work-list a,
-  .about-copy a{ text-decoration-color: var(--ink-soft); }
-  a:hover, a:focus-visible{ text-decoration-color: currentColor; }
+  main a:is(:hover, :focus-visible){ text-decoration-color: currentColor; }
 
   /* Use the same resting dot while the router loads or when JS is off. */
   .rail-dot, .rail:not(:has(.rail-dot)) a[aria-current]::after{
@@ -635,7 +631,7 @@
   .socials li a{ display: inline-block; }
   @media (prefers-reduced-motion: no-preference){
     body:not(.keyboard) .rail-dot{ transition: transform var(--route-duration) var(--ease); }
-    body:not(.keyboard):is([data-page="work"], [data-page="blog"]) .scroll-cue{
+    body:not(.keyboard) .scroll-cue{
       transition: opacity var(--link-duration) var(--ease);
     }
     body:not(.keyboard) a{ transition: text-decoration-color var(--link-duration) var(--ease); }
@@ -695,17 +691,16 @@
   /* --- MOBILE (≤1023px) --- */
   @media (max-width: 1023px){
     :root{
-      --fs-meta: 12px;
+      --fs-meta: 14px;
       --canvas-pad-x: 24px;
       --canvas-gutter: 24px;
     }
 
-    .work, .about, .blog, .socials{
+    .scroll{
       --fs-prose: 20px;
       --fs-h1-page: clamp(80px, 8vw, 122px);
       padding-inline: max(var(--canvas-pad-x), env(safe-area-inset-left, 0px))
         max(var(--canvas-pad-x), env(safe-area-inset-right, 0px));
-      padding-bottom: calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
     }
     .home .ben{
       font-size: min(31.4vw, 18svh, calc((100vw - 2 * var(--canvas-pad-x)) / 2.76));
@@ -715,7 +710,9 @@
       letter-spacing: -.016em;
     }
     .work p, .about p, .blog p, .blog ul, .socials ul{ line-height: 1.4; }
-    .socials li a .handle{ font-size: clamp(10px, 3.2vw, 15px); }
+    .socials li a .handle,
+    .blog li .category{ font-size: clamp(15px, 4.2vw, 16px); }
+    .post .category, .reader .signoff{ font-size: var(--fs-meta); }
 
     /* Content links keep comfortable touch targets. Navigation targets
        are sized in the shared horizontal-header rule below. */
@@ -733,7 +730,6 @@
       margin-bottom: var(--space-sm);
       align-items: center;
     }
-    .blog li .category{ font-size: 14px; }
     /* Reserve a two-line title, category and tap padding while posts load. */
     #page[aria-busy="true"] .blog .entries[aria-live] > p{ min-height: calc(2lh + 46px); }
 
@@ -792,7 +788,7 @@
       place-items: center;
       height: 44px;
       padding: 0;
-      font-size: clamp(10px, 2.5vw, 14px);
+      font-size: clamp(11px, 3vw, 14px);
       letter-spacing: .06em;
     }
     .rail:not(:has(.rail-dot)) a[aria-current]::after{
@@ -852,19 +848,25 @@
       overflow-y: auto;
     }
 
-    /* Auto margins on the inner column collapse when the copy overflows. */
-    .about, .work, .socials, .blog{
-      position: fixed;
-      inset: 0;
-      min-height: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
+    .scroll{
       padding-top: calc(var(--nav-top) + 98px);
+      padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
       scroll-padding-top: calc(var(--nav-top) + 90px);
-      mask-image: linear-gradient(transparent calc(var(--nav-top) + 52px), #000 calc(var(--nav-top) + 88px));
+      scroll-padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+      mask-image: linear-gradient(transparent calc(var(--nav-top) + 52px), #000 calc(var(--nav-top) + 88px),
+        #000 calc(100% - var(--cue-fade, 0px)), transparent calc(100% - var(--cue-clearance, 0px)));
       scrollbar-width: none;
     }
-    :is(.about, .work, .socials, .blog)::-webkit-scrollbar, .scroll-cue{ display: none; }
+    .scroll::-webkit-scrollbar{ display: none; }
+    body:has(.scroll-cue.visible) .scroll{
+      --cue-clearance: calc(34px + env(safe-area-inset-bottom, 0px));
+      --cue-fade: calc(var(--cue-clearance) + 24px);
+    }
+    .scroll-cue{
+      right: max(var(--canvas-pad-x), env(safe-area-inset-right, 0px));
+      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      font-size: 13px;
+    }
   }
   @media (max-width: 335px){
     :root{ --nav-gap: 2.6vw; }
@@ -874,7 +876,7 @@
       --nav-top: max(10px, env(safe-area-inset-top, 0px));
       --nav-gap: 2.7vw;
     }
-    .rail a{ font-size: 10px; }
+    .rail a{ font-size: 12px; }
     .home .ben{ font-size: 22svh; }
   }
 
@@ -1058,8 +1060,8 @@ const pageMotion = (() => {
 
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.d2ca7dc725415c30.js"></script>
-<script defer src="/assets/pages.dce1c8f7b74eb5a2.js"></script>
-<script defer src="/assets/navigation.f1ebfba4f0b1b054.js"></script>
+<script defer src="/assets/pages.3c19447c0a11575e.js"></script>
+<script defer src="/assets/navigation.02240d8ef9f7f7f5.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>

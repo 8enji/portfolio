@@ -49,7 +49,7 @@ function heading(title: string) {
 }
 
 function articleMain(post: PublicEntry | Revision, body: string) {
-  return `<main class="post"><article>
+  return `<main class="post"><article id="article-cover" tabindex="-1">
     <a class="post-back" href="/blog/" aria-label="Back to blog">
       <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M28 16H4m10-10L4 16l10 10"/>
@@ -62,7 +62,11 @@ function articleMain(post: PublicEntry | Revision, body: string) {
     </header>
     <div class="sheet"><div class="reader" role="region" aria-label="Article text" tabindex="0">
       <div class="body" id="reading-start">${body}</div>
-      <footer class="signoff"><a href="/blog/">← All posts</a><a href="#reading-start">Back to top ↑</a></footer>
+      <footer class="signoff">
+        <a href="/blog/">← All posts</a>
+        <a href="#reading-start">Back to top ↑</a>
+        <a href="#article-cover">Back to top ↑</a>
+      </footer>
     </div></div>
   </article></main>`;
 }
@@ -134,5 +138,5 @@ export async function blogResponse(url: URL, fragment = false): Promise<Response
 }
 
 export function unavailable(fragment = false) {
-  return view(fragment, 'notfound', { main: '<main class="about"><div><h1>blog</h1><p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p></div></main>' }, 503);
+  return view(fragment, 'notfound', { main: '<main class="scroll about"><div><h1>blog</h1><p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p></div></main>' }, 503);
 }
