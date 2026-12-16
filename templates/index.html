@@ -700,6 +700,8 @@
       align-items: center;
     }
     .blog li .category{ font-size: 14px; }
+    /* Reserve a two-line title, category and tap padding while posts load. */
+    #page[aria-busy="true"] .blog .entries[aria-live] > p{ min-height: calc(2lh + 46px); }
 
     /* ============ TOGGLEABLE EXPERIMENTS (driven by tweak panel) ============ */
 

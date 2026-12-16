@@ -734,6 +734,8 @@
       align-items: center;
     }
     .blog li .category{ font-size: 14px; }
+    /* Reserve a two-line title, category and tap padding while posts load. */
+    #page[aria-busy="true"] .blog .entries[aria-live] > p{ min-height: calc(2lh + 46px); }
 
     /* ============ TOGGLEABLE EXPERIMENTS (driven by tweak panel) ============ */
 
@@ -1002,7 +1004,7 @@ const pageMotion = (() => {
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.d2ca7dc725415c30.js"></script>
 <script defer src="/assets/pages.dce1c8f7b74eb5a2.js"></script>
-<script defer src="/assets/navigation.4b73c212bf9ab4b2.js"></script>
+<script defer src="/assets/navigation.42169eb0c69a29ce.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>

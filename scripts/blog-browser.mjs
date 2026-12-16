@@ -285,6 +285,46 @@ async function checkPrefetch() {
   await page.close();
 }
 
+// Hold both a load-blocking texture and the index. Neither should gate a tap.
+async function checkColdBlog() {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  page.setDefaultTimeout(5000);
+  const texture = Promise.withResolvers();
+  const index = Promise.withResolvers();
+  let loads = 0;
+  await page.route('**/assets/grain-dark.*.png', async route => {
+    await texture.promise;
+    await route.continue();
+  });
+  await page.route('**/blog/', async route => {
+    if (++loads === 1) await index.promise;
+    await route.continue();
+  });
+  try {
+    const started = page.waitForRequest('**/blog/');
+    await page.goto(origin, { waitUntil: 'domcontentloaded' });
+    await started;
+    assert.equal(await page.evaluate(() => document.readyState), 'interactive');
+    await page.locator('[data-route=blog]').tap();
+    await page.waitForSelector('#page[aria-busy=true] main.blog h1');
+    assert.equal(new URL(page.url()).pathname, '/blog/');
+    assert.equal(await page.locator('[aria-current=page]').getAttribute('data-route'), 'blog');
+    const heading = await page.locator('main.blog h1').elementHandle();
+    texture.resolve();
+    index.resolve();
+    await page.waitForSelector('.blog .title');
+    assert.equal(await heading.evaluate(el => el.isConnected), true, 'Fill the list without restarting the heading');
+    assert.equal(await page.locator('#page[aria-busy]').count(), 0);
+    assert.equal(loads, 1);
+    await page.goBack();
+    await page.waitForSelector('main.home');
+  } finally {
+    texture.resolve();
+    index.resolve();
+    await page.close();
+  }
+}
+
 // A slow index must not hijack a later tap, even after resizing and scrolling.
 async function checkMobileScroll() {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -354,6 +394,7 @@ try {
   }
   if (!baseline && !replay) {
     await checkPrefetch();
+    await checkColdBlog();
     await checkMobileScroll();
   }
 } finally {

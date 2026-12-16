@@ -27,19 +27,22 @@
   // Share the request, never a mounted DOM tree.
   const views = new Map();
   function rememberView(path, request) {
-    const entry = { request, expires: Date.now() + 30_000 };
+    const entry = { request, ready: false, expires: Date.now() + 30_000 };
     views.set(path, entry);
     if (views.size > 6) views.delete(views.keys().next().value);
     function discard() {
       if (views.get(path) === entry) views.delete(path);
     }
-    request.then(data => { if (!data.ok) discard(); }, discard);
-    return request;
+    request.then(data => {
+      if (data.ok) entry.ready = true;
+      else discard();
+    }, discard);
+    return entry;
   }
 
   function requestView(path, priority = 'auto') {
     const cached = views.get(path);
-    if (cached && cached.expires > Date.now()) return cached.request;
+    if (cached && cached.expires > Date.now()) return cached;
     return rememberView(path, fetchView(path, priority));
   }
 
@@ -51,6 +54,25 @@
 
   function prefetchFirstPost() {
     prefetch(mount.querySelector('.blog .entries a.title')?.getAttribute('href'));
+  }
+
+  // Start the index alongside the textures and fonts, even on a slow first visit.
+  if (Portfolio.keys.includes(document.body.dataset.page) && document.body.dataset.page !== 'blog') {
+    prefetch('/blog/');
+  }
+
+  async function fillBlog(entries, request) {
+    const data = await request.catch(() => null);
+    if (!entries.isConnected) return;
+    const list = data?.ok && data.main.querySelector('.entries');
+    if (list) {
+      entries.replaceChildren(...list.cloneNode(true).childNodes);
+      prefetchFirstPost();
+    } else {
+      entries.innerHTML = '<p>Posts are temporarily unavailable. <a href="/blog/">Try again</a>.</p>';
+    }
+    pageMotion.enter(entries);
+    updateScrollCue();
   }
 
   function connectReader(reader) {
@@ -240,16 +262,25 @@
     try {
       let key = route(url);
       let data;
+      let loadingIndex;
       if (key === 'post' || key === 'blog') {
         mount.setAttribute('aria-busy', 'true');
-        data = await requestView(url.pathname + url.search);
-        if (pending !== navigation) return;
-        const destination = new URL(data.destination);
-        destination.hash = url.hash;
-        url = destination;
-        key = data.key;
+        const view = requestView(url.pathname + url.search);
+        // The first index has local markup and metadata. Mount it on tap,
+        // keeping the full response path for warm views and scroll restoration.
+        if (key === 'blog' && !url.search && mode === 'push' && !view.ready) {
+          loadingIndex = view.request;
+        } else {
+          data = await view.request;
+          if (pending !== navigation) return;
+          const destination = new URL(data.destination);
+          destination.hash = url.hash;
+          url = destination;
+          key = data.key;
+        }
       }
-      if (mode === 'push') {
+      // Retrying the same index should leave Back pointing at the previous page.
+      if (mode === 'push' && !(loadingIndex && current === '/blog/')) {
         rememberPosition();
         activeId = newId();
         history.pushState({ id: activeId }, '', url);
@@ -260,6 +291,7 @@
       const restore = mode === 'pop' ? positions.get(activeId) : null;
       current = location.pathname + location.search;
       show(key, data?.main.cloneNode(true) ?? parseMain(Portfolio.render(key)), { data, restore });
+      if (loadingIndex) await fillBlog(mount.querySelector('.blog .entries'), loadingIndex);
     } catch {
       // Ordinary links and the complete server response remain the fallback.
       if (pending === navigation) location.assign(url);
@@ -321,9 +353,6 @@
   window.addEventListener('orientationchange', refreshLayout);
   document.fonts.addEventListener('loadingdone', refreshLayout);
   window.addEventListener('load', () => {
-    if (Portfolio.keys.includes(document.body.dataset.page) && document.body.dataset.page !== 'blog') {
-      prefetch('/blog/');
-    }
     // Warm the faces shared by the text routes while Home is visible.
     if (document.body.dataset.page === 'home') {
       const fonts = ['1em Newsreader', 'italic 1em Newsreader', '1em "JetBrains Mono"'];

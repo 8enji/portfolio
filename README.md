@@ -49,8 +49,10 @@ purge path. Browser history keeps scroll offsets only.
 Each server instance reuses sanitized article HTML in the bounded publication
 cache. Static pages still work if the database is asleep or unavailable.
 
-After a static page loads, the browser requests the blog index at low priority.
-This can wake the database even if the visitor never opens Blog. The blog warms
+The router requests the blog index at low priority as soon as it starts on a
+static page, before waiting for images and fonts. This can wake the database
+even if the visitor never opens Blog. If the first tap beats the response,
+the Blog heading opens immediately and the list fills in when ready. The blog warms
 the first article, and hovering, focusing or pressing other links can start
 their requests early. Hidden tabs and connections reporting data saver or 2G
 skip speculative requests. A tab shares pending requests and reuses up to six
