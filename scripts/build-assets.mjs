@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, parse } from 'node:path';
+import subsetFont from 'subset-font';
 
 // Only content-addressed files belong under /assets/. The server reads
 // this same manifest so it never has to hash textures on a cold start.
@@ -23,6 +24,25 @@ export async function buildAssets(root) {
     urls[file] = await emit(file, await readFile(join(root, file)));
   }
 
+  // A face can only be asked for the weights it declares below, so ship
+  // the variable fonts without the ones it can never show. Every glyph,
+  // feature and optical size stays, and the result renders identically.
+  // Narrowing a range on a font with a second axis re-encodes its deltas
+  // and can move an anti-aliased edge, so that case ships untouched.
+  async function trim(data, declared, axes) {
+    const [min, max = min] = declared.split(' ').map(Number);
+    const axis = axes?.wght;
+    if (!axis || min <= Number(axis.min)) return data;
+    let wght;
+    if (min === max && min === Number(axis.default)) wght = min;
+    else if (Object.keys(axes).every(tag => tag === 'wght' || tag === 'ital')) wght = { min, max: Number(axis.max) };
+    else return data;
+    return subsetFont(data, undefined, {
+      targetFormat: 'woff2', keepAllGlyphs: true, variationAxes: { wght },
+      preserveNameIds: [14], // License URL
+    });
+  }
+
   // Preserve optical sizing for Newsreader. Unicode ranges let the browser
   // fetch only the subsets needed by the current text.
   for (const [pkg, variant, styles] of [
@@ -31,13 +51,13 @@ export async function buildAssets(root) {
     ['@fontsource-variable/jetbrains-mono', 'wght', { normal: '400 500' }],
   ]) {
     const dir = join(root, 'node_modules', pkg);
-    const { id, family } = JSON.parse(await readFile(join(dir, 'metadata.json'), 'utf8'));
+    const { id, family, variable } = JSON.parse(await readFile(join(dir, 'metadata.json'), 'utf8'));
     const ranges = JSON.parse(await readFile(join(dir, 'unicode.json'), 'utf8'));
     await emit(id + '-license.txt', await readFile(join(dir, 'LICENSE')));
     for (const [style, weight] of Object.entries(styles)) {
       for (const [subset, range] of Object.entries(ranges)) {
         const file = [id, subset, variant, style].join('-') + '.woff2';
-        const url = await emit(file, await readFile(join(dir, 'files', file)));
+        const url = await emit(file, await trim(await readFile(join(dir, 'files', file)), weight, variable));
         fontFaces.push(`@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;src:url("${url}") format('woff2');unicode-range:${range}}`);
       }
     }
