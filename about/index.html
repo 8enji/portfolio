@@ -407,6 +407,7 @@
   .post{
     --inset: clamp(28px, 5.5vh, 74px);
     --oat: #f6e6c4;
+    --sheet-radius: 7px;
     --text: #302014;
     --quiet: #68472e;
     --accent: #923411;
@@ -470,7 +471,7 @@
     position: relative;
     z-index: 6;
     background: var(--oat);
-    border-radius: 7px;
+    border-radius: var(--sheet-radius);
     box-shadow: 0 1px 3px #581b0024, 0 9px 20px #6119001c,
                 0 34px 76px #581b0040, 0 0 0 1px #53160016;
   }
@@ -798,6 +799,25 @@
     .full-bleed .post{
       inset-inline: 0;
       overflow-y: auto;
+    }
+    /* The scroller cuts a long sheet off above Safari's controls. Paint the
+       sheet from a backdrop that follows that cut, so it ends in the sheet's
+       own corners. The negative margin lets the backdrop rise past the sheet,
+       which clips whatever rides above its top edge. */
+    @supports (overflow: clip){
+      .full-bleed .post .sheet{ background: none; overflow: clip; }
+      .full-bleed .post .sheet::after{
+        content: "";
+        display: block;
+        position: sticky;
+        bottom: 0;
+        z-index: -1;
+        height: 100lvh;
+        margin-top: -100lvh;
+        border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
+        background: var(--oat);
+        pointer-events: none;
+      }
     }
 
     .scroll{
