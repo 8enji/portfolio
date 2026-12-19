@@ -108,21 +108,26 @@
   // sheet's bottom currently sits, once a cut sheet's rounded corners are
   // clear of its top cap. Above, deepening over the first 200px that the
   // sheet scrolls under the top edge.
-  let sheetGap = 0;
-  let sheetLift = 0;
+  const sheetShadow = { main: null };
   function updateSheetShadow() {
-    const root = document.documentElement;
     const main = mount.firstElementChild;
-    const sheet = root.classList.contains('full-bleed') && main?.matches('.post') && main.querySelector('.sheet');
+    const sheet = document.documentElement.classList.contains('full-bleed') && main?.matches('.post') && main.querySelector('.sheet');
+    if (!sheet) return;
     // Measure the layout, so the entrance's transform never offsets the shadow.
-    let top = sheet ? -main.scrollTop : 0;
+    let top = -main.scrollTop;
     for (let box = sheet; box && box !== main; box = box.offsetParent) top += box.offsetTop;
-    const edge = sheet ? main.clientHeight : 0;
-    const gap = sheet ? Math.max(0, Math.round(edge - top - sheet.offsetHeight)) : 0;
-    const lift = sheet ? Math.round(Math.min(1, Math.max(0, -top / 200)) * 50) / 50 : 0;
-    root.classList.toggle('sheet-shadow', !!sheet && (gap ? gap < 120 : top < edge - 104));
-    if (gap !== sheetGap) root.style.setProperty('--sheet-gap', (sheetGap = gap) + 'px');
-    if (lift !== sheetLift) root.style.setProperty('--sheet-lift', sheetLift = lift);
+    const edge = main.clientHeight;
+    const gap = Math.max(0, Math.round(edge - top - sheet.offsetHeight));
+    const next = {
+      main,
+      '--sheet-gap': gap + 'px',
+      '--sheet-under': (gap ? gap < 120 : top < edge - 104) ? '1' : '0',
+      '--sheet-lift': String(Math.round(Math.min(1, Math.max(0, -top / 200)) * 50) / 50),
+    };
+    for (const name of ['--sheet-gap', '--sheet-under', '--sheet-lift']) {
+      if (sheetShadow.main !== main || sheetShadow[name] !== next[name]) main.style.setProperty(name, next[name]);
+    }
+    Object.assign(sheetShadow, next);
   }
 
   function updateMetadata(key, data) {

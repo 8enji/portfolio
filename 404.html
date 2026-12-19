@@ -59,9 +59,10 @@
     font-display: swap;
   }
 
-  /* Set on the root while a post scrolls. Not inherited, so each change
-     restyles one shadow instead of the whole page. */
+  /* The router sets these on a post's scroller as it scrolls. They are not
+     inherited, so each change restyles the scroller and not the whole post. */
   @property --sheet-lift{ syntax: "<number>"; inherits: false; initial-value: 0; }
+  @property --sheet-under{ syntax: "<number>"; inherits: false; initial-value: 0; }
 
   :root{
     --sun:       #ffe600;
@@ -633,8 +634,7 @@
     }
     body:not(.keyboard) .rail-dot{ transition: transform var(--dot-duration) var(--ease); }
     body:not(.keyboard) .scroll-cue{ transition: opacity var(--cue-duration) var(--ease); }
-    body:not(.keyboard) #page::before{ transition: opacity var(--cue-duration) var(--ease); }
-    html:has(body:not(.keyboard))::before{ transition: opacity var(--cue-duration) var(--ease); }
+    body:not(.keyboard) .post{ transition: --sheet-under var(--cue-duration) var(--ease); }
     body:not(.keyboard) :is(main a, .platform){
       transition: text-decoration-color var(--link-duration) ease, opacity var(--link-duration) ease;
     }
@@ -837,37 +837,30 @@
         border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
       }
     }
-    /* The scroller also cuts the sheet's shadow off in a hard line. Two boxes
-       outside the scroller cast what is missing, and only the part beyond the
-       scroller shows. The router drives both.
-       Bottom: shown with .sheet-shadow while the sheet's shadow reaches that
-       edge, cast from the sheet's bottom edge or from the cut.
-       Top: --sheet-lift runs from 0 to 1 as the sheet scrolls further under
-       the top edge, so the shadow above it deepens with the distance. */
-    html.full-bleed::before, .full-bleed #page::before{
-      content: "";
-      position: absolute;
-      z-index: 6;
-      left: calc(max(0px, (100% - 800px) / 2) + max(var(--post-gutter), env(safe-area-inset-left, 0px)));
-      right: calc(max(0px, (100% - 800px) / 2) + max(var(--post-gutter), env(safe-area-inset-right, 0px)));
-      height: 200px;
-      pointer-events: none;
-    }
-    .full-bleed #page::before{
-      bottom: calc(var(--bleed-bottom) + var(--sheet-gap, 0px));
-      border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
-      box-shadow: var(--sheet-shadow);
-      clip-path: inset(calc(100% + var(--sheet-gap, 0px)) -100px -300px);
-      opacity: 0;
-    }
-    .full-bleed.sheet-shadow #page::before{ opacity: 1; }
-    html.full-bleed::before{
-      top: var(--bleed-top);
-      border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
-      box-shadow: 0 -1px 3px #581b0024, 0 -9px 20px #6119001c, 0 -34px 76px #581b0040;
-      clip-path: inset(-300px -100px 100%);
-      --sheet-lift: inherit;
-      opacity: var(--sheet-lift);
+    /* The scroller also cuts the sheet's shadow off in a hard line. Its own
+       shadow casts what is missing: it only paints outside the scroller, and
+       a negative spread narrows it to the sheet. The router drives it.
+       Below: --sheet-under is 1 while the sheet's shadow reaches the bottom
+       edge, cast from the cut or from the sheet's end, --sheet-gap higher.
+       Above: --sheet-lift runs from 0 to 1 as the sheet scrolls further under
+       the top edge, so that shadow deepens with the distance.
+       A clip-path on a separate box would be simpler, but WebKit drops a
+       clipped shadow once the box is composited. */
+    .full-bleed .post{
+      --sheet-side: max(0px, (100vw - 800px) / 2);
+      --sheet-left: calc(var(--sheet-side) + max(var(--post-gutter), env(safe-area-inset-left, 0px)));
+      --sheet-right: calc(var(--sheet-side) + max(var(--post-gutter), env(safe-area-inset-right, 0px)));
+      --sheet-x: calc((var(--sheet-left) - var(--sheet-right)) / 2);
+      --sheet-in: calc((var(--sheet-left) + var(--sheet-right)) / -2);
+      --sheet-down: calc(0px - var(--sheet-in) - var(--sheet-gap, 0px));
+      box-shadow:
+        var(--sheet-x) calc(var(--sheet-down) + 1px) 3px var(--sheet-in) rgb(88 27 0 / calc(.14 * var(--sheet-under))),
+        var(--sheet-x) calc(var(--sheet-down) + 9px) 20px var(--sheet-in) rgb(97 25 0 / calc(.11 * var(--sheet-under))),
+        var(--sheet-x) calc(var(--sheet-down) + 34px) 76px var(--sheet-in) rgb(88 27 0 / calc(.25 * var(--sheet-under))),
+        var(--sheet-x) var(--sheet-down) 0 calc(var(--sheet-in) + 1px) rgb(83 22 0 / calc(.086 * var(--sheet-under))),
+        var(--sheet-x) calc(var(--sheet-in) - 1px) 3px var(--sheet-in) rgb(88 27 0 / calc(.14 * var(--sheet-lift))),
+        var(--sheet-x) calc(var(--sheet-in) - 9px) 20px var(--sheet-in) rgb(97 25 0 / calc(.11 * var(--sheet-lift))),
+        var(--sheet-x) calc(var(--sheet-in) - 34px) 76px var(--sheet-in) rgb(88 27 0 / calc(.25 * var(--sheet-lift)));
     }
 
     .scroll{
@@ -1121,7 +1114,7 @@ const pageMotion = (() => {
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.659179ef6f03bf80.js"></script>
 <script defer src="/assets/pages.9b971e2b01952d9e.js"></script>
-<script defer src="/assets/navigation.686c7943db0477a4.js"></script>
+<script defer src="/assets/navigation.97c104b0875f421a.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>
