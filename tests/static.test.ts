@@ -119,6 +119,19 @@ test('only content-hashed static assets are immutable and all font files are loc
   for (const [source, url] of Object.entries(urls)) {
     assert.deepEqual(await readFile(resolve(publicDir, url.slice(1))), await readFile(source));
   }
+  // Only weights a face can never show are removed, and only where that is lossless.
+  const face = (name: string) => output.find(file => file.startsWith('assets/' + name + '.'))!;
+  const size = async (name: string, pkg: string) => [
+    (await readFile(resolve(publicDir, face(name)))).length,
+    (await readFile(resolve('node_modules', pkg, 'files', name + '.woff2'))).length,
+  ];
+  const [upright, original] = await size('newsreader-latin-standard-normal', '@fontsource-variable/newsreader');
+  assert.equal(upright, original);
+  for (const [name, pkg] of [['newsreader-latin-standard-italic', '@fontsource-variable/newsreader'],
+    ['jetbrains-mono-latin-wght-normal', '@fontsource-variable/jetbrains-mono']]) {
+    const [trimmed, source] = await size(name, pkg);
+    assert.ok(trimmed < source * .8, name);
+  }
 });
 
 function checkAssets(html: string) {

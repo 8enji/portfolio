@@ -16,6 +16,8 @@ The build hashes scripts, textures, icons, fonts and the social preview into
 `dist/public/assets/`. Those URLs are immutable for one year. Both static and
 server-rendered pages use the same manifest. Fontsource provides Archivo Black,
 Newsreader and JetBrains Mono locally, with Unicode subsets and font licenses.
+The build removes the weights that Newsreader's italic and JetBrains Mono never
+declare. Their glyphs, features and rendering are unchanged.
 The shared server renders `/blog/`, `/post/<slug>/`, article figures, and
 `/sitemap.xml` at request time. Mobile and desktop navigation both mount one page at a time.
 The remaining pages work without a database.
@@ -51,7 +53,9 @@ cache. Static pages still work if the database is asleep or unavailable.
 
 The router requests the blog index at low priority as soon as it starts on a
 static page, before waiting for images and fonts. This can wake the database
-even if the visitor never opens Blog. If the first tap beats the response,
+even if the visitor never opens Blog. Each page loads only the fonts it
+shows, and warms the faces other routes need after its load event.
+If the first tap beats the response,
 the Blog heading opens immediately and the list fills in when ready. The blog warms
 the first article, and hovering, focusing or pressing other links can start
 their requests early. Hidden tabs and connections reporting data saver or 2G

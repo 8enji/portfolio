@@ -382,11 +382,17 @@ async function checkColdBlog(width) {
     if (++loads === 1) await index.promise;
     await route.continue();
   });
+  const fonts = [];
+  page.on('request', request => {
+    if (request.resourceType() === 'font') fonts.push(new URL(request.url()).pathname);
+  });
   try {
     const started = page.waitForRequest('**/blog/');
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await started;
     assert.equal(await page.evaluate(() => document.readyState), 'interactive');
+    assert.deepEqual(fonts.filter(url => /newsreader|jetbrains/.test(url)), [],
+      'Home leaves the text faces until its own textures have loaded');
     const link = page.locator('[data-route=blog]');
     if (mobile) await link.tap();
     else await link.click();
