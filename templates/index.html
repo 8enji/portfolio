@@ -781,7 +781,9 @@
        its square top. Negative margins let each travel past the sheet, which
        clips whatever rides beyond its own edges. */
     @supports (overflow: clip){
-      .full-bleed .post .sheet{ background: none; overflow: clip; }
+      /* The sheet's own fill shows only in the wedges outside the backdrops'
+         rounded corners. Tint it like the shadow around them. */
+      .full-bleed .post .sheet{ background: rgb(88 27 0 / .14); overflow: clip; }
       .full-bleed .post .sheet::before, .full-bleed .post .sheet::after{
         content: "";
         display: block;
