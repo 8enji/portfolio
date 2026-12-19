@@ -103,11 +103,13 @@
     signal.addEventListener('abort', () => resized.disconnect());
   }
 
-  // On phones the page scroller cuts the sheet's shadow off in a hard line,
-  // both under a long sheet and under the end of one. The template casts the
-  // rest below that edge, from wherever the sheet's bottom currently sits.
-  // A cut sheet waits until its rounded corners are clear of its top cap.
+  // On phones the page scroller cuts the sheet's shadow off in a hard line.
+  // The template casts the rest beyond its edges. Below, from wherever the
+  // sheet's bottom currently sits, once a cut sheet's rounded corners are
+  // clear of its top cap. Above, deepening over the first 200px that the
+  // sheet scrolls under the top edge.
   let sheetGap = 0;
+  let sheetLift = 0;
   function updateSheetShadow() {
     const root = document.documentElement;
     const main = mount.firstElementChild;
@@ -117,8 +119,10 @@
     for (let box = sheet; box && box !== main; box = box.offsetParent) top += box.offsetTop;
     const edge = sheet ? main.clientHeight : 0;
     const gap = sheet ? Math.max(0, Math.round(edge - top - sheet.offsetHeight)) : 0;
+    const lift = sheet ? Math.round(Math.min(1, Math.max(0, -top / 200)) * 50) / 50 : 0;
     root.classList.toggle('sheet-shadow', !!sheet && (gap ? gap < 120 : top < edge - 104));
     if (gap !== sheetGap) root.style.setProperty('--sheet-gap', (sheetGap = gap) + 'px');
+    if (lift !== sheetLift) root.style.setProperty('--sheet-lift', sheetLift = lift);
   }
 
   function updateMetadata(key, data) {

@@ -25,6 +25,10 @@
     font-display: swap;
   }
 
+  /* Set on the root while a post scrolls. Not inherited, so each change
+     restyles one shadow instead of the whole page. */
+  @property --sheet-lift{ syntax: "<number>"; inherits: false; initial-value: 0; }
+
   :root{
     --sun:       #ffe600;
     --amber:     #ffb300;
@@ -596,6 +600,7 @@
     body:not(.keyboard) .rail-dot{ transition: transform var(--dot-duration) var(--ease); }
     body:not(.keyboard) .scroll-cue{ transition: opacity var(--cue-duration) var(--ease); }
     body:not(.keyboard) #page::before{ transition: opacity var(--cue-duration) var(--ease); }
+    html:has(body:not(.keyboard))::before{ transition: opacity var(--cue-duration) var(--ease); }
     body:not(.keyboard) :is(main a, .platform){
       transition: text-decoration-color var(--link-duration) ease, opacity var(--link-duration) ease;
     }
@@ -798,25 +803,38 @@
         border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
       }
     }
-    /* The scroller also cuts the sheet's shadow off in a hard line. While
-       that shadow reaches the bottom edge, the router sets .sheet-shadow and
-       this box casts the missing part below the scroller, from the sheet's
-       bottom edge or from the cut. Only the part below the scroller shows. */
-    .full-bleed #page::before{
+    /* The scroller also cuts the sheet's shadow off in a hard line. Two boxes
+       outside the scroller cast what is missing, and only the part beyond the
+       scroller shows. The router drives both.
+       Bottom: shown with .sheet-shadow while the sheet's shadow reaches that
+       edge, cast from the sheet's bottom edge or from the cut.
+       Top: --sheet-lift runs from 0 to 1 as the sheet scrolls further under
+       the top edge, so the shadow above it deepens with the distance. */
+    html.full-bleed::before, .full-bleed #page::before{
       content: "";
       position: absolute;
       z-index: 6;
-      bottom: calc(var(--bleed-bottom) + var(--sheet-gap, 0px));
       left: calc(max(0px, (100% - 800px) / 2) + max(var(--post-gutter), env(safe-area-inset-left, 0px)));
       right: calc(max(0px, (100% - 800px) / 2) + max(var(--post-gutter), env(safe-area-inset-right, 0px)));
       height: 200px;
+      pointer-events: none;
+    }
+    .full-bleed #page::before{
+      bottom: calc(var(--bleed-bottom) + var(--sheet-gap, 0px));
       border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
       box-shadow: var(--sheet-shadow);
       clip-path: inset(calc(100% + var(--sheet-gap, 0px)) -100px -300px);
       opacity: 0;
-      pointer-events: none;
     }
     .full-bleed.sheet-shadow #page::before{ opacity: 1; }
+    html.full-bleed::before{
+      top: var(--bleed-top);
+      border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+      box-shadow: 0 -1px 3px #581b0024, 0 -9px 20px #6119001c, 0 -34px 76px #581b0040;
+      clip-path: inset(-300px -100px 100%);
+      --sheet-lift: inherit;
+      opacity: var(--sheet-lift);
+    }
 
     .scroll{
       padding-top: calc(var(--nav-top) + 98px);
