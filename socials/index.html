@@ -59,6 +59,11 @@
     font-display: swap;
   }
 
+  /* The router sets these on a post's scroller as it scrolls. They are not
+     inherited, so each change restyles the scroller and not the whole post. */
+  @property --sheet-lift{ syntax: "<number>"; inherits: false; initial-value: 0; }
+  @property --sheet-under{ syntax: "<number>"; inherits: false; initial-value: 0; }
+
   :root{
     --sun:       #ffe600;
     --amber:     #ffb300;
@@ -117,6 +122,9 @@
     --exit-duration:    150ms;
     --loading-delay:    150ms;
     --cue-duration:     240ms;
+    --sheet-radius:     7px;
+    --sheet-shadow:     0 1px 3px #581b0024, 0 9px 20px #6119001c,
+                        0 34px 76px #581b0040, 0 0 0 1px #53160016;
     --dot-duration:     300ms;
     --link-duration:    180ms;
     --underline-offset: .23em;
@@ -473,9 +481,8 @@
     position: relative;
     z-index: 6;
     background: var(--oat);
-    border-radius: 7px;
-    box-shadow: 0 1px 3px #581b0024, 0 9px 20px #6119001c,
-                0 34px 76px #581b0040, 0 0 0 1px #53160016;
+    border-radius: var(--sheet-radius);
+    box-shadow: var(--sheet-shadow);
   }
   .post .reader{
     color: var(--text);
@@ -547,7 +554,8 @@
 
   /* On narrow or short screens the return link scrolls with the cover. */
   @media (max-width: 1023px), (max-height: 600px){
-    .post{ --post-gutter: clamp(12px, 3.3vw, 30px); --fs-cover: clamp(44px, 12vw, 78px); }
+    :root{ --post-gutter: clamp(12px, 3.3vw, 30px); }
+    .post{ --fs-cover: clamp(44px, 12vw, 78px); }
     /* The cover and text share a scroller in the single-column layout. */
     .signoff a[href="#reading-start"]{ display: none; }
     .signoff a[href="#article-cover"]{ display: block; }
@@ -629,6 +637,7 @@
     }
     body:not(.keyboard) .rail-dot{ transition: transform var(--dot-duration) var(--ease); }
     body:not(.keyboard) .scroll-cue{ transition: opacity var(--cue-duration) var(--ease); }
+    body:not(.keyboard) .post{ transition: --sheet-under var(--cue-duration) var(--ease); }
     body:not(.keyboard) :is(main a, .platform){
       transition: text-decoration-color var(--link-duration) ease, opacity var(--link-duration) ease;
     }
@@ -801,6 +810,62 @@
     .full-bleed .post{
       inset-inline: 0;
       overflow-y: auto;
+    }
+    /* The scroller cuts a long sheet off at both ends of the viewport. Paint
+       the sheet from two backdrops that follow those cuts, so it always ends
+       in its own corners. The cap holds the top edge and the taller backdrop
+       holds the bottom; they overlap, and the gap above the tall one hides
+       its square top. Negative margins let each travel past the sheet, which
+       clips whatever rides beyond its own edges. */
+    @supports (overflow: clip){
+      /* The sheet's own fill shows only in the wedges outside the backdrops'
+         rounded corners. Tint it like the shadow around them. */
+      .full-bleed .post .sheet{ background: rgb(88 27 0 / .14); overflow: clip; }
+      .full-bleed .post .sheet::before, .full-bleed .post .sheet::after{
+        content: "";
+        display: block;
+        position: sticky;
+        z-index: -1;
+        background: var(--oat);
+        pointer-events: none;
+      }
+      .full-bleed .post .sheet::before{
+        top: 0;
+        height: 96px;
+        margin-bottom: -96px;
+        border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+      }
+      .full-bleed .post .sheet::after{
+        bottom: 0;
+        height: calc(100dvh - 48px);
+        margin-top: calc(48px - 100dvh);
+        border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
+      }
+    }
+    /* The scroller also cuts the sheet's shadow off in a hard line. Its own
+       shadow casts what is missing: it only paints outside the scroller, and
+       a negative spread narrows it to the sheet. The router drives it.
+       Below: --sheet-under is 1 while the sheet's shadow reaches the bottom
+       edge, cast from the cut or from the sheet's end, --sheet-gap higher.
+       Above: --sheet-lift runs from 0 to 1 as the sheet scrolls further under
+       the top edge, so that shadow deepens with the distance.
+       A clip-path on a separate box would be simpler, but WebKit drops a
+       clipped shadow once the box is composited. */
+    .full-bleed .post{
+      --sheet-side: max(0px, (100vw - 800px) / 2);
+      --sheet-left: calc(var(--sheet-side) + max(var(--post-gutter), env(safe-area-inset-left, 0px)));
+      --sheet-right: calc(var(--sheet-side) + max(var(--post-gutter), env(safe-area-inset-right, 0px)));
+      --sheet-x: calc((var(--sheet-left) - var(--sheet-right)) / 2);
+      --sheet-in: calc((var(--sheet-left) + var(--sheet-right)) / -2);
+      --sheet-down: calc(0px - var(--sheet-in) - var(--sheet-gap, 0px));
+      box-shadow:
+        var(--sheet-x) calc(var(--sheet-down) + 1px) 3px var(--sheet-in) rgb(88 27 0 / calc(.14 * var(--sheet-under))),
+        var(--sheet-x) calc(var(--sheet-down) + 9px) 20px var(--sheet-in) rgb(97 25 0 / calc(.11 * var(--sheet-under))),
+        var(--sheet-x) calc(var(--sheet-down) + 34px) 76px var(--sheet-in) rgb(88 27 0 / calc(.25 * var(--sheet-under))),
+        var(--sheet-x) var(--sheet-down) 0 calc(var(--sheet-in) + 1px) rgb(83 22 0 / calc(.086 * var(--sheet-under))),
+        var(--sheet-x) calc(var(--sheet-in) - 1px) 3px var(--sheet-in) rgb(88 27 0 / calc(.14 * var(--sheet-lift))),
+        var(--sheet-x) calc(var(--sheet-in) - 9px) 20px var(--sheet-in) rgb(97 25 0 / calc(.11 * var(--sheet-lift))),
+        var(--sheet-x) calc(var(--sheet-in) - 34px) 76px var(--sheet-in) rgb(88 27 0 / calc(.25 * var(--sheet-lift)));
     }
 
     .scroll{
@@ -1060,7 +1125,7 @@ const pageMotion = (() => {
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.659179ef6f03bf80.js"></script>
 <script defer src="/assets/pages.9b971e2b01952d9e.js"></script>
-<script defer src="/assets/navigation.e6221436258a8a17.js"></script>
+<script defer src="/assets/navigation.e4e8cfc090b0ebc7.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>

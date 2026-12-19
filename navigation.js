@@ -97,6 +97,37 @@
       const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? reader.clientHeight : 1;
       reader.scrollBy(0, event.deltaY * unit);
     }, { passive: true, signal });
+    reader.closest('main').addEventListener('scroll', updateSheetShadow, { passive: true, signal });
+    const resized = new ResizeObserver(updateSheetShadow);
+    resized.observe(reader);
+    signal.addEventListener('abort', () => resized.disconnect());
+  }
+
+  // On phones the page scroller cuts the sheet's shadow off in a hard line.
+  // The template casts the rest beyond its edges. Below, from wherever the
+  // sheet's bottom currently sits, once a cut sheet's rounded corners are
+  // clear of its top cap. Above, deepening over the first 200px that the
+  // sheet scrolls under the top edge.
+  const sheetShadow = { main: null };
+  function updateSheetShadow() {
+    const main = mount.firstElementChild;
+    const sheet = document.documentElement.classList.contains('full-bleed') && main?.matches('.post') && main.querySelector('.sheet');
+    if (!sheet) return;
+    // Measure the layout, so the entrance's transform never offsets the shadow.
+    let top = -main.scrollTop;
+    for (let box = sheet; box && box !== main; box = box.offsetParent) top += box.offsetTop;
+    const edge = main.clientHeight;
+    const gap = Math.max(0, Math.round(edge - top - sheet.offsetHeight));
+    const next = {
+      main,
+      '--sheet-gap': gap + 'px',
+      '--sheet-under': (gap ? gap < 120 : top < edge - 104) ? '1' : '0',
+      '--sheet-lift': String(Math.round(Math.min(1, Math.max(0, -top / 200)) * 50) / 50),
+    };
+    for (const name of ['--sheet-gap', '--sheet-under', '--sheet-lift']) {
+      if (sheetShadow.main !== main || sheetShadow[name] !== next[name]) main.style.setProperty(name, next[name]);
+    }
+    Object.assign(sheetShadow, next);
   }
 
   function updateMetadata(key, data) {
@@ -241,6 +272,7 @@
       if (location.hash && !restore) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
     updateScrollCue();
+    updateSheetShadow();
   }
 
   function route(url) {
@@ -356,6 +388,7 @@
   function refreshLayout() {
     pointTo(dotTarget, false);
     updateScrollCue();
+    updateSheetShadow();
   }
   window.addEventListener('resize', refreshLayout);
   window.addEventListener('orientationchange', refreshLayout);
