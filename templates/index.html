@@ -122,6 +122,9 @@
     content:""; position:fixed; inset:0;
     pointer-events:none; z-index:5;
     background-repeat: repeat;
+    /* An empty box still measures a line in its inherited face. A generic
+       family keeps the grain from requesting Newsreader on every page. */
+    font-family: serif;
   }
   body::before{
     background-image: url("{{asset:grain-dark.png}}");
@@ -987,7 +990,8 @@ const pageMotion = (() => {
   return { enabled, enter, leave, settle };
 })();
 </script>
-<div id="scroll-cue" class="scroll-cue" aria-hidden="true">Scroll to explore ↓</div>
+<!-- Hidden until a page first overflows, so its typeface loads on demand. -->
+<div id="scroll-cue" class="scroll-cue" aria-hidden="true" hidden>Scroll to explore ↓</div>
 
 <aside id="tweak" hidden aria-label="Tweak panel">
   <header>letter-spacing</header>

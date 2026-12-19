@@ -120,7 +120,13 @@
     // Measure the content column, excluding the page's trailing padding.
     const visible = scroller && scroller.firstElementChild.getBoundingClientRect().bottom >
       scroller.getBoundingClientRect().bottom + 1;
-    document.getElementById('scroll-cue').classList.toggle('visible', !!visible);
+    const cue = document.getElementById('scroll-cue');
+    if (visible && cue.hidden) {
+      cue.hidden = false;
+      // Resolve the resting style first so the first reveal still fades in.
+      cue.getBoundingClientRect();
+    }
+    cue.classList.toggle('visible', !!visible);
   }
 
   let dotTarget;
@@ -354,12 +360,15 @@
   window.addEventListener('resize', refreshLayout);
   window.addEventListener('orientationchange', refreshLayout);
   document.fonts.addEventListener('loadingdone', refreshLayout);
+  // Realign as each face arrives. The event above waits for the slowest one.
+  for (const face of document.fonts) face.loaded.then(refreshLayout, () => {});
   window.addEventListener('load', () => {
-    // Warm the faces shared by the text routes while Home is visible.
-    if (document.body.dataset.page === 'home') {
-      const fonts = ['1em Newsreader', 'italic 1em Newsreader', '1em "JetBrains Mono"'];
-      Promise.allSettled(fonts.map(font => document.fonts.load(font)));
-    }
+    // Warm the faces shared by the text routes once this page's own
+    // textures and fonts are in. Home shows none of them itself, so the
+    // italic follows the two that every text route needs.
+    const warm = fonts => Promise.allSettled(fonts.map(font => document.fonts.load(font)));
+    const shared = warm(['1em Newsreader', '1em "JetBrains Mono"']);
+    if (document.body.dataset.page === 'home') shared.then(() => warm(['italic 1em Newsreader']));
     document.fonts.ready.then(refreshLayout);
   });
   // Reuse the server-rendered index for the first trip back from an article.
