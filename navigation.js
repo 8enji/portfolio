@@ -97,6 +97,28 @@
       const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? reader.clientHeight : 1;
       reader.scrollBy(0, event.deltaY * unit);
     }, { passive: true, signal });
+    reader.closest('main').addEventListener('scroll', updateSheetShadow, { passive: true, signal });
+    const resized = new ResizeObserver(updateSheetShadow);
+    resized.observe(reader);
+    signal.addEventListener('abort', () => resized.disconnect());
+  }
+
+  // On phones the page scroller cuts the sheet's shadow off in a hard line,
+  // both under a long sheet and under the end of one. The template casts the
+  // rest below that edge, from wherever the sheet's bottom currently sits.
+  // A cut sheet waits until its rounded corners are clear of its top cap.
+  let sheetGap = 0;
+  function updateSheetShadow() {
+    const root = document.documentElement;
+    const main = mount.firstElementChild;
+    const sheet = root.classList.contains('full-bleed') && main?.matches('.post') && main.querySelector('.sheet');
+    // Measure the layout, so the entrance's transform never offsets the shadow.
+    let top = sheet ? -main.scrollTop : 0;
+    for (let box = sheet; box && box !== main; box = box.offsetParent) top += box.offsetTop;
+    const edge = sheet ? main.clientHeight : 0;
+    const gap = sheet ? Math.max(0, Math.round(edge - top - sheet.offsetHeight)) : 0;
+    root.classList.toggle('sheet-shadow', !!sheet && (gap ? gap < 120 : top < edge - 104));
+    if (gap !== sheetGap) root.style.setProperty('--sheet-gap', (sheetGap = gap) + 'px');
   }
 
   function updateMetadata(key, data) {
@@ -235,6 +257,7 @@
       if (location.hash && !restore) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
     updateScrollCue();
+    updateSheetShadow();
   }
 
   function route(url) {
@@ -350,6 +373,7 @@
   function refreshLayout() {
     pointTo(dotTarget, false);
     updateScrollCue();
+    updateSheetShadow();
   }
   window.addEventListener('resize', refreshLayout);
   window.addEventListener('orientationchange', refreshLayout);

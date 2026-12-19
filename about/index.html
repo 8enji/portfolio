@@ -117,6 +117,9 @@
     --exit-duration:    150ms;
     --loading-delay:    150ms;
     --cue-duration:     240ms;
+    --sheet-radius:     7px;
+    --sheet-shadow:     0 1px 3px #581b0024, 0 9px 20px #6119001c,
+                        0 34px 76px #581b0040, 0 0 0 1px #53160016;
     --dot-duration:     300ms;
     --link-duration:    180ms;
     --underline-offset: .23em;
@@ -407,7 +410,6 @@
   .post{
     --inset: clamp(28px, 5.5vh, 74px);
     --oat: #f6e6c4;
-    --sheet-radius: 7px;
     --text: #302014;
     --quiet: #68472e;
     --accent: #923411;
@@ -472,8 +474,7 @@
     z-index: 6;
     background: var(--oat);
     border-radius: var(--sheet-radius);
-    box-shadow: 0 1px 3px #581b0024, 0 9px 20px #6119001c,
-                0 34px 76px #581b0040, 0 0 0 1px #53160016;
+    box-shadow: var(--sheet-shadow);
   }
   .post .reader{
     color: var(--text);
@@ -545,7 +546,8 @@
 
   /* On narrow or short screens the return link scrolls with the cover. */
   @media (max-width: 1023px), (max-height: 600px){
-    .post{ --post-gutter: clamp(12px, 3.3vw, 30px); --fs-cover: clamp(44px, 12vw, 78px); }
+    :root{ --post-gutter: clamp(12px, 3.3vw, 30px); }
+    .post{ --fs-cover: clamp(44px, 12vw, 78px); }
     /* The cover and text share a scroller in the single-column layout. */
     .signoff a[href="#reading-start"]{ display: none; }
     .signoff a[href="#article-cover"]{ display: block; }
@@ -627,6 +629,7 @@
     }
     body:not(.keyboard) .rail-dot{ transition: transform var(--dot-duration) var(--ease); }
     body:not(.keyboard) .scroll-cue{ transition: opacity var(--cue-duration) var(--ease); }
+    body:not(.keyboard) #page::before{ transition: opacity var(--cue-duration) var(--ease); }
     body:not(.keyboard) :is(main a, .platform){
       transition: text-decoration-color var(--link-duration) ease, opacity var(--link-duration) ease;
     }
@@ -829,6 +832,25 @@
         border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
       }
     }
+    /* The scroller also cuts the sheet's shadow off in a hard line. While
+       that shadow reaches the bottom edge, the router sets .sheet-shadow and
+       this box casts the missing part below the scroller, from the sheet's
+       bottom edge or from the cut. Only the part below the scroller shows. */
+    .full-bleed #page::before{
+      content: "";
+      position: absolute;
+      z-index: 6;
+      bottom: calc(var(--bleed-bottom) + var(--sheet-gap, 0px));
+      left: calc(max(0px, (100% - 800px) / 2) + max(var(--post-gutter), env(safe-area-inset-left, 0px)));
+      right: calc(max(0px, (100% - 800px) / 2) + max(var(--post-gutter), env(safe-area-inset-right, 0px)));
+      height: 200px;
+      border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
+      box-shadow: var(--sheet-shadow);
+      clip-path: inset(calc(100% + var(--sheet-gap, 0px)) -100px -300px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .full-bleed.sheet-shadow #page::before{ opacity: 1; }
 
     .scroll{
       padding-top: calc(var(--nav-top) + 98px);
@@ -1082,7 +1104,7 @@ const pageMotion = (() => {
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.659179ef6f03bf80.js"></script>
 <script defer src="/assets/pages.9b971e2b01952d9e.js"></script>
-<script defer src="/assets/navigation.f948959cd6ec9afe.js"></script>
+<script defer src="/assets/navigation.29d8712625e3ed20.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>
