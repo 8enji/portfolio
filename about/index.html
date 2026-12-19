@@ -800,23 +800,33 @@
       inset-inline: 0;
       overflow-y: auto;
     }
-    /* The scroller cuts a long sheet off above Safari's controls. Paint the
-       sheet from a backdrop that follows that cut, so it ends in the sheet's
-       own corners. The negative margin lets the backdrop rise past the sheet,
-       which clips whatever rides above its top edge. */
+    /* The scroller cuts a long sheet off at both ends of the viewport. Paint
+       the sheet from two backdrops that follow those cuts, so it always ends
+       in its own corners. The cap holds the top edge and the taller backdrop
+       holds the bottom; they overlap, and the gap above the tall one hides
+       its square top. Negative margins let each travel past the sheet, which
+       clips whatever rides beyond its own edges. */
     @supports (overflow: clip){
       .full-bleed .post .sheet{ background: none; overflow: clip; }
-      .full-bleed .post .sheet::after{
+      .full-bleed .post .sheet::before, .full-bleed .post .sheet::after{
         content: "";
         display: block;
         position: sticky;
-        bottom: 0;
         z-index: -1;
-        height: 100lvh;
-        margin-top: -100lvh;
-        border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
         background: var(--oat);
         pointer-events: none;
+      }
+      .full-bleed .post .sheet::before{
+        top: 0;
+        height: 96px;
+        margin-bottom: -96px;
+        border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+      }
+      .full-bleed .post .sheet::after{
+        bottom: 0;
+        height: calc(100dvh - 48px);
+        margin-top: calc(48px - 100dvh);
+        border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
       }
     }
 
