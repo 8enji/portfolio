@@ -35,7 +35,8 @@ export function page(key, options) {
   // additional Unicode ranges and the scroll cue's font on demand.
   const fonts = [];
   if (key !== 'post') fonts.push('archivo-black');
-  if (key !== 'home') fonts.push('newsreader');
+  if (key === 'blog' && main.includes('class="title"')) fonts.push('newsreader-medium');
+  else if (key !== 'home') fonts.push('newsreader');
   if (['work', 'blog', 'post', 'notfound'].includes(key)) fonts.push('jetbrains-mono');
   if (key === 'work' || key === 'socials' || main.includes('<em>')) fonts.push('newsreader-italic');
   const esc = P.escape;

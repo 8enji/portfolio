@@ -8,8 +8,6 @@
 <link rel="icon" href="{{asset:favicon.svg}}" type="image/svg+xml" sizes="any" />
 <link rel="apple-touch-icon" href="{{asset:apple-touch-icon.png}}" />
 
-<link rel="preload" href="{{asset:letterpress-mask.png}}" as="image" data-texture="mask" crossorigin />
-<link rel="preload" href="{{asset:crackle-mask.png}}" as="image" data-texture="mask" crossorigin />
 <link rel="preload" href="{{asset:grain-dark.png}}" as="image" data-texture="grain" />
 <link rel="preload" href="{{asset:grain-light.png}}" as="image" data-texture="grain" />
 
@@ -269,7 +267,11 @@
   }
 
   /* An unavailable CSS mask would make the entire heading transparent. */
-  .plain-ink #page h1, .plain-ink .departing h1{ -webkit-mask-image: none; mask-image: none; }
+  .plain-ink h1{ -webkit-mask-image: none; mask-image: none; }
+  .fine-ink h1{
+    -webkit-mask-image: url("{{asset:letterpress-mask.png}}");
+            mask-image: url("{{asset:letterpress-mask.png}}");
+  }
 
   /* ===================================================== HOME */
   .ben{
@@ -391,6 +393,7 @@
     overflow-wrap: anywhere;
   }
   .blog .state[data-state="loading"] .status{ margin-bottom: 0; }
+  .blog:not(.fallback-serif) a.title{ font-family: 'Newsreader Medium', var(--serif); }
   .blog li a.title{
     font-size: var(--fs-prose);
     font-weight: 500;
@@ -984,6 +987,10 @@
   }
 
 </style>
+<!-- Give the heading masks high priority once the inline styles have
+     arrived. Earlier requests can delay the first paint on slow links. -->
+<link rel="preload" href="{{asset:letterpress-mask.png}}" as="image" data-texture="letterpress" fetchpriority="high" crossorigin />
+<link rel="preload" href="{{asset:crackle-mask.png}}" as="image" data-texture="crackle" fetchpriority="high" crossorigin />
 </head>
 <body data-page="<!-- PAGE_KEY -->">
 
@@ -993,18 +1000,27 @@
 const rootClasses = document.documentElement.classList;
 let finishReveal;
 const initialReveal = new Promise(resolve => { finishReveal = resolve; });
+const decodedMasks = new Set();
+// Snapshot the available layers on each view. The outgoing fade copies
+// these classes, so a late decode only affects subsequent navigation.
+function applyHeadingInk(main) {
+  const fine = decodedMasks.has('letterpress');
+  main.classList.toggle('plain-ink', !fine);
+  main.classList.toggle('fine-ink', fine && !decodedMasks.has('crackle'));
+}
 function reveal() {
   if (!rootClasses.contains('preparing')) return;
   clearTimeout(revealTimer);
   // Only pin families still loading. A new main can use the downloaded
   // fonts, and the persistent rail keeps its measurements until replaced.
   const main = document.querySelector('#page > main');
+  if (main) applyHeadingInk(main);
   for (const face of document.fonts ?? []) {
     // WebKit can report "error" during the swap period while the
     // request is still pending. Ignore unused Unicode subsets.
     if (face.status !== 'loading' && face.status !== 'error') continue;
     const family = face.family.replace(/['"]/g, '');
-    if (family === 'Newsreader') main?.classList.add('fallback-serif');
+    if (family === 'Newsreader' || family === 'Newsreader Medium') main?.classList.add('fallback-serif');
     if (family === 'JetBrains Mono') main?.classList.add('fallback-mono');
     if (family === 'Archivo Black') document.querySelector('.rail')?.classList.add('fallback-nav');
   }
@@ -1012,7 +1028,7 @@ function reveal() {
   finishReveal();
 }
 const revealTimer = setTimeout(reveal, 800);
-rootClasses.add('preparing', 'plain-ink');
+rootClasses.add('preparing');
 </script>
 <div class="paper" aria-hidden="true"></div>
 <!-- PRIMARY_NAV -->
@@ -1123,15 +1139,17 @@ const pageMotion = (() => {
     image.src = link.href;
     return image.decode();
   }
-  const masks = Array.from(document.querySelectorAll('link[data-texture="mask"]'), decodeTexture);
-  const grain = Array.from(document.querySelectorAll('link[data-texture="grain"]'), decodeTexture);
-  Promise.all(masks).then(() => rootClasses.remove('plain-ink'), () => {});
+  const textures = Array.from(document.querySelectorAll('link[data-texture]'), async link => {
+    await decodeTexture(link);
+    if (link.dataset.texture !== 'grain') decodedMasks.add(link.dataset.texture);
+  });
 
   // Resolve layout before reading fonts.ready so it covers this page's
   // faces, without waiting for the router or speculative font warming.
   const initial = document.querySelector('#page > main');
+  if (!rootClasses.contains('preparing')) applyHeadingInk(initial);
   initial.getBoundingClientRect();
-  Promise.allSettled([document.fonts.ready, ...masks, ...grain]).then(() => {
+  Promise.allSettled([document.fonts.ready, ...textures]).then(() => {
     if (!rootClasses.contains('preparing')) return;
     reveal();
     if (!enabled() || location.hash) return;

@@ -257,6 +257,7 @@
     updateRailCurrent(key);
     if (!initial) updateMetadata(key, data);
 
+    if (!initial) applyHeadingInk(main);
     if (main !== mount.firstElementChild) mount.replaceChildren(main);
     if (post) connectReader(main.querySelector('.reader'));
     if (main.matches('.scroll')) main.addEventListener('scroll', updateScrollCue, { passive: true });

@@ -85,8 +85,8 @@ export async function buildAssets(root) {
       // Use the same weight split for every upright Newsreader face.
       const splitWeight = id === 'newsreader' && style === 'normal';
       const weights = splitWeight ? ['400', '401 600'] : [weight];
-      function face(url, range, declared) {
-        fontFaces.push(`@font-face{font-family:'${family}';font-style:${style};font-weight:${declared};font-display:swap;src:url("${url}") format('woff2');unicode-range:${range}}`);
+      function face(url, range, declared, name = family) {
+        fontFaces.push(`@font-face{font-family:'${name}';font-style:${style};font-weight:${declared};font-display:swap;src:url("${url}") format('woff2');unicode-range:${range}}`);
       }
       for (const [subset, range] of Object.entries(ranges)) {
         const file = [id, subset, variant, style].join('-') + '.woff2';
@@ -101,6 +101,10 @@ export async function buildAssets(root) {
           if (splitWeight) {
             const heavier = await subsetFont(data, english, options);
             face(await emit('newsreader-english-variable.woff2', heavier), common, '401 600');
+            // The index uses one weight. Keep articles on the shared variable face.
+            const medium = await subsetFont(data, english, { ...options, variationAxes: { wght: 500 } });
+            latinFonts['newsreader-medium'] = await emit('newsreader-english-medium.woff2', medium);
+            face(latinFonts['newsreader-medium'], common, '500', 'Newsreader Medium');
             options.variationAxes = { wght: 400 };
           }
           const regular = await subsetFont(data, english, options);

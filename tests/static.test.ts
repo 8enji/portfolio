@@ -7,6 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import vm from 'node:vm';
 import { article, blogRow } from '../src/server/blog.js';
+import { page, P } from '../src/server/shell.mjs';
 
 const publicDir = resolve('dist/public');
 const { urls, fontFaces, drowner }: { urls: Record<string, string>; fontFaces: string[]; drowner: string } =
@@ -127,6 +128,9 @@ test('only content-hashed static assets are immutable and all font files are loc
   ];
   const [upright, original] = await size('newsreader-latin-standard-normal', '@fontsource-variable/newsreader');
   assert.equal(upright, original);
+  const newsreaderSize = async (variant: string) =>
+    (await readFile(resolve(publicDir, face('newsreader-english-' + variant)))).length;
+  assert.ok(await newsreaderSize('medium') < await newsreaderSize('variable') / 2);
   for (const style of ['normal', 'italic']) {
     const bytes = async (subset: string) =>
       (await readFile(resolve(publicDir, face(`newsreader-${subset}-standard-${style}`)))).length;
@@ -148,6 +152,10 @@ function checkAssets(html: string) {
   assert.equal(html.split('data:font/woff2;base64,' + drowner).length - 1, 1);
   for (const file of ['grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'crackle-mask.png']) {
     assert.ok(html.includes(`<link rel="preload" href="${urls[file]}" as="image"`));
+    if (file.endsWith('-mask.png')) {
+      const tag = html.split('>').find(part => part.includes(`href="${urls[file]}"`));
+      assert.ok(tag?.includes('fetchpriority="high"') && tag.includes('crossorigin'));
+    }
   }
   for (const [, url] of html.matchAll(/<link rel="preload" href="([^"]+)" as="font"[^>]*>/g)) {
     assert.ok(fontFaces.some(face => face.includes(url)), url);
@@ -249,6 +257,11 @@ test('published articles distinguish writing from publication in HTML and JSON-L
   assert.ok(!('dateModified' in posting));
   assert.ok(row.includes('>Letting agents write code (or, Serious vibecoding)</a>'));
   assert.ok(!row.includes('Only on the cover.'));
+  const indexHtml = page('blog', { main: P.blogPage('<ul>' + row + '</ul>') });
+  checkAssets(indexHtml);
+  assert.match(indexHtml, /rel="preload" href="\/assets\/newsreader-english-medium\./);
+  assert.doesNotMatch(indexHtml, /rel="preload" href="\/assets\/newsreader-english-(standard|variable)/);
+  assert.match(page('blog'), /rel="preload" href="\/assets\/newsreader-english-standard-normal\./);
 });
 
 test('an undated article uses its first publication date in Pacific time', () => {

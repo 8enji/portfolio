@@ -9,7 +9,7 @@
     "letterpress-mask.png": "/assets/letterpress-mask.b1144ec196cc42b7.png",
     "crackle-mask.png": "/assets/crackle-mask.44294092e412f99e.png",
     "content.js": "/assets/content.43b4dd9215fff320.js",
-    "navigation.js": "/assets/navigation.a71ff3b92b92e09e.js",
+    "navigation.js": "/assets/navigation.e64ad67d0e205c96.js",
     "pages.js": "/assets/pages.b00de5fd6b50569b.js"
   },
   "fontFaces": [
@@ -22,6 +22,7 @@
     "@font-face{font-family:'Newsreader';font-style:normal;font-weight:400;font-display:swap;src:url(\"/assets/newsreader-latin-standard-normal.6e4f2958c3a7c4a8.woff2\") format('woff2');unicode-range:U+0-1f,U+3c,U+3e,U+5b-5e,U+60,U+7b-9f,U+a1-b6,U+b8-ff,U+131,U+152-153,U+2bb-2bc,U+2c6,U+2da,U+2dc,U+304,U+308,U+329,U+2000-2012,U+2015-2017,U+201a-201b,U+201e-2021,U+2023-2025,U+2027-206f,U+20ac,U+2122,U+2191,U+2193,U+2212,U+2215,U+feff,U+fffd}",
     "@font-face{font-family:'Newsreader';font-style:normal;font-weight:401 600;font-display:swap;src:url(\"/assets/newsreader-latin-standard-normal.6e4f2958c3a7c4a8.woff2\") format('woff2');unicode-range:U+0-1f,U+3c,U+3e,U+5b-5e,U+60,U+7b-9f,U+a1-b6,U+b8-ff,U+131,U+152-153,U+2bb-2bc,U+2c6,U+2da,U+2dc,U+304,U+308,U+329,U+2000-2012,U+2015-2017,U+201a-201b,U+201e-2021,U+2023-2025,U+2027-206f,U+20ac,U+2122,U+2191,U+2193,U+2212,U+2215,U+feff,U+fffd}",
     "@font-face{font-family:'Newsreader';font-style:normal;font-weight:401 600;font-display:swap;src:url(\"/assets/newsreader-english-variable.4bc16356026c5a03.woff2\") format('woff2');unicode-range:U+20-3b,U+3d,U+3f-5a,U+5f,U+61-7a,U+a0,U+b7,U+2013-2014,U+2018-2019,U+201c-201d,U+2022,U+2026}",
+    "@font-face{font-family:'Newsreader Medium';font-style:normal;font-weight:500;font-display:swap;src:url(\"/assets/newsreader-english-medium.cd98d0168db1aaac.woff2\") format('woff2');unicode-range:U+20-3b,U+3d,U+3f-5a,U+5f,U+61-7a,U+a0,U+b7,U+2013-2014,U+2018-2019,U+201c-201d,U+2022,U+2026}",
     "@font-face{font-family:'Newsreader';font-style:normal;font-weight:400;font-display:swap;src:url(\"/assets/newsreader-english-standard-normal.f90389fea312b690.woff2\") format('woff2');unicode-range:U+20-3b,U+3d,U+3f-5a,U+5f,U+61-7a,U+a0,U+b7,U+2013-2014,U+2018-2019,U+201c-201d,U+2022,U+2026}",
     "@font-face{font-family:'Newsreader';font-style:italic;font-weight:400;font-display:swap;src:url(\"/assets/newsreader-vietnamese-standard-italic.06022891cbcaa7f1.woff2\") format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}",
     "@font-face{font-family:'Newsreader';font-style:italic;font-weight:400;font-display:swap;src:url(\"/assets/newsreader-latin-ext-standard-italic.e4db4ed8f6bd5f80.woff2\") format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}",
@@ -36,6 +37,7 @@
   ],
   "latinFonts": {
     "archivo-black": "/assets/archivo-black-latin-400-normal.25f33e61cf995abd.woff2",
+    "newsreader-medium": "/assets/newsreader-english-medium.cd98d0168db1aaac.woff2",
     "newsreader": "/assets/newsreader-english-standard-normal.f90389fea312b690.woff2",
     "newsreader-italic": "/assets/newsreader-english-standard-italic.d09b4acd0d5148ba.woff2",
     "jetbrains-mono": "/assets/jetbrains-mono-latin-wght-normal.274bb7fa8d6238f5.woff2"

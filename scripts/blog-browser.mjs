@@ -393,11 +393,46 @@ async function checkInitialReveal() {
     font.resolve();
     await heading.waitFor({ state: 'visible' });
     assert.equal(await rail.isVisible(), true);
-    assert.equal(await heading.evaluate(el => getComputedStyle(el).maskImage), 'none');
+    const mask = await heading.evaluate(el => getComputedStyle(el).maskImage);
+    assert.match(mask, /letterpress-mask/);
+    assert.doesNotMatch(mask, /crackle-mask/);
     assert.equal(await page.evaluate(() => document.fonts.check('1em Newsreader')), true);
     assert.equal(await heading.evaluate(el => el.getAnimations().length), 0);
   } finally {
     font.resolve();
+    await page.close();
+  }
+}
+
+// Resolving a delayed mask must not change a visible heading. The next
+// page should immediately use the decoded masks, including on Back.
+async function checkLateMask(layer) {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const held = Promise.withResolvers();
+  await page.route('**/assets/' + layer + '-mask.*.png', async route => {
+    await held.promise;
+    await route.continue();
+  });
+  const ink = () => page.locator('main h1').evaluate(el => getComputedStyle(el).maskImage);
+  try {
+    await page.goto(new URL('/blog/', origin).href, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('main.blog h1');
+    const before = await ink();
+    if (layer === 'letterpress') assert.equal(before, 'none');
+    else assert.match(before, /letterpress-mask/);
+    assert.doesNotMatch(before, /crackle-mask/);
+    held.resolve();
+    await page.waitForLoadState();
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.equal(await ink(), before);
+    await page.locator('[data-route=about]').click();
+    await page.waitForSelector('main.about h1');
+    assert.match(await ink(), /letterpress-mask.*crackle-mask/);
+    await page.goBack();
+    await page.waitForSelector('main.blog h1');
+    assert.match(await ink(), /letterpress-mask.*crackle-mask/);
+  } finally {
+    held.resolve();
     await page.close();
   }
 }
@@ -453,6 +488,23 @@ async function checkLateFonts() {
     assert.match(await page.locator('.about p').first().evaluate(el => getComputedStyle(el).fontFamily), /Newsreader/);
   } finally {
     fonts.resolve();
+    await page.close();
+  }
+}
+
+async function checkBlogTitleFont() {
+  const page = await browser.newPage();
+  try {
+    await page.goto(new URL('/blog/', origin).href);
+    await page.waitForSelector('.blog a.title');
+    await page.evaluate(() => document.fonts.ready);
+    const files = await page.evaluate(() => performance.getEntriesByType('resource')
+      .filter(entry => entry.name.includes('/newsreader-') && entry.startTime < performance.getEntriesByType('navigation')[0].loadEventStart)
+      .map(entry => entry.name.split('/').pop().split('.')[0]));
+    assert.deepEqual(files, ['newsreader-english-medium']);
+    assert.match(await page.locator('.blog a.title').first().evaluate(el => getComputedStyle(el).fontFamily),
+      /Newsreader Medium/);
+  } finally {
     await page.close();
   }
 }
@@ -626,8 +678,11 @@ try {
   }
   if (!baseline && !replay) {
     await checkInitialReveal();
+    await checkLateMask('crackle');
+    await checkLateMask('letterpress');
     await checkFontWarming();
     await checkLateFonts();
+    await checkBlogTitleFont();
     await checkNewsreaderSubsets();
     await checkPrefetch();
     await checkMobileScroll();

@@ -17,8 +17,9 @@ The build hashes scripts, textures, icons, Fontsource fonts and the social previ
 server-rendered pages use the same manifest. Fontsource provides Archivo Black,
 Newsreader and JetBrains Mono locally, with Unicode subsets and font licenses.
 The build subsets Newsreader for English prose, including numbers and common punctuation.
-Its regular and italic files total about 69 KB. Both retain optical sizing. Heavier text
-uses a separate variable subset. CSS fetches the complete Latin files for additional
+Its regular and italic files total about 69 KB. The Blog index preloads a 35 KB
+medium face for article links. Articles share one variable subset for heavier weights.
+All retain optical sizing. CSS fetches the complete Latin files for additional
 characters and keeps the original Latin Extended and Vietnamese coverage.
 The build also trims unused weights from Newsreader italic and JetBrains Mono.
 The build converts Drowner to WOFF2 with all glyphs and embeds it once in each full HTML response.
@@ -31,7 +32,10 @@ If a font is still loading, its fallback stays in place for that view. A later p
 downloaded font. The persistent navigation keeps its fallback until the rail is replaced.
 When Georgia is installed, its local regular and italic faces use adjusted size and baseline
 metrics to reduce differences in line wrapping. Other systems use the browser's serif fallback.
-Missing masks leave the headings readable. Without JavaScript, content is visible from the start.
+The two heading masks get high priority once the inline CSS arrives. Each view keeps
+the layers available at reveal. If crackle is late, the fine letterpress layer stays
+on its own. Without letterpress, the heading stays plain. The next view can use both
+layers as soon as they are decoded. Without JavaScript, content is visible from the start.
 
 The shared server renders `/blog/`, `/post/<slug>/`, article figures, and
 `/sitemap.xml` at request time. Mobile and desktop navigation both mount one page at a time.

@@ -32,8 +32,6 @@
 <link rel="icon" href="/assets/favicon.6f8f7a7645108bf8.svg" type="image/svg+xml" sizes="any" />
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.433d96d4e1f7a5c3.png" />
 
-<link rel="preload" href="/assets/letterpress-mask.b1144ec196cc42b7.png" as="image" data-texture="mask" crossorigin />
-<link rel="preload" href="/assets/crackle-mask.44294092e412f99e.png" as="image" data-texture="mask" crossorigin />
 <link rel="preload" href="/assets/grain-dark.3363c930fa314a61.png" as="image" data-texture="grain" />
 <link rel="preload" href="/assets/grain-light.49c843b647111b1b.png" as="image" data-texture="grain" />
 
@@ -54,6 +52,7 @@
   @font-face{font-family:'Newsreader';font-style:normal;font-weight:400;font-display:swap;src:url("/assets/newsreader-latin-standard-normal.6e4f2958c3a7c4a8.woff2") format('woff2');unicode-range:U+0-1f,U+3c,U+3e,U+5b-5e,U+60,U+7b-9f,U+a1-b6,U+b8-ff,U+131,U+152-153,U+2bb-2bc,U+2c6,U+2da,U+2dc,U+304,U+308,U+329,U+2000-2012,U+2015-2017,U+201a-201b,U+201e-2021,U+2023-2025,U+2027-206f,U+20ac,U+2122,U+2191,U+2193,U+2212,U+2215,U+feff,U+fffd}
   @font-face{font-family:'Newsreader';font-style:normal;font-weight:401 600;font-display:swap;src:url("/assets/newsreader-latin-standard-normal.6e4f2958c3a7c4a8.woff2") format('woff2');unicode-range:U+0-1f,U+3c,U+3e,U+5b-5e,U+60,U+7b-9f,U+a1-b6,U+b8-ff,U+131,U+152-153,U+2bb-2bc,U+2c6,U+2da,U+2dc,U+304,U+308,U+329,U+2000-2012,U+2015-2017,U+201a-201b,U+201e-2021,U+2023-2025,U+2027-206f,U+20ac,U+2122,U+2191,U+2193,U+2212,U+2215,U+feff,U+fffd}
   @font-face{font-family:'Newsreader';font-style:normal;font-weight:401 600;font-display:swap;src:url("/assets/newsreader-english-variable.4bc16356026c5a03.woff2") format('woff2');unicode-range:U+20-3b,U+3d,U+3f-5a,U+5f,U+61-7a,U+a0,U+b7,U+2013-2014,U+2018-2019,U+201c-201d,U+2022,U+2026}
+  @font-face{font-family:'Newsreader Medium';font-style:normal;font-weight:500;font-display:swap;src:url("/assets/newsreader-english-medium.cd98d0168db1aaac.woff2") format('woff2');unicode-range:U+20-3b,U+3d,U+3f-5a,U+5f,U+61-7a,U+a0,U+b7,U+2013-2014,U+2018-2019,U+201c-201d,U+2022,U+2026}
   @font-face{font-family:'Newsreader';font-style:normal;font-weight:400;font-display:swap;src:url("/assets/newsreader-english-standard-normal.f90389fea312b690.woff2") format('woff2');unicode-range:U+20-3b,U+3d,U+3f-5a,U+5f,U+61-7a,U+a0,U+b7,U+2013-2014,U+2018-2019,U+201c-201d,U+2022,U+2026}
   @font-face{font-family:'Newsreader';font-style:italic;font-weight:400;font-display:swap;src:url("/assets/newsreader-vietnamese-standard-italic.06022891cbcaa7f1.woff2") format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
   @font-face{font-family:'Newsreader';font-style:italic;font-weight:400;font-display:swap;src:url("/assets/newsreader-latin-ext-standard-italic.e4db4ed8f6bd5f80.woff2") format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -312,7 +311,11 @@
   }
 
   /* An unavailable CSS mask would make the entire heading transparent. */
-  .plain-ink #page h1, .plain-ink .departing h1{ -webkit-mask-image: none; mask-image: none; }
+  .plain-ink h1{ -webkit-mask-image: none; mask-image: none; }
+  .fine-ink h1{
+    -webkit-mask-image: url("/assets/letterpress-mask.b1144ec196cc42b7.png");
+            mask-image: url("/assets/letterpress-mask.b1144ec196cc42b7.png");
+  }
 
   /* ===================================================== HOME */
   .ben{
@@ -434,6 +437,7 @@
     overflow-wrap: anywhere;
   }
   .blog .state[data-state="loading"] .status{ margin-bottom: 0; }
+  .blog:not(.fallback-serif) a.title{ font-family: 'Newsreader Medium', var(--serif); }
   .blog li a.title{
     font-size: var(--fs-prose);
     font-weight: 500;
@@ -1027,6 +1031,10 @@
   }
 
 </style>
+<!-- Give the heading masks high priority once the inline styles have
+     arrived. Earlier requests can delay the first paint on slow links. -->
+<link rel="preload" href="/assets/letterpress-mask.b1144ec196cc42b7.png" as="image" data-texture="letterpress" fetchpriority="high" crossorigin />
+<link rel="preload" href="/assets/crackle-mask.44294092e412f99e.png" as="image" data-texture="crackle" fetchpriority="high" crossorigin />
 </head>
 <body data-page="socials">
 
@@ -1036,18 +1044,27 @@
 const rootClasses = document.documentElement.classList;
 let finishReveal;
 const initialReveal = new Promise(resolve => { finishReveal = resolve; });
+const decodedMasks = new Set();
+// Snapshot the available layers on each view. The outgoing fade copies
+// these classes, so a late decode only affects subsequent navigation.
+function applyHeadingInk(main) {
+  const fine = decodedMasks.has('letterpress');
+  main.classList.toggle('plain-ink', !fine);
+  main.classList.toggle('fine-ink', fine && !decodedMasks.has('crackle'));
+}
 function reveal() {
   if (!rootClasses.contains('preparing')) return;
   clearTimeout(revealTimer);
   // Only pin families still loading. A new main can use the downloaded
   // fonts, and the persistent rail keeps its measurements until replaced.
   const main = document.querySelector('#page > main');
+  if (main) applyHeadingInk(main);
   for (const face of document.fonts ?? []) {
     // WebKit can report "error" during the swap period while the
     // request is still pending. Ignore unused Unicode subsets.
     if (face.status !== 'loading' && face.status !== 'error') continue;
     const family = face.family.replace(/['"]/g, '');
-    if (family === 'Newsreader') main?.classList.add('fallback-serif');
+    if (family === 'Newsreader' || family === 'Newsreader Medium') main?.classList.add('fallback-serif');
     if (family === 'JetBrains Mono') main?.classList.add('fallback-mono');
     if (family === 'Archivo Black') document.querySelector('.rail')?.classList.add('fallback-nav');
   }
@@ -1055,7 +1072,7 @@ function reveal() {
   finishReveal();
 }
 const revealTimer = setTimeout(reveal, 800);
-rootClasses.add('preparing', 'plain-ink');
+rootClasses.add('preparing');
 </script>
 <div class="paper" aria-hidden="true"></div>
 <nav id="primary-nav" class="rail" aria-label="Primary">
@@ -1177,15 +1194,17 @@ const pageMotion = (() => {
     image.src = link.href;
     return image.decode();
   }
-  const masks = Array.from(document.querySelectorAll('link[data-texture="mask"]'), decodeTexture);
-  const grain = Array.from(document.querySelectorAll('link[data-texture="grain"]'), decodeTexture);
-  Promise.all(masks).then(() => rootClasses.remove('plain-ink'), () => {});
+  const textures = Array.from(document.querySelectorAll('link[data-texture]'), async link => {
+    await decodeTexture(link);
+    if (link.dataset.texture !== 'grain') decodedMasks.add(link.dataset.texture);
+  });
 
   // Resolve layout before reading fonts.ready so it covers this page's
   // faces, without waiting for the router or speculative font warming.
   const initial = document.querySelector('#page > main');
+  if (!rootClasses.contains('preparing')) applyHeadingInk(initial);
   initial.getBoundingClientRect();
-  Promise.allSettled([document.fonts.ready, ...masks, ...grain]).then(() => {
+  Promise.allSettled([document.fonts.ready, ...textures]).then(() => {
     if (!rootClasses.contains('preparing')) return;
     reveal();
     if (!enabled() || location.hash) return;
@@ -1223,7 +1242,7 @@ const pageMotion = (() => {
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.43b4dd9215fff320.js"></script>
 <script defer src="/assets/pages.b00de5fd6b50569b.js"></script>
-<script defer src="/assets/navigation.a71ff3b92b92e09e.js"></script>
+<script defer src="/assets/navigation.e64ad67d0e205c96.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>
