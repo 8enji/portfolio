@@ -404,6 +404,15 @@
     const shared = warm(['1em Newsreader', '1em "JetBrains Mono"']);
     if (document.body.dataset.page === 'home') shared.then(() => warm(['italic 1em Newsreader']));
     document.fonts.ready.then(refreshLayout);
+
+    // Load Speed Insights once per production document, after the first
+    // reveal so it doesn't compete with the page's fonts and textures.
+    if (location.origin === window.SITE.url) {
+      const insights = document.createElement('script');
+      insights.src = '/_vercel/speed-insights/script.js';
+      insights.fetchPriority = 'low';
+      document.head.append(insights);
+    }
   });
   // Reuse the server-rendered index for the first trip back from an article.
   if (document.body.dataset.page === 'blog' && !location.search) {

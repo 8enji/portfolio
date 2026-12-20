@@ -114,6 +114,13 @@ The `main` branch deploys to the existing `portfolio` project on Vercel in
 `dist/public`, and routes blog, sitemap and API requests to the Node backend using `vercel.json`. The apex domain redirects to
 `www.bencharest.com`.
 
+On the production origin configured in `content.js`, `navigation.js` loads
+[Vercel Speed Insights](https://vercel.com/8enjis-projects/portfolio/speed-insights)
+once after the window load event and the initial reveal. Local and preview hosts
+skip collection. To verify a deployment, check that the browser loads
+`/_vercel/speed-insights/script.js` and sends measurements to
+`/_vercel/speed-insights/vitals`.
+
 ## Database backend
 
 Use Node 24 for the backend:
