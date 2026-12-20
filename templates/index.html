@@ -27,6 +27,25 @@
     src: url('data:font/woff2;base64,{{drowner}}') format('woff2');
     font-display: swap;
   }
+  /* Match Georgia's widths to the portfolio copy. Newsreader's ascent
+     and descent are 73.5% and 26.5% before compensating for size-adjust. */
+  @font-face{
+    font-family: 'Portfolio Georgia';
+    src: local('Georgia');
+    size-adjust: 91%;
+    ascent-override: 80.77%;
+    descent-override: 29.12%;
+    line-gap-override: 0%;
+  }
+  @font-face{
+    font-family: 'Portfolio Georgia';
+    src: local('Georgia Italic'), local('Georgia-Italic');
+    font-style: italic;
+    size-adjust: 91%;
+    ascent-override: 80.77%;
+    descent-override: 29.12%;
+    line-gap-override: 0%;
+  }
 
   /* The router sets these on a post's scroller as it scrolls. They are not
      inherited, so each change restyles the scroller and not the whole post. */
@@ -125,6 +144,14 @@
   /* Keep the gradient visible and lay out text in its final position. */
   .preparing :is(#page, .rail, #scroll-cue),
   .preparing body::before, .preparing body::after{ visibility: hidden; }
+  /* Keep late fonts from reflowing a view that is already on screen. */
+  .fallback-serif{
+    --serif: 'Portfolio Georgia', Georgia, serif;
+    --measure-narrow: 41.5ch;
+    font-family: var(--serif);
+  }
+  .fallback-mono, #page:has(> .fallback-mono) ~ .scroll-cue{ --mono: ui-monospace, monospace; }
+  .rail.fallback-nav, .rail.fallback-nav a{ font-family: system-ui, sans-serif; }
 
   /* Persistent grain — dark multiply pass + light screen pass.
      Pre-rasterized to PNG so every browser blits the same bitmap. Inline
@@ -142,13 +169,11 @@
   }
   body::before{
     background-image: url("{{asset:grain-dark.png}}");
-    background-size: 360px 360px;
     mix-blend-mode: multiply;
     opacity: .55;
   }
   body::after{
     background-image: url("{{asset:grain-light.png}}");
-    background-size: 420px 420px;
     mix-blend-mode: screen;
     opacity: .45;
   }
@@ -221,7 +246,7 @@
      Replaces the SVG <feTurbulence>-based filter chain (ink-bleed-soak +
      distress-rough + fill-grain), which was slow in WebKit because the
      filter pipeline re-rasterized turbulence per-element on every nav.
-     - mask layer 1 → fine grainy fill (letterpress-mask.png, 360px tile)
+     - mask layer 1 → fine grainy fill (letterpress-mask.png, native size)
      - mask layer 2 → larger broken-ink patches (crackle-mask.png, 960px tile),
                       added on top of layer 1 for multi-scale texture
      - text-shadow  → soft halo behind the glyphs (the "ink bleed").
@@ -233,8 +258,8 @@
             mask-image: url("{{asset:letterpress-mask.png}}"), url("{{asset:crackle-mask.png}}");
     -webkit-mask-repeat: repeat, repeat;
             mask-repeat: repeat, repeat;
-    -webkit-mask-size: 360px 360px, 960px 960px;
-            mask-size: 360px 360px, 960px 960px;
+    -webkit-mask-size: auto, 960px 960px;
+            mask-size: auto, 960px 960px;
     -webkit-mask-composite: source-over;
             mask-composite: add;
     text-shadow:
@@ -580,7 +605,10 @@
   .socials li a{ text-decoration: none; }
   main a:focus-visible{ outline: 2px solid currentColor; outline-offset: 4px; }
   main a:active{ opacity: .68; }
-  :is(main, .departing):not(.socials) a[target="_blank"]::after, .socials a[target="_blank"] .platform::after{
+  /* Match external URLs before the deferred router adds target="_blank".
+     Adding the arrow after the reveal can rewrap whole paragraphs. */
+  :is(main, .departing):not(.socials) a:is([href^="https:" i], [href^="http:" i])::after,
+  .socials a:is([href^="https:" i], [href^="http:" i]) .platform::after{
     content: "↗" / "";
     display: inline-block;
     font: normal .68em/1 system-ui, sans-serif;
@@ -963,7 +991,27 @@
 // Arm the fallback before hiding anything. Without scripting the HTML
 // is visible from the start, even if the router never loads.
 const rootClasses = document.documentElement.classList;
-const revealTimer = setTimeout(() => rootClasses.remove('preparing'), 800);
+let finishReveal;
+const initialReveal = new Promise(resolve => { finishReveal = resolve; });
+function reveal() {
+  if (!rootClasses.contains('preparing')) return;
+  clearTimeout(revealTimer);
+  // Only pin families still loading. A new main can use the downloaded
+  // fonts, and the persistent rail keeps its measurements until replaced.
+  const main = document.querySelector('#page > main');
+  for (const face of document.fonts ?? []) {
+    // WebKit can report "error" during the swap period while the
+    // request is still pending. Ignore unused Unicode subsets.
+    if (face.status !== 'loading' && face.status !== 'error') continue;
+    const family = face.family.replace(/['"]/g, '');
+    if (family === 'Newsreader') main?.classList.add('fallback-serif');
+    if (family === 'JetBrains Mono') main?.classList.add('fallback-mono');
+    if (family === 'Archivo Black') document.querySelector('.rail')?.classList.add('fallback-nav');
+  }
+  rootClasses.remove('preparing');
+  finishReveal();
+}
+const revealTimer = setTimeout(reveal, 800);
 rootClasses.add('preparing', 'plain-ink');
 </script>
 <div class="paper" aria-hidden="true"></div>
@@ -994,11 +1042,6 @@ const pageMotion = (() => {
   const ms = name => parseFloat(style.getPropertyValue(name));
   const entrances = [];
   let outgoing;
-
-  function reveal() {
-    clearTimeout(revealTimer);
-    rootClasses.remove('preparing');
-  }
 
   function settle() {
     reveal();

@@ -16,12 +16,21 @@ The build hashes scripts, textures, icons, Fontsource fonts and the social previ
 `dist/public/assets/`. Those URLs are immutable for one year. Both static and
 server-rendered pages use the same manifest. Fontsource provides Archivo Black,
 Newsreader and JetBrains Mono locally, with Unicode subsets and font licenses.
-The build removes the weights that Newsreader's italic and JetBrains Mono never
-declare. Their glyphs, features and rendering are unchanged.
+The build subsets Newsreader for English prose, including numbers and common punctuation.
+Its regular and italic files total about 69 KB. Both retain optical sizing. Heavier text
+uses a separate variable subset. CSS fetches the complete Latin files for additional
+characters and keeps the original Latin Extended and Vietnamese coverage.
+The build also trims unused weights from Newsreader italic and JetBrains Mono.
 The build converts Drowner to WOFF2 with all glyphs and embeds it once in each full HTML response.
 Direct loads paint the gradient first and preload the four textures and the current page's Latin fonts.
+The two grain passes and fine ink mask repeat at native resolution with different tile sizes.
+The lower-resolution crackle mask still covers a 960 px square. All four PNGs total about 40 KB.
 The navigation and content appear together once the fonts and decoded textures are ready.
 After 800 ms or on keyboard input, the page appears immediately with whatever is available.
+If a font is still loading, its fallback stays in place for that view. A later page can use the
+downloaded font. The persistent navigation keeps its fallback until the rail is replaced.
+When Georgia is installed, its local regular and italic faces use adjusted size and baseline
+metrics to reduce differences in line wrapping. Other systems use the browser's serif fallback.
 Missing masks leave the headings readable. Without JavaScript, content is visible from the start.
 
 The shared server renders `/blog/`, `/post/<slug>/`, article figures, and
@@ -60,7 +69,7 @@ cache. Static pages still work if the database is asleep or unavailable.
 The router requests the blog index at low priority as soon as it starts on a
 static page, before waiting for images and fonts. This can wake the database
 even if the visitor never opens Blog. Each page loads only the fonts it
-shows, and warms the faces other routes need after its load event.
+shows, and warms the faces other routes need once both the initial reveal and load event have occurred.
 If the first tap beats the response,
 the Blog heading opens immediately and the list fills in when ready. The blog warms
 the first article, and hovering, focusing or pressing other links can start

@@ -395,10 +395,10 @@
   document.fonts.addEventListener('loadingdone', refreshLayout);
   // Realign as each face arrives. The event above waits for the slowest one.
   for (const face of document.fonts) face.loaded.then(refreshLayout, () => {});
-  window.addEventListener('load', () => {
-    // Warm the faces shared by the text routes once this page's own
-    // textures and fonts are in. Home shows none of them itself, so the
-    // italic follows the two that every text route needs.
+  window.addEventListener('load', async () => {
+    // Load can fire before fonts.ready resolves. Starting another face
+    // then would extend the initial wait with a speculative download.
+    await initialReveal;
     const warm = fonts => Promise.allSettled(fonts.map(font => document.fonts.load(font)));
     const shared = warm(['1em Newsreader', '1em "JetBrains Mono"']);
     if (document.body.dataset.page === 'home') shared.then(() => warm(['italic 1em Newsreader']));

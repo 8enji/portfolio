@@ -3,6 +3,28 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, parse } from 'node:path';
 import subsetFont from 'subset-font';
 
+// Keep common prose in one download and let CSS request the complete
+// Latin file for everything else. Derive both ranges from the same set
+// so document.fonts.load() never requests both for a space.
+const english = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+  + ` !"#$%&'()*+,-./:;=?@_\u00a0·–—‘’“”…•`;
+
+function splitLatin(range) {
+  const common = [], remainder = [];
+  for (const part of range.split(',')) {
+    const [start, end = start] = part.slice(2).split('-').map(n => parseInt(n, 16));
+    for (let code = start; code <= end; code++) {
+      const group = english.includes(String.fromCodePoint(code)) ? common : remainder;
+      const last = group.at(-1);
+      if (last && last[1] + 1 === code) last[1] = code;
+      else group.push([code, code]);
+    }
+  }
+  const format = spans => spans.map(([a, b]) =>
+    'U+' + a.toString(16) + (a === b ? '' : '-' + b.toString(16))).join(',');
+  return [format(common), format(remainder)];
+}
+
 // Only content-addressed files belong under /assets/. The server reads
 // this same manifest so it never has to hash textures on a cold start.
 export async function buildAssets(root) {
@@ -59,11 +81,35 @@ export async function buildAssets(root) {
     const ranges = JSON.parse(await readFile(join(dir, 'unicode.json'), 'utf8'));
     await emit(id + '-license.txt', await readFile(join(dir, 'LICENSE')));
     for (const [style, weight] of Object.entries(styles)) {
+      // CSS groups Unicode ranges by matching weight descriptors.
+      // Use the same weight split for every upright Newsreader face.
+      const splitWeight = id === 'newsreader' && style === 'normal';
+      const weights = splitWeight ? ['400', '401 600'] : [weight];
+      function face(url, range, declared) {
+        fontFaces.push(`@font-face{font-family:'${family}';font-style:${style};font-weight:${declared};font-display:swap;src:url("${url}") format('woff2');unicode-range:${range}}`);
+      }
       for (const [subset, range] of Object.entries(ranges)) {
         const file = [id, subset, variant, style].join('-') + '.woff2';
-        const url = await emit(file, await trim(await readFile(join(dir, 'files', file)), weight, variable));
+        const data = await trim(await readFile(join(dir, 'files', file)), weight, variable);
+        let url = await emit(file, data);
+        if (id === 'newsreader' && subset === 'latin') {
+          const [common, remainder] = splitLatin(range);
+          for (const w of weights) face(url, remainder, w);
+          // Preserve optical sizing and the complete weight axis for
+          // headings. Pin regular text at the original default weight.
+          const options = { targetFormat: 'woff2', preserveNameIds: [14] };
+          if (splitWeight) {
+            const heavier = await subsetFont(data, english, options);
+            face(await emit('newsreader-english-variable.woff2', heavier), common, '401 600');
+            options.variationAxes = { wght: 400 };
+          }
+          const regular = await subsetFont(data, english, options);
+          url = await emit(file.replace('-latin-', '-english-'), regular);
+          face(url, common, '400');
+        } else {
+          for (const w of weights) face(url, range, w);
+        }
         if (subset === 'latin') latinFonts[style === 'italic' ? id + '-italic' : id] = url;
-        fontFaces.push(`@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;src:url("${url}") format('woff2');unicode-range:${range}}`);
       }
     }
   }

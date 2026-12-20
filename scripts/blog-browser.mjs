@@ -380,7 +380,7 @@ async function checkInitialReveal() {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   const font = Promise.withResolvers();
   await page.route('**/assets/crackle-mask.*.png', route => route.abort());
-  await page.route('**/assets/newsreader-latin-standard-normal.*.woff2', async route => {
+  await page.route('**/assets/newsreader-english-standard-normal.*.woff2', async route => {
     await font.promise;
     await route.continue();
   });
@@ -398,6 +398,90 @@ async function checkInitialReveal() {
     assert.equal(await heading.evaluate(el => el.getAnimations().length), 0);
   } finally {
     font.resolve();
+    await page.close();
+  }
+}
+
+// Even after window.load, speculative fonts must wait for texture decoding.
+async function checkFontWarming() {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    const hold = new Promise(resolve => { window.finishDecode = resolve; });
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this);
+      await hold;
+    };
+  });
+  try {
+    const warmed = page.waitForRequest('**/assets/newsreader-english-standard-normal.*.woff2');
+    await page.goto(origin);
+    assert.equal(await page.locator('.ben').isVisible(), false);
+    assert.equal(await page.evaluate(() => document.fonts.status), 'loaded');
+    await page.evaluate(() => window.finishDecode());
+    await warmed;
+    assert.equal(await page.locator('.ben').isVisible(), true);
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkLateFonts() {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+  const fonts = Promise.withResolvers();
+  await page.route('**/assets/*.woff2', async route => {
+    await fonts.promise;
+    await route.continue();
+  });
+  const layout = () => page.evaluate(() => ['.rail a', '.work h2', '.work p'].map(selector => {
+    const element = document.querySelector(selector);
+    const { top, width, height } = element.getBoundingClientRect();
+    return [getComputedStyle(element).fontFamily, top, width, height];
+  }));
+  try {
+    await page.goto(new URL('/work/', origin).href, { waitUntil: 'domcontentloaded' });
+    await page.locator('.work h1').waitFor({ timeout: 1500 });
+    const before = await layout();
+    assert.doesNotMatch(JSON.stringify(before), /Newsreader|JetBrains Mono|Archivo Black/);
+    assert.match(before[2][0], /Portfolio Georgia/);
+    fonts.resolve();
+    await page.waitForLoadState();
+    await page.evaluate(() => document.fonts.ready);
+    assert.deepEqual(await layout(), before, 'No late font swap after the deadline');
+    await page.locator('[data-route=about]').click();
+    await page.waitForSelector('.about p');
+    assert.match(await page.locator('.about p').first().evaluate(el => getComputedStyle(el).fontFamily), /Newsreader/);
+  } finally {
+    fonts.resolve();
+    await page.close();
+  }
+}
+
+// Check what the browser actually selects, including the weight split.
+async function checkNewsreaderSubsets() {
+  const page = await browser.newPage();
+  const files = [];
+  page.on('request', request => {
+    const file = new URL(request.url()).pathname.split('/').pop();
+    if (file.startsWith('newsreader-')) files.push(file.split('.')[0]);
+  });
+  try {
+    await page.goto(new URL('/about/', origin).href);
+    await page.evaluate(() => document.fonts.ready);
+    assert.deepEqual(files.sort(), ['newsreader-english-standard-italic', 'newsreader-english-standard-normal']);
+    const load = (style, text) => page.evaluate(async ([style, text]) =>
+      (await document.fonts.load(style + ' 20px Newsreader', text)).length, [style, text]);
+    assert.equal(await load('400', 'It’s 2026 — hello!'), 1);
+    assert.equal(await load('italic', 'hello'), 1);
+    assert.equal(files.length, 2);
+    assert.equal(await load('500', 'Hello'), 1);
+    assert.equal(files.at(-1), 'newsreader-english-variable');
+    assert.equal(await load('400', 'café'), 2);
+    assert.equal(files.at(-1), 'newsreader-latin-standard-normal');
+    assert.equal(await load('600', 'café'), 2);
+    assert.equal(await load('italic', 'café'), 2);
+    assert.equal(files.at(-1), 'newsreader-latin-standard-italic');
+  } finally {
     await page.close();
   }
 }
@@ -542,6 +626,9 @@ try {
   }
   if (!baseline && !replay) {
     await checkInitialReveal();
+    await checkFontWarming();
+    await checkLateFonts();
+    await checkNewsreaderSubsets();
     await checkPrefetch();
     await checkMobileScroll();
   }

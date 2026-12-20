@@ -127,6 +127,11 @@ test('only content-hashed static assets are immutable and all font files are loc
   ];
   const [upright, original] = await size('newsreader-latin-standard-normal', '@fontsource-variable/newsreader');
   assert.equal(upright, original);
+  for (const style of ['normal', 'italic']) {
+    const bytes = async (subset: string) =>
+      (await readFile(resolve(publicDir, face(`newsreader-${subset}-standard-${style}`)))).length;
+    assert.ok(await bytes('english') < (await bytes('latin')) * .65, style);
+  }
   for (const [name, pkg] of [['newsreader-latin-standard-italic', '@fontsource-variable/newsreader'],
     ['jetbrains-mono-latin-wght-normal', '@fontsource-variable/jetbrains-mono']]) {
     const [trimmed, source] = await size(name, pkg);
@@ -155,7 +160,8 @@ test('static metadata and navigation point to the dynamic blog without embedding
     checkAssets(html);
     assert.match(html, /rel="preload" href="\/assets\/archivo-black-latin-400-normal\./);
     if (file === 'index.html') assert.doesNotMatch(html, /rel="preload" href="\/assets\/(?:newsreader|jetbrains)/);
-    else assert.match(html, /rel="preload" href="\/assets\/newsreader-latin-standard-normal\./);
+    else assert.match(html, /rel="preload" href="\/assets\/newsreader-english-standard-normal\./);
+    assert.doesNotMatch(html, /rel="preload" href="\/assets\/newsreader-latin/);
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<link rel="canonical" href="https:\/\/www\.bencharest\.com\//);
     const nav = /<nav id="primary-nav"[\s\S]*?<\/nav>/.exec(html)?.[0];
