@@ -4,6 +4,11 @@
   "buildCommand": "npm run build",
   "installCommand": "npm ci",
   "outputDirectory": "dist/public",
+  "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/:section(about|work|socials)", "destination": "/:section/", "permanent": true },
+    { "source": "/:section(about|work|socials)/index.html", "destination": "/:section/", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/assets/:file([a-zA-Z0-9_-]+\\.[a-f0-9]{16}\\.[a-z0-9]+)",

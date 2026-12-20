@@ -19,6 +19,12 @@
 window.SITE = {
   url: 'https://www.bencharest.com',
   name: 'Ben Charest',
+  profile: {
+    jobTitle: 'Backend Software Engineer',
+    employer: 'Netflix',
+    school: 'Georgia Institute of Technology',
+    topics: ['Backend software engineering', 'Distributed systems', 'AI coding agents']
+  },
   home: {
     wordmark: 'ben\ncharest'
   },

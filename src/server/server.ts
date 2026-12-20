@@ -14,14 +14,19 @@ const server = createServer(async (request, response) => {
     if (!['GET', 'HEAD'].includes(request.method ?? 'GET')) {
       response.writeHead(405, { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' }); response.end(); return;
     }
-    const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    const pathname = decodeURIComponent(url.pathname);
+    if (/^\/(?:about\/|work\/|socials\/)?index\.html$/.test(pathname)) {
+      response.writeHead(308, { Location: pathname.slice(0, -'index.html'.length) + url.search });
+      response.end(); return;
+    }
     if (pathname.includes('\\') || pathname.includes('\0')) throw new Error('Invalid static path');
     let file = resolve(publicDir, '.' + pathname);
     if (file !== resolve(publicDir) && !file.startsWith(resolve(publicDir) + sep)) throw new Error('Invalid static path');
     try {
       if ((await stat(file)).isDirectory()) {
         if (!pathname.endsWith('/')) {
-          response.writeHead(308, { Location: pathname + '/', 'Cache-Control': 'no-store' }); response.end(); return;
+          response.writeHead(308, { Location: url.pathname + '/' + url.search, 'Cache-Control': 'no-store' }); response.end(); return;
         }
         file = resolve(file, 'index.html');
       }

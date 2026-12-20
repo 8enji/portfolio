@@ -42,6 +42,7 @@ export function page(key, options) {
   const head = [
     ...fonts.map(name => `<link rel="preload" href="${latinFonts[name]}" as="font" type="font/woff2" crossorigin />`),
     `<title>${esc(meta.title)}</title>`,
+    ...(key === 'home' ? ['<meta name="google-site-verification" content="2KgnG1W_GXly5r45BgW0qQUT7pihvF6jZY2QVT42Ts8" />'] : []),
     `<meta name="description" content="${esc(meta.description)}" />`,
     `<meta name="author" content="${esc(SITE.name)}" />`,
     `<meta name="robots" content="${meta.robots}" />`,

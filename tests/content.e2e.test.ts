@@ -734,7 +734,10 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     post = await content.publishEntry(post.id, post.version);
     const index = await (await get("/blog/")).text();
     assert.ok(index.includes(path));
-    assert.ok(index.includes(`<span class="category">Engineering · <time datetime="2024-02-29">Feb 29, 2024</time></span><a class="title" href="${path}">Example &amp; notes</a>`));
+    const published = (await content.getPublishedEntry("blog_post", slug))!.entry.publishedAt;
+    const display = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "America/Los_Angeles" }).format(published);
+    const time = `<time datetime="${published.toISOString()}">${display}</time>`;
+    assert.ok(index.includes(`<span class="category">Engineering · ${time}</span><a class="title" href="${path}">Example &amp; notes</a>`));
     assert.ok(!index.includes(input.summary));
     assert.ok((await (await get("/sitemap.xml")).text()).includes(path));
     const res = await get(path);
@@ -745,7 +748,9 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     assert.match(html, /BlogPosting/);
     assert.ok(html.includes('<h1 class="title">example &amp; notes</h1>'));
     assert.ok(html.includes(input.summary));
-    assert.ok(html.includes('<time datetime="2024-02-29">Feb 29, 2024</time>'));
+    assert.ok(html.includes(time));
+    assert.ok(html.includes(`"datePublished":"${published.toISOString()}"`));
+    assert.ok(html.includes('"dateCreated":"2024-02-29"'));
     assert.match(html, /<picture class="diagram task-lifecycle">/);
     assert.match(html, /loading="lazy"/);
     for (const [route, full] of [["/blog/", index], [path, html]]) {

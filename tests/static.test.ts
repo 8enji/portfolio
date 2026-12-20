@@ -154,6 +154,41 @@ function checkAssets(html: string) {
   }
 }
 
+function graph(html: string) {
+  return JSON.parse(html.match(/id="structured-data">(.+?)<\/script>/)![1])['@graph'];
+}
+
+test('About identifies the portfolio author and the homepage stays minimal', async () => {
+  const home = (await request('/')).body;
+  assert.match(home, /<title>Ben Charest - Home<\/title>/);
+  assert.match(home, /<meta name="google-site-verification" content="[^"]+" \/>/);
+  assert.match(home, /<main class="home"><h1 [^>]+><span>ben<\/span> <span>charest<\/span><\/h1><\/main>/);
+  const about = (await request('/about/')).body;
+  assert.match(about, /<title>Ben Charest - About<\/title>/);
+  const [person, website, profile] = graph(about);
+  assert.deepEqual(person, graph(home)[0]);
+  assert.equal(person.worksFor.name, 'Netflix');
+  assert.equal(person.alumniOf.name, 'Georgia Institute of Technology');
+  assert.ok(person.knowsAbout.includes('Distributed systems'));
+  assert.equal(profile['@type'], 'ProfilePage');
+  assert.equal(profile.mainEntity['@id'], person['@id']);
+  assert.deepEqual(profile.mainEntity, website.author);
+});
+
+test('static aliases redirect once and retain query parameters', async () => {
+  for (const route of ['/', '/about/', '/work/', '/socials/']) {
+    const aliases = [route + 'index.html'];
+    if (route !== '/') aliases.push(route.slice(0, -1));
+    for (const alias of aliases) {
+      const res = await request(alias + '?ref=one%20two');
+      assert.equal(res.status, 308);
+      assert.equal(res.headers.location, route + '?ref=one%20two');
+    }
+    assert.equal((await request(route)).status, 200);
+  }
+  assert.equal((await request('/missing/index.html')).status, 404);
+});
+
 test('static metadata and navigation point to the dynamic blog without embedding drafts', async () => {
   for (const file of ['index.html', 'about/index.html', 'work/index.html', 'socials/index.html']) {
     const html = await readFile(resolve(publicDir, file), 'utf8');
@@ -195,14 +230,23 @@ test('the split reader keeps the title intact in metadata and escapes both displ
   assert.ok(html.includes('content="noindex, nofollow"'));
 });
 
-test('the index keeps the original linked title and written date without a summary', () => {
-  const row = blogRow({
-    id: 'post', kind: 'blog_post', slug: 'sample', path: '/post/sample/',
+test('published articles distinguish writing from publication in HTML and JSON-LD', () => {
+  const publishedAt = new Date('2026-12-14T06:23:51.139Z');
+  const post = {
+    id: 'post', kind: 'blog_post' as const, slug: 'sample', path: '/post/sample/',
     title: 'letting agents write code (or, serious vibecoding)', summary: 'Only on the cover.',
     tags: ['engineering'], metadata: { writtenOn: '2026-05-26' },
-    createdAt: new Date(), publishedAt: new Date(), updatedAt: new Date(),
-  });
-  assert.ok(row.includes('Engineering · <time datetime="2026-05-26">May 26, 2026</time>'));
+    createdAt: new Date(), publishedAt, updatedAt: publishedAt, body: 'Article text.',
+  };
+  const row = blogRow(post);
+  const html = article(post);
+  const time = 'Engineering · <time datetime="2026-12-14T06:23:51.139Z">Dec 13, 2026</time>';
+  assert.ok(row.includes(time));
+  assert.ok(html.includes(time));
+  const posting = graph(html).at(-1);
+  assert.equal(posting.dateCreated, '2026-05-26');
+  assert.equal(posting.datePublished, publishedAt.toISOString());
+  assert.ok(!('dateModified' in posting));
   assert.ok(row.includes('>Letting agents write code (or, Serious vibecoding)</a>'));
   assert.ok(!row.includes('Only on the cover.'));
 });
@@ -214,6 +258,7 @@ test('an undated article uses its first publication date in Pacific time', () =>
     publishedAt: new Date('2026-01-01T03:00:00Z'), updatedAt: new Date('2026-01-04T00:00:00Z'),
   });
   checkAssets(html);
+  assert.equal(graph(html).at(-1).dateModified, '2026-01-04T00:00:00.000Z');
   assert.doesNotMatch(html, /rel="preload" href="\/assets\/archivo-black/);
   assert.match(html, /rel="preload" href="\/assets\/jetbrains-mono-latin-wght-normal\./);
   assert.ok(html.includes('<time datetime="2026-01-01T03:00:00.000Z">Dec 31, 2025</time>'));

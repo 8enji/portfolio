@@ -31,11 +31,13 @@ const dates = {
 function postLabel(post: PublicEntrySummary | Revision) {
   const label = category(post.tags);
   if (post.kind !== 'blog_post') return label;
-  // Calendar dates have no time zone. Keep them on the author's chosen day.
+  // Publication is distinct from writing. Only a draft lacks a publication instant.
+  if ('publishedAt' in post) {
+    return `${label} · <time datetime="${post.publishedAt.toISOString()}">${dates.published.format(post.publishedAt)}</time>`;
+  }
   const day = post.metadata.writtenOn;
   if (day) return `${label} · <time datetime="${esc(day)}">${dates.written.format(new Date(day))}</time>`;
-  if (!('publishedAt' in post)) return label;
-  return `${label} · <time datetime="${post.publishedAt.toISOString()}">${dates.published.format(post.publishedAt)}</time>`;
+  return label;
 }
 
 // Give a closing parenthetical its own line without changing the stored title.

@@ -32,22 +32,27 @@
   function structuredData(key, slug, post, meta = metadata(key, slug, post)) {
     const person = {
       '@type': 'Person', '@id': SITE.url + '/#person', name: SITE.name,
-      url: SITE.url + '/', jobTitle: 'Backend Software Engineer',
+      url: SITE.url + '/', jobTitle: SITE.profile.jobTitle,
+      worksFor: { '@type': 'Organization', name: SITE.profile.employer },
+      alumniOf: { '@type': 'CollegeOrUniversity', name: SITE.profile.school },
+      knowsAbout: SITE.profile.topics,
       sameAs: SITE.socials.items.filter(item => /LinkedIn|GitHub|Twitter/.test(item.name)).map(item => item.href)
     };
     const page = {
-      '@type': key === 'about' ? 'AboutPage' : key === 'socials' ? 'ContactPage' : 'WebPage',
+      '@type': key === 'about' ? 'ProfilePage' : key === 'socials' ? 'ContactPage' : 'WebPage',
       '@id': meta.url + '#webpage', url: meta.url, name: meta.title,
       description: meta.description, inLanguage: 'en',
       isPartOf: { '@id': SITE.url + '/#website' }, about: { '@id': person['@id'] }
     };
+    if (key === 'about') page.mainEntity = { '@id': person['@id'] };
     const graph = [person, {
       '@type': 'WebSite', '@id': SITE.url + '/#website', url: SITE.url + '/',
       name: SITE.name, inLanguage: 'en', author: { '@id': person['@id'] }
     }, page];
     if (post?.publishedAt) {
       graph.push({ '@type': 'BlogPosting', headline: post.title,
-        datePublished: post.publishedAt, dateModified: post.updatedAt, image: meta.image,
+        dateCreated: post.metadata?.writtenOn, datePublished: post.publishedAt,
+        dateModified: post.updatedAt > post.publishedAt ? post.updatedAt : undefined, image: meta.image,
         description: meta.description, url: meta.url, author: { '@id': person['@id'] },
         mainEntityOfPage: { '@id': page['@id'] }, inLanguage: 'en' });
     }
