@@ -107,6 +107,41 @@ the index, opening the first article and using its back arrow, before scrolling.
 The first run at each width also verifies history, focus, diagrams and the
 document count after timing. Baseline mode skips these new behavior checks.
 
+## Performance and visual checks
+
+The `performance` job in GitHub Actions builds both revisions on one runner.
+Pull requests compare against the base commit. Pushes compare against the previous
+branch tip, or `main` for a new branch. Each build serves gzip-compressed text,
+the original binary assets, and a fixed Blog fixture rendered by its own templates.
+The comparison uses no database or external analytics requests.
+
+To compare local edits against HEAD after installing dependencies, use a fresh
+`dist/reference` directory and run these commands from the project root.
+
+```sh
+npm run build
+mkdir dist/reference
+git archive HEAD | tar -x -C dist/reference
+(cd dist/reference && npm ci && npm run build)
+npx playwright install chromium
+npm run test:performance
+```
+
+Chromium opens a fresh 390 × 844 mobile context for each Home, About, Work and
+Blog load. Each build gets three runs at 0.8, 1.6, 3 and 10 Mbps down, 4 Mbps up
+and 100 ms latency. The job fails if median FCP or LCP increases by more than
+both 150 ms and 20%, CLS grows by more than 0.02, or encoded font or total
+response bodies grow by more than 4 KiB or 8 KiB respectively. Total includes
+the document, prefetches and warmed fonts. Production-only scripts are checked
+separately with local stubs. These lab measurements exclude CDN and backend latency.
+
+Unthrottled mobile and desktop (1366 × 844) screenshots also cover Socials and
+an example article. A change of more than 16 in any RGB channel creates a
+warning and a highlighted diff for review, so intentional edits can pass.
+The Actions summary shows medians. The `performance` artifact contains the
+screenshots, summary and raw measurements including individual asset sizes
+for 14 days. Local results are replaced in `dist/performance/` on each run.
+
 ## Deployment
 
 The `main` branch deploys to the existing `portfolio` project on Vercel in
@@ -116,10 +151,12 @@ The `main` branch deploys to the existing `portfolio` project on Vercel in
 
 On the production origin configured in `content.js`, `navigation.js` loads
 [Vercel Speed Insights](https://vercel.com/8enjis-projects/portfolio/speed-insights)
+and [Web Analytics](https://vercel.com/8enjis-projects/portfolio/analytics)
 once after the window load event and the initial reveal. Local and preview hosts
-skip collection. To verify a deployment, check that the browser loads
-`/_vercel/speed-insights/script.js` and sends measurements to
-`/_vercel/speed-insights/vitals`.
+skip collection. Web Analytics tracks changes to browser history automatically.
+To verify a deployment in a regular browser, check for the scripts under
+`/_vercel/speed-insights/` and `/_vercel/insights/` and for requests to
+`/_vercel/speed-insights/vitals` and `/_vercel/insights/view`.
 
 ## Database backend
 

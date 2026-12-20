@@ -15,7 +15,8 @@
     "test:db": "npm run build && node --env-file-if-exists=.env.local --import tsx scripts/db-test.ts",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/db-migrate.ts",
     "db:import-legacy": "node --env-file-if-exists=.env.local --import tsx scripts/import-legacy.ts",
-    "test:blog": "node scripts/blog-browser.mjs"
+    "test:blog": "node scripts/blog-browser.mjs",
+    "test:performance": "node --import tsx scripts/performance.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.0",

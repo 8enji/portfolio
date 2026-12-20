@@ -41,3 +41,34 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: node --import tsx scripts/db-test.ts
+
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Check out the PR base, previous push, or main for a new branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || 'main' }}
+          path: dist/reference
+          persist-credentials: false
+      - name: Build reference with its own lockfile
+        working-directory: dist/reference
+        run: npm ci && npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:performance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance
+          path: dist/performance/
+          retention-days: 14

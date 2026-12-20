@@ -405,13 +405,15 @@
     if (document.body.dataset.page === 'home') shared.then(() => warm(['italic 1em Newsreader']));
     document.fonts.ready.then(refreshLayout);
 
-    // Load Speed Insights once per production document, after the first
-    // reveal so it doesn't compete with the page's fonts and textures.
+    // Keep telemetry off the initial render path. Web Analytics tracks
+    // history changes itself, so don't send page views from show().
     if (location.origin === window.SITE.url) {
-      const insights = document.createElement('script');
-      insights.src = '/_vercel/speed-insights/script.js';
-      insights.fetchPriority = 'low';
-      document.head.append(insights);
+      for (const name of ['speed-insights', 'insights']) {
+        const script = document.createElement('script');
+        script.src = '/_vercel/' + name + '/script.js';
+        script.fetchPriority = 'low';
+        document.head.append(script);
+      }
     }
   });
   // Reuse the server-rendered index for the first trip back from an article.
