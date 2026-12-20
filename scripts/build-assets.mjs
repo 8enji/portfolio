@@ -10,6 +10,10 @@ export async function buildAssets(root) {
   await mkdir(output, { recursive: true });
   const urls = {};
   const fontFaces = [];
+  const latinFonts = {};
+  const drowner = await subsetFont(await readFile(join(root, 'fonts/Drowner-Free.otf')), undefined, {
+    targetFormat: 'woff2', keepAllGlyphs: true, preserveNameIds: [14],
+  });
   async function emit(file, data) {
     const { name, ext } = parse(file);
     const hash = createHash('sha256').update(data).digest('hex').slice(0, 16);
@@ -20,7 +24,7 @@ export async function buildAssets(root) {
 
   for (const file of ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'social-preview.png',
     'grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'crackle-mask.png',
-    'fonts/Drowner-Free.otf', 'content.js', 'navigation.js', 'pages.js']) {
+    'content.js', 'navigation.js', 'pages.js']) {
     urls[file] = await emit(file, await readFile(join(root, file)));
   }
 
@@ -58,9 +62,11 @@ export async function buildAssets(root) {
       for (const [subset, range] of Object.entries(ranges)) {
         const file = [id, subset, variant, style].join('-') + '.woff2';
         const url = await emit(file, await trim(await readFile(join(dir, 'files', file)), weight, variable));
+        if (subset === 'latin') latinFonts[style === 'italic' ? id + '-italic' : id] = url;
         fontFaces.push(`@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;src:url("${url}") format('woff2');unicode-range:${range}}`);
       }
     }
   }
-  await writeFile(join(root, 'templates/assets.json'), JSON.stringify({ urls, fontFaces }, null, 2) + '\n');
+  const manifest = { urls, fontFaces, latinFonts, drowner: drowner.toString('base64') };
+  await writeFile(join(root, 'templates/assets.json'), JSON.stringify(manifest, null, 2) + '\n');
 }

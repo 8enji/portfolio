@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { article, blogRow } from '../src/server/blog.js';
 
 const publicDir = resolve('dist/public');
-const { urls, fontFaces }: { urls: Record<string, string>; fontFaces: string[] } =
+const { urls, fontFaces, drowner }: { urls: Record<string, string>; fontFaces: string[]; drowner: string } =
   JSON.parse(await readFile('templates/assets.json', 'utf8'));
 const keys = ['home', 'about', 'work', 'blog', 'socials'];
 let server: ChildProcess;
@@ -138,13 +138,24 @@ function checkAssets(html: string) {
   assert.doesNotMatch(html, /fonts\.(?:googleapis|gstatic)\.com|\{\{asset:|\/fonts\/Drowner/);
   for (const url of Object.values(urls)) assert.ok(html.includes(url), url);
   for (const face of fontFaces) assert.ok(html.includes(face));
-  assert.equal(html.split(urls['fonts/Drowner-Free.otf']).length - 1, 2, 'preload matches the font face');
+  assert.doesNotMatch(html, /Drowner-Free|\{\{drowner\}\}|href="undefined"/);
+  assert.equal(Buffer.from(drowner, 'base64').toString('ascii', 0, 4), 'wOF2');
+  assert.equal(html.split('data:font/woff2;base64,' + drowner).length - 1, 1);
+  for (const file of ['grain-dark.png', 'grain-light.png', 'letterpress-mask.png', 'crackle-mask.png']) {
+    assert.ok(html.includes(`<link rel="preload" href="${urls[file]}" as="image"`));
+  }
+  for (const [, url] of html.matchAll(/<link rel="preload" href="([^"]+)" as="font"[^>]*>/g)) {
+    assert.ok(fontFaces.some(face => face.includes(url)), url);
+  }
 }
 
 test('static metadata and navigation point to the dynamic blog without embedding drafts', async () => {
   for (const file of ['index.html', 'about/index.html', 'work/index.html', 'socials/index.html']) {
     const html = await readFile(resolve(publicDir, file), 'utf8');
     checkAssets(html);
+    assert.match(html, /rel="preload" href="\/assets\/archivo-black-latin-400-normal\./);
+    if (file === 'index.html') assert.doesNotMatch(html, /rel="preload" href="\/assets\/(?:newsreader|jetbrains)/);
+    else assert.match(html, /rel="preload" href="\/assets\/newsreader-latin-standard-normal\./);
     assert.match(html, /<title>[^<]+<\/title>/);
     assert.match(html, /<link rel="canonical" href="https:\/\/www\.bencharest\.com\//);
     const nav = /<nav id="primary-nav"[\s\S]*?<\/nav>/.exec(html)?.[0];
@@ -197,6 +208,8 @@ test('an undated article uses its first publication date in Pacific time', () =>
     publishedAt: new Date('2026-01-01T03:00:00Z'), updatedAt: new Date('2026-01-04T00:00:00Z'),
   });
   checkAssets(html);
+  assert.doesNotMatch(html, /rel="preload" href="\/assets\/archivo-black/);
+  assert.match(html, /rel="preload" href="\/assets\/jetbrains-mono-latin-wght-normal\./);
   assert.ok(html.includes('<time datetime="2026-01-01T03:00:00.000Z">Dec 31, 2025</time>'));
 });
 

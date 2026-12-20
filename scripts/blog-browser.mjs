@@ -204,7 +204,7 @@ async function journey(width, verify, recordings, replayMs) {
   return stats;
 }
 
-// Read real animations at parse time and at landmark focus. A delayed script
+// Read real animations at first reveal and at landmark focus. A delayed script
 // or network response must not move these assertions past the last frame.
 async function checkMotion(width) {
   const mobile = width < 1024;
@@ -227,7 +227,15 @@ async function checkMotion(width) {
         });
     }
     document.addEventListener('readystatechange', () => {
-      if (document.readyState === 'interactive') record();
+      if (document.readyState !== 'interactive') return;
+      const root = document.documentElement;
+      if (!root.classList.contains('preparing')) return record();
+      const observer = new MutationObserver(() => {
+        if (root.classList.contains('preparing')) return;
+        observer.disconnect();
+        record();
+      });
+      observer.observe(root, { attributes: true, attributeFilter: ['class'] });
     });
     document.addEventListener('focusin', event => {
       if (event.target.matches('main')) record();
@@ -235,6 +243,7 @@ async function checkMotion(width) {
   });
 
   async function check(selector) {
+    await page.waitForFunction(() => window.entrance !== undefined);
     if (mobile) await checkFullBleed(page);
     const tags = await page.locator(selector).evaluateAll(items =>
       items.filter(item => item.getClientRects().length).map(item => item.tagName));
@@ -366,7 +375,35 @@ async function checkPrefetch() {
   await page.close();
 }
 
-// Hold both a load-blocking texture and the index. Neither should gate a tap.
+// A missing mask must not hide a heading or bypass the wait for its page's fonts.
+async function checkInitialReveal() {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const font = Promise.withResolvers();
+  await page.route('**/assets/crackle-mask.*.png', route => route.abort());
+  await page.route('**/assets/newsreader-latin-standard-normal.*.woff2', async route => {
+    await font.promise;
+    await route.continue();
+  });
+  try {
+    await page.goto(new URL('/about/', origin).href, { waitUntil: 'domcontentloaded' });
+    const heading = page.locator('main h1');
+    const rail = page.locator('.rail');
+    assert.equal(await heading.isVisible(), false);
+    assert.equal(await rail.isVisible(), false);
+    font.resolve();
+    await heading.waitFor({ state: 'visible' });
+    assert.equal(await rail.isVisible(), true);
+    assert.equal(await heading.evaluate(el => getComputedStyle(el).maskImage), 'none');
+    assert.equal(await page.evaluate(() => document.fonts.check('1em Newsreader')), true);
+    assert.equal(await heading.evaluate(el => el.getAnimations().length), 0);
+  } finally {
+    font.resolve();
+    await page.close();
+  }
+}
+
+// Hold a texture past the reveal deadline and keep the index pending
+// through the first tap. The late texture must not restart the entrance.
 async function checkColdBlog(width) {
   const mobile = width < 1024;
   const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile });
@@ -394,6 +431,10 @@ async function checkColdBlog(width) {
     assert.deepEqual(fonts.filter(url => /newsreader|jetbrains/.test(url)), [],
       'Home leaves the text faces until its own textures have loaded');
     const link = page.locator('[data-route=blog]');
+    assert.equal(await link.isVisible(), false);
+    assert.equal(await page.locator('.ben').isVisible(), false);
+    await link.waitFor({ state: 'visible', timeout: 1200 });
+    assert.equal(await page.locator('.ben').isVisible(), true);
     if (mobile) await link.tap();
     else await link.click();
     await page.waitForSelector('#page[aria-busy=true] main.blog h1');
@@ -500,6 +541,7 @@ try {
     }
   }
   if (!baseline && !replay) {
+    await checkInitialReveal();
     await checkPrefetch();
     await checkMobileScroll();
   }

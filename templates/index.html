@@ -8,7 +8,10 @@
 <link rel="icon" href="{{asset:favicon.svg}}" type="image/svg+xml" sizes="any" />
 <link rel="apple-touch-icon" href="{{asset:apple-touch-icon.png}}" />
 
-<link rel="preload" href="{{asset:fonts/Drowner-Free.otf}}" as="font" type="font/otf" crossorigin />
+<link rel="preload" href="{{asset:letterpress-mask.png}}" as="image" data-texture="mask" crossorigin />
+<link rel="preload" href="{{asset:crackle-mask.png}}" as="image" data-texture="mask" crossorigin />
+<link rel="preload" href="{{asset:grain-dark.png}}" as="image" data-texture="grain" />
+<link rel="preload" href="{{asset:grain-light.png}}" as="image" data-texture="grain" />
 
 <style>
   /* =====================================================
@@ -21,7 +24,7 @@
   /* LOCAL_FONTS */
   @font-face{
     font-family: 'Drowner';
-    src: url('{{asset:fonts/Drowner-Free.otf}}') format('opentype');
+    src: url('data:font/woff2;base64,{{drowner}}') format('woff2');
     font-display: swap;
   }
 
@@ -119,6 +122,9 @@
   a{ color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   img{ display: block; max-width: 100%; }
   .paper{ display: none; }
+  /* Keep the gradient visible and lay out text in its final position. */
+  .preparing :is(#page, .rail, #scroll-cue),
+  .preparing body::before, .preparing body::after{ visibility: hidden; }
 
   /* Persistent grain — dark multiply pass + light screen pass.
      Pre-rasterized to PNG so every browser blits the same bitmap. Inline
@@ -236,6 +242,9 @@
       0 0 0.04em rgba(10,10,10,0.54),
       0 0 0.09em rgba(10,10,10,0.18);
   }
+
+  /* An unavailable CSS mask would make the entire heading transparent. */
+  .plain-ink #page h1, .plain-ink .departing h1{ -webkit-mask-image: none; mask-image: none; }
 
   /* ===================================================== HOME */
   .ben{
@@ -950,13 +959,18 @@
 </head>
 <body data-page="<!-- PAGE_KEY -->">
 
+<script>
+// Arm the fallback before hiding anything. Without scripting the HTML
+// is visible from the start, even if the router never loads.
+const rootClasses = document.documentElement.classList;
+const revealTimer = setTimeout(() => rootClasses.remove('preparing'), 800);
+rootClasses.add('preparing', 'plain-ink');
+</script>
 <div class="paper" aria-hidden="true"></div>
 <!-- PRIMARY_NAV -->
 
 <div id="page"><!-- PAGE_HTML --></div>
 
-<!-- Start the entrance with the rendered markup. Waiting for the deferred
-     router can show fully painted text for a frame before it disappears. -->
 <script>
 // Position the artwork before first paint, even while the router downloads.
 const compact = matchMedia('(max-width: 1023px), (max-height: 600px)');
@@ -981,7 +995,13 @@ const pageMotion = (() => {
   const entrances = [];
   let outgoing;
 
+  function reveal() {
+    clearTimeout(revealTimer);
+    rootClasses.remove('preparing');
+  }
+
   function settle() {
+    reveal();
     outgoing?.remove();
     outgoing = null;
     for (const animation of entrances) animation.cancel();
@@ -993,6 +1013,7 @@ const pageMotion = (() => {
   }
 
   function leave(main) {
+    reveal();
     outgoing?.remove();
     // Freeze an interrupted entrance at its current frame instead of
     // flashing fully opaque text before fading it out.
@@ -1051,7 +1072,32 @@ const pageMotion = (() => {
   window.addEventListener('pointerdown', usePointer);
   window.addEventListener('pointermove', usePointer);
   reduce.addEventListener('change', settle);
-  if (enabled() && !location.hash) enter(document.querySelector('#page > main'));
+  // Match the preload's CORS mode so the masks, grain and CSS share
+  // downloads. A failed mask leaves readable, untextured headings.
+  function decodeTexture(link) {
+    const image = new Image();
+    if (link.hasAttribute('crossorigin')) image.crossOrigin = 'anonymous';
+    image.src = link.href;
+    return image.decode();
+  }
+  const masks = Array.from(document.querySelectorAll('link[data-texture="mask"]'), decodeTexture);
+  const grain = Array.from(document.querySelectorAll('link[data-texture="grain"]'), decodeTexture);
+  Promise.all(masks).then(() => rootClasses.remove('plain-ink'), () => {});
+
+  // Resolve layout before reading fonts.ready so it covers this page's
+  // faces, without waiting for the router or speculative font warming.
+  const initial = document.querySelector('#page > main');
+  initial.getBoundingClientRect();
+  Promise.allSettled([document.fonts.ready, ...masks, ...grain]).then(() => {
+    if (!rootClasses.contains('preparing')) return;
+    reveal();
+    if (!enabled() || location.hash) return;
+    enter(initial);
+    const rail = document.querySelector('.rail');
+    if (rail) entrances.push(rail.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: ms('--page-duration') - ms('--page-stagger'), easing,
+    }));
+  });
   return { enabled, enter, leave, settle };
 })();
 </script>

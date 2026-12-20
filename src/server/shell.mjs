@@ -3,7 +3,7 @@ import vm from 'node:vm';
 
 // Only the three trusted, checked-in site files run here. Pass page data as
 // arguments so two concurrent renders never mutate a shared post registry.
-const { urls, fontFaces } = JSON.parse(readFileSync('templates/assets.json', 'utf8'));
+const { urls, fontFaces, latinFonts, drowner } = JSON.parse(readFileSync('templates/assets.json', 'utf8'));
 const context = vm.createContext({});
 context.window = context;
 for (const file of ['content.js', 'pages.js']) {
@@ -11,6 +11,7 @@ for (const file of ['content.js', 'pages.js']) {
 }
 export const { SITE, Portfolio: P } = context;
 const template = readFileSync('templates/index.html', 'utf8')
+  .replace('{{drowner}}', drowner)
   .replace('/* LOCAL_FONTS */', fontFaces.join('\n  '))
   .replace(/\{\{asset:([^}]+)\}\}/g, (_, file) => {
     if (!urls[file]) throw new Error('Missing asset ' + file);
@@ -30,8 +31,16 @@ export function pageData(key, { post, main, pageNumber = 1, noindex = false } = 
 /** @param {string} key @param {Parameters<typeof pageData>[1]} [options] */
 export function page(key, options) {
   const { main, meta, structuredData } = pageData(key, options);
+  // Only hint the Latin faces used by the initial view. CSS still selects
+  // additional Unicode ranges and the scroll cue's font on demand.
+  const fonts = [];
+  if (key !== 'post') fonts.push('archivo-black');
+  if (key !== 'home') fonts.push('newsreader');
+  if (['work', 'blog', 'post', 'notfound'].includes(key)) fonts.push('jetbrains-mono');
+  if (key === 'work' || key === 'socials' || main.includes('<em>')) fonts.push('newsreader-italic');
   const esc = P.escape;
   const head = [
+    ...fonts.map(name => `<link rel="preload" href="${latinFonts[name]}" as="font" type="font/woff2" crossorigin />`),
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}" />`,
     `<meta name="author" content="${esc(SITE.name)}" />`,

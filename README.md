@@ -12,12 +12,18 @@ runs. Old `/#/about` style links are migrated to `/about/` in the browser.
 4. Preview with `npm start`.
 
 Commit the generated static HTML, `templates/assets.json` and `robots.txt` alongside source changes.
-The build hashes scripts, textures, icons, fonts and the social preview into
+The build hashes scripts, textures, icons, Fontsource fonts and the social preview into
 `dist/public/assets/`. Those URLs are immutable for one year. Both static and
 server-rendered pages use the same manifest. Fontsource provides Archivo Black,
 Newsreader and JetBrains Mono locally, with Unicode subsets and font licenses.
 The build removes the weights that Newsreader's italic and JetBrains Mono never
 declare. Their glyphs, features and rendering are unchanged.
+The build converts Drowner to WOFF2 with all glyphs and embeds it once in each full HTML response.
+Direct loads paint the gradient first and preload the four textures and the current page's Latin fonts.
+The navigation and content appear together once the fonts and decoded textures are ready.
+After 800 ms or on keyboard input, the page appears immediately with whatever is available.
+Missing masks leave the headings readable. Without JavaScript, content is visible from the start.
+
 The shared server renders `/blog/`, `/post/<slug>/`, article figures, and
 `/sitemap.xml` at request time. Mobile and desktop navigation both mount one page at a time.
 The remaining pages work without a database.
