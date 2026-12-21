@@ -8,9 +8,9 @@
     "grain-light.png": "/assets/grain-light.49c843b647111b1b.png",
     "letterpress-mask.png": "/assets/letterpress-mask.b1144ec196cc42b7.png",
     "crackle-mask.png": "/assets/crackle-mask.44294092e412f99e.png",
-    "content.js": "/assets/content.43b4dd9215fff320.js",
+    "content.js": "/assets/content.6fa756001609860a.js",
     "navigation.js": "/assets/navigation.8a947e3931abe2e4.js",
-    "pages.js": "/assets/pages.b00de5fd6b50569b.js"
+    "pages.js": "/assets/pages.ca039c9e810b352f.js"
   },
   "fontFaces": [
     "@font-face{font-family:'Archivo Black';font-style:normal;font-weight:400;font-display:swap;src:url(\"/assets/archivo-black-latin-ext-400-normal.a69dfe4ff8ea7fd2.woff2\") format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}",

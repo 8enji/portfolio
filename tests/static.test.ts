@@ -168,19 +168,39 @@ function graph(html: string) {
 
 test('About identifies the portfolio author and the homepage stays minimal', async () => {
   const home = (await request('/')).body;
-  assert.match(home, /<title>Ben Charest - Home<\/title>/);
+  assert.match(home, /<title>Ben Charest - Software Engineer<\/title>/);
   assert.match(home, /<meta name="google-site-verification" content="[^"]+" \/>/);
   assert.match(home, /<main class="home"><h1 [^>]+><span>ben<\/span> <span>charest<\/span><\/h1><\/main>/);
   const about = (await request('/about/')).body;
   assert.match(about, /<title>Ben Charest - About<\/title>/);
   const [person, website, profile] = graph(about);
   assert.deepEqual(person, graph(home)[0]);
+  assert.equal(person.url, profile.url);
+  assert.deepEqual(graph(home)[2].mainEntity, profile.mainEntity);
   assert.equal(person.worksFor.name, 'Netflix');
   assert.equal(person.alumniOf.name, 'Georgia Institute of Technology');
   assert.ok(person.knowsAbout.includes('Distributed systems'));
   assert.equal(profile['@type'], 'ProfilePage');
   assert.equal(profile.mainEntity['@id'], person['@id']);
   assert.deepEqual(profile.mainEntity, website.author);
+});
+
+test('indexable pages share their title and canonical across HTML, social tags and JSON-LD', () => {
+  const titles = new Set<string>();
+  for (const key of keys) {
+    const html = page(key);
+    const [, , webPage] = graph(html);
+    const url = 'https://www.bencharest.com' + (key === 'home' ? '/' : '/' + key + '/');
+    assert.equal(webPage.url, url);
+    assert.ok(html.includes('<link rel="canonical" href="' + url + '"'));
+    assert.ok(html.includes('<meta property="og:url" content="' + url + '"'));
+    const title = P.escape(webPage.name);
+    assert.ok(html.includes('<title>' + title + '</title>'));
+    assert.ok(html.includes('<meta property="og:title" content="' + title + '"'));
+    assert.ok(html.includes('<meta name="twitter:title" content="' + title + '"'));
+    titles.add(title);
+  }
+  assert.equal(titles.size, keys.length);
 });
 
 test('static aliases redirect once and retain query parameters', async () => {
@@ -252,6 +272,10 @@ test('published articles distinguish writing from publication in HTML and JSON-L
   assert.ok(row.includes(time));
   assert.ok(html.includes(time));
   const posting = graph(html).at(-1);
+  const [person] = graph(html);
+  assert.equal(posting.author['@id'], person['@id']);
+  assert.equal(person.url, 'https://www.bencharest.com/about/');
+  assert.ok(html.includes('<a href="/about/" rel="author">Ben Charest</a>'));
   assert.equal(posting.dateCreated, '2026-05-26');
   assert.equal(posting.datePublished, publishedAt.toISOString());
   assert.ok(!('dateModified' in posting));

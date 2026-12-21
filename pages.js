@@ -32,7 +32,7 @@
   function structuredData(key, slug, post, meta = metadata(key, slug, post)) {
     const person = {
       '@type': 'Person', '@id': SITE.url + '/#person', name: SITE.name,
-      url: SITE.url + '/', jobTitle: SITE.profile.jobTitle,
+      url: SITE.url + path('about'), jobTitle: SITE.profile.jobTitle,
       worksFor: { '@type': 'Organization', name: SITE.profile.employer },
       alumniOf: { '@type': 'CollegeOrUniversity', name: SITE.profile.school },
       knowsAbout: SITE.profile.topics,
@@ -44,7 +44,7 @@
       description: meta.description, inLanguage: 'en',
       isPartOf: { '@id': SITE.url + '/#website' }, about: { '@id': person['@id'] }
     };
-    if (key === 'about') page.mainEntity = { '@id': person['@id'] };
+    if (key === 'home' || key === 'about') page.mainEntity = { '@id': person['@id'] };
     const graph = [person, {
       '@type': 'WebSite', '@id': SITE.url + '/#website', url: SITE.url + '/',
       name: SITE.name, inLanguage: 'en', author: { '@id': person['@id'] }

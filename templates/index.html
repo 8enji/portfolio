@@ -544,12 +544,15 @@
   .reader pre code{ display: block; padding: 0; background: transparent; }
   .reader .signoff{
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--row-gap);
     justify-content: space-between;
     font: 400 var(--fs-meta)/1.45 var(--mono);
     border-top: 1px solid var(--rule);
     margin-top: var(--group-gap);
     padding-top: var(--row-gap);
   }
+  .signoff span{ flex-basis: 100%; }
   .diagram{ display: block; margin: 1.45em auto; padding-block: .65em; border-block: 1px solid var(--rule); }
   .diagram img{ width: 100%; height: auto; margin-inline: auto; }
   .task-lifecycle img{ aspect-ratio: 600 / 54; }

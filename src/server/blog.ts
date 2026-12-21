@@ -57,6 +57,7 @@ function articleMain(post: PublicEntry | Revision, body: string) {
     <div class="sheet"><div class="reader" role="region" aria-label="Article text" tabindex="0">
       <div class="body" id="reading-start">${body}</div>
       <footer class="signoff">
+        <span>Written by <a href="${P.path('about')}" rel="author">${esc(SITE.name)}</a></span>
         <a href="/blog/">← All posts</a>
         <a href="#reading-start">Back to top ↑</a>
         <a href="#article-cover">Back to top ↑</a>
