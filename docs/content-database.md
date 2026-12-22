@@ -49,7 +49,7 @@ An entry's kind is stable. Both the repository and database reject changing it. 
 
 Inputs are discriminated TypeScript/Zod unions. Each kind accepts its own fields and rejects unknown metadata. Database constraints also enforce metadata shapes, required fields, and rating bounds. Image URLs accept HTTP(S) or a root-relative path; listening links require HTTP(S).
 
-All metadata is versioned alongside the body: rating, artist, artwork, cover image, and series changes stay private until published. Maturity is independent of publication; a seedling can be public. The blog index and article show the first publication date in Pacific time. The HTML time element and JSON-LD datePublished share the same instant. Optional `writtenOn` supplies dateCreated and the date in a draft preview. The original publication date stays stable, while the public update date changes only on publish.
+All metadata is versioned alongside the body: rating, artist, artwork, cover image, and series changes stay private until published. Maturity is independent of publication; a seedling can be public. A post has one publication date: `writtenOn` when set, otherwise the first publication date in Pacific time. The blog index, article, JSON-LD datePublished and API publishedAt all use it, and `writtenOn` also supplies dateCreated and the date in a draft preview. The public update date matches the publication date until the entry is published again.
 
 ## Server-only repository
 

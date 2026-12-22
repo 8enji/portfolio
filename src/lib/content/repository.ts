@@ -23,8 +23,12 @@ type EditorRow = Omit<EditorEntry, "draft" | "path"> & {
     draft: Omit<Revision, "createdAt"> & { createdAt: string };
 };
 
+// A post has one publication date: writtenOn (noon Pacific, so the day holds) or else its first publish.
+// Publishing again later is an update; the first publish alone is not.
+const publishedDate = `coalesce(((r.metadata->>'writtenOn')::date + time '12:00') AT TIME ZONE 'America/Los_Angeles', n.first_published_at)`;
+const updatedDate = `CASE WHEN n.last_published_at - n.first_published_at < interval '1 second' THEN ${publishedDate} ELSE n.last_published_at END`;
 const publicColumns = `n.id, n.kind, n.slug, r.title, r.summary, r.metadata, r.tags,
-    n.created_at AS "createdAt", n.first_published_at AS "publishedAt", n.last_published_at AS "updatedAt"`;
+    n.created_at AS "createdAt", ${publishedDate} AS "publishedAt", ${updatedDate} AS "updatedAt"`;
 const revisionColumns = `id, entry_id AS "entryId", kind, title, slug, summary, body, metadata, tags, created_at AS "createdAt"`;
 const publicCondition = "n.published_revision_id IS NOT NULL AND n.archived_at IS NULL";
 const withPath = <T extends { kind: EntryKind; slug: string }>(entry: T) => ({ ...entry, path: entryPath(entry.kind, entry.slug) });
@@ -272,7 +276,8 @@ export class ContentRepository {
     /** Sitemap enumeration is independent of the paginated public list cap. */
     async listPublishedLocations(): Promise<{ kind: EntryKind; slug: string; path: string; updatedAt: Date }[]> {
         const { rows } = await this.pool.query<{ kind: EntryKind; slug: string; updatedAt: Date }>(`SELECT n.kind, n.slug,
-            n.last_published_at AS "updatedAt" FROM content.entries n
+            ${updatedDate} AS "updatedAt" FROM content.entries n
+            JOIN content.revisions r ON r.id = n.published_revision_id
             WHERE ${publicCondition} ORDER BY n.kind, n.slug LIMIT 50001`);
         if (rows.length > 50000) throw new Error("Published content exceeds a single sitemap's limit");
         return rows.map(withPath);

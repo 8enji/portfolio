@@ -739,7 +739,9 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     const time = `<time datetime="${published.toISOString()}">${display}</time>`;
     assert.ok(index.includes(`<span class="category">Engineering · ${time}</span><a class="title" href="${path}">Example &amp; notes</a>`));
     assert.ok(!index.includes(input.summary));
-    assert.ok((await (await get("/sitemap.xml")).text()).includes(path));
+    // writtenOn is the publication date, and a first publish is not an update.
+    assert.equal(published.toISOString(), "2024-02-29T20:00:00.000Z");
+    assert.ok((await (await get("/sitemap.xml")).text()).includes(`${path}</loc><lastmod>${published.toISOString()}</lastmod>`));
     const res = await get(path);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get("cache-control"), "no-store");
