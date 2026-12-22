@@ -109,8 +109,8 @@ window.SITE = {
   },
   descriptions: {
     home: 'Ben Charest is a backend software engineer with experience at Netflix and Amazon, building distributed systems and tools for AI coding agents.',
-    about: 'I’m Ben Charest, a backend software engineer at Netflix and a Georgia Tech grad. I build tools for AI coding agents and love climbing, biking and traveling.',
-    work: 'Ben Charest’s work on the Netflix catalog and Amazon Trade-In, plus Veil for API keys, Parallax for backend testing and Powered-dev for coding agents.',
+    about: 'Meet Ben Charest, a backend software engineer with experience at Netflix and Amazon. Explore his interests, side projects, and approach to software engineering.',
+    work: 'Explore Ben Charest’s backend engineering experience at Netflix and Amazon, plus projects including Veil, Parallax, and Powered-dev.',
     blog: 'Writing by Ben Charest about software engineering, AI coding agents, and agentic development workflows.',
     socials: 'Get in touch with Ben Charest by email, or connect on LinkedIn, GitHub, and Twitter. Find his software projects and social profiles.'
   }
