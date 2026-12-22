@@ -26,7 +26,7 @@ type EditorRow = Omit<EditorEntry, "draft" | "path"> & {
 // A post has one publication date: writtenOn (noon Pacific, so the day holds) or else its first publish.
 // Publishing again later is an update; the first publish alone is not.
 const publishedDate = `coalesce(((r.metadata->>'writtenOn')::date + time '12:00') AT TIME ZONE 'America/Los_Angeles', n.first_published_at)`;
-const updatedDate = `CASE WHEN n.last_published_at - n.first_published_at < interval '1 second' THEN ${publishedDate} ELSE n.last_published_at END`;
+const updatedDate = `CASE WHEN n.last_published_at - n.first_published_at < interval '1 millisecond' THEN ${publishedDate} ELSE n.last_published_at END`;
 const publicColumns = `n.id, n.kind, n.slug, r.title, r.summary, r.metadata, r.tags,
     n.created_at AS "createdAt", ${publishedDate} AS "publishedAt", ${updatedDate} AS "updatedAt"`;
 const revisionColumns = `id, entry_id AS "entryId", kind, title, slug, summary, body, metadata, tags, created_at AS "createdAt"`;
