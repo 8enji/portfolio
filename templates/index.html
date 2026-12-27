@@ -261,9 +261,9 @@
     -webkit-mask-composite: source-over;
             mask-composite: add;
     text-shadow:
-      0 0 0.01em rgba(10,10,10,1),
-      0 0 0.04em rgba(10,10,10,0.54),
-      0 0 0.09em rgba(10,10,10,0.18);
+      0 0 0.02em rgba(10,10,10,1),
+      0 0 0.08em rgba(10,10,10,0.75),
+      0 0 0.2em rgba(10,10,10,0.42);
   }
 
   /* An unavailable CSS mask would make the entire heading transparent. */
@@ -459,7 +459,6 @@
   .post h1.title{
     font: 400 var(--fs-cover)/.98 var(--display);
     word-spacing: .04em;
-    text-shadow: none;
     text-wrap: balance;
     /* Expand the letterpress mask around overhanging glyphs without reflow. */
     padding: .15em;
@@ -471,6 +470,8 @@
     font: italic 400 min(2.35vw, 4.7vh, 39px)/1.2 var(--serif);
     word-spacing: normal;
     letter-spacing: -.025em;
+    /* The title's halo is too wide for this smaller serif line. */
+    text-shadow: none;
   }
   .post .dek{
     font-size: var(--fs-reading);
