@@ -375,6 +375,29 @@ async function checkPrefetch() {
   await page.close();
 }
 
+// Tabs show italics on direct loads and client navigation. Everything a
+// crawler reads stays plain.
+async function checkTabTitles() {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
+  const social = () => page.locator('meta[property="og:title"]').getAttribute('content');
+  try {
+    const response = await page.goto(origin);
+    assert.match(await response.text(), /<title>Ben Charest - Software Engineer<\/title>/);
+    assert.equal(await page.title(), '𝐵𝑒𝑛 𝐶ℎ𝑎𝑟𝑒𝑠𝑡 - 𝑆𝑜𝑓𝑡𝑤𝑎𝑟𝑒 𝐸𝑛𝑔𝑖𝑛𝑒𝑒𝑟');
+    assert.equal(await social(), 'Ben Charest - Software Engineer');
+    await page.locator('[data-route=work]').click();
+    await page.waitForSelector('main.work');
+    assert.equal(await page.title(), '𝐵𝑒𝑛 𝐶ℎ𝑎𝑟𝑒𝑠𝑡 - 𝑊𝑜𝑟𝑘');
+    assert.equal(await social(), 'Ben Charest - Work');
+    await page.goBack();
+    await page.waitForSelector('main.home h1');
+    assert.equal(await page.title(), '𝐵𝑒𝑛 𝐶ℎ𝑎𝑟𝑒𝑠𝑡 - 𝑆𝑜𝑓𝑡𝑤𝑎𝑟𝑒 𝐸𝑛𝑔𝑖𝑛𝑒𝑒𝑟');
+  } finally {
+    await page.close();
+  }
+}
+
 // A missing mask must not hide a heading or bypass the wait for its page's fonts.
 async function checkInitialReveal() {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
@@ -677,6 +700,7 @@ try {
     }
   }
   if (!baseline && !replay) {
+    await checkTabTitles();
     await checkInitialReveal();
     await checkLateMask('crackle');
     await checkLateMask('letterpress');

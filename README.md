@@ -6,7 +6,7 @@ runs. Old `/#/about` style links are migrated to `/about/` in the browser.
 
 ## Edit and preview
 
-1. Edit copy, titles, descriptions, and the public origin in `content.js`.
+1. Edit copy, titles, descriptions, and the public origin in `content.js`. Write titles as plain text; `navigation.js` italicizes them in the browser tab.
 2. Edit shared markup in `pages.js`, styles in `templates/index.html`, and navigation in `navigation.js`.
 3. Run `npm ci` and `npm run build` with Node 24.
 4. Preview with `npm start`.

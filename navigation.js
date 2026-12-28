@@ -130,9 +130,17 @@
     Object.assign(sheetShadow, next);
   }
 
+  // Tabs can't use a web font, so swap in Unicode's math italic letters. The
+  // served HTML and social metadata keep plain text. Unicode encodes the
+  // italic h separately, as the Planck constant.
+  function setTabTitle(title) {
+    document.title = title.replace(/[a-z]/gi, letter => letter === 'h' ? '\u210e' :
+      String.fromCodePoint(letter.charCodeAt(0) + (letter < 'a' ? 0x1d3f3 : 0x1d3ed)));
+  }
+
   function updateMetadata(key, data) {
     const meta = data?.meta ?? Portfolio.metadata(key);
-    document.title = meta.title;
+    setTabTitle(meta.title);
     document.querySelector('link[rel="canonical"]').href = meta.url;
     ['description', 'robots'].forEach(name => {
       document.querySelector('meta[name="' + name + '"]').content = meta[name];
@@ -255,7 +263,8 @@
     else if (!nav) mount.insertAdjacentHTML('beforebegin', Portfolio.navigation(key));
     document.body.dataset.page = key;
     updateRailCurrent(key);
-    if (!initial) updateMetadata(key, data);
+    if (initial) setTabTitle(document.title);
+    else updateMetadata(key, data);
 
     if (!initial) applyHeadingInk(main);
     if (main !== mount.firstElementChild) mount.replaceChildren(main);
