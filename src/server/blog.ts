@@ -47,22 +47,21 @@ function heading(title: string) {
 }
 
 function articleMain(post: PublicEntry | Revision, body: string) {
-  return `<main class="post"><article id="article-cover" tabindex="-1">
+  return `<main class="post"><article class="sheet">
     <a class="post-back" href="/blog/">← All posts</a>
-    <header>
-      <p class="category">${postLabel(post)}</p>
-      <h1 class="title">${heading(post.title)}</h1>
-      ${post.summary ? `<p class="dek">${esc(post.summary)}</p>` : ''}
-    </header>
-    <div class="sheet"><div class="reader" role="region" aria-label="Article text" tabindex="0">
+    <div class="reader" role="region" aria-label="Article text" tabindex="0">
+      <header id="article-cover" tabindex="-1">
+        <p class="category">${postLabel(post)}</p>
+        <h1 class="title">${heading(post.title)}</h1>
+        ${post.summary ? `<p class="dek">${esc(post.summary)}</p>` : ''}
+      </header>
       <div class="body" id="reading-start">${body}</div>
       <footer class="signoff">
         <span>Written by <a href="${P.path('about')}" rel="author">${esc(SITE.name)}</a></span>
         <a href="/blog/">← All posts</a>
-        <a href="#reading-start">Back to top ↑</a>
         <a href="#article-cover">Back to top ↑</a>
       </footer>
-    </div></div>
+    </div>
   </article></main>`;
 }
 

@@ -90,11 +90,6 @@
     line-gap-override: 0%;
   }
 
-  /* The router sets these on a post's scroller as it scrolls. They are not
-     inherited, so each change restyles the scroller and not the whole post. */
-  @property --sheet-lift{ syntax: "<number>"; inherits: false; initial-value: 0; }
-  @property --sheet-under{ syntax: "<number>"; inherits: false; initial-value: 0; }
-
   :root{
     --sun:       #ffe600;
     --amber:     #ffb300;
@@ -122,7 +117,7 @@
     --fs-detail:   20px;
     --fs-reading:  21px;
     --fs-h1-page:  120px;
-    --fs-cover:    min(6.4vw, 11.5vh, 104px);
+    --fs-cover:    clamp(42px, min(9vw, 13vh), 78px);
     --fs-hero:     200px;
     --leading:     1.48;
     --ls-label:    .115em;
@@ -412,7 +407,7 @@
     font-variant-numeric: tabular-nums;
     color: var(--ink-soft);
   }
-  .work-group h2, .post .category, .state .status{ margin-bottom: var(--row-gap); }
+  .work-group h2, .state .status{ margin-bottom: var(--row-gap); }
   .state .status{ display: flex; align-items: center; gap: var(--inline-gap); }
   .state .status::before{
     content: "";
@@ -461,94 +456,91 @@
   }
 
   /* ===================================================== POST */
-  /* Keep the shared gradient and grain on the cover. The opaque sheet
-     sits above the grain so the reading surface stays smooth. */
+  /* Frame one stationary sheet with the grain. Only the contents scroll. */
   .post{
-    --inset: clamp(28px, 5.5vh, 74px);
     --oat: #f6e6c4;
     --text: #302014;
     --quiet: #68472e;
     --accent: #923411;
     --rule: #d9ba89;
+    height: 100vh;
+    height: 100dvh;
     overflow-wrap: anywhere;
   }
-  .post article{
-    position: relative;
-    width: min(92vw, 1410px);
-    margin-inline: auto;
-    height: 100dvh;
-    padding-block: var(--inset);
-    display: grid;
-    grid-template-columns: 32% 62%;
-    justify-content: space-between;
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .post-back{
-    position: absolute;
-    top: calc(var(--inset) - 10px);
-    left: 0;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    font: 400 var(--fs-meta)/1.45 var(--mono);
-  }
-  .post header{
-    align-self: center;
-    max-height: calc(100% - 80px);
-    overflow-y: auto;
-    scrollbar-width: thin;
-    /* Leave room for the display face inside the scrollable cover. */
-    padding: 12px 20px;
-    margin-inline: -20px;
-  }
-  .post h1.title{
-    font: 400 var(--fs-cover)/.98 var(--display);
-    word-spacing: .04em;
-    text-wrap: balance;
-    /* Expand the letterpress mask around overhanging glyphs without reflow. */
-    padding: .15em;
-    margin: -.15em;
-  }
-  .post h1.title em{
-    display: block;
-    margin-top: var(--inline-gap);
-    font: italic 400 min(2.35vw, 4.7vh, 39px)/1.2 var(--serif);
-    word-spacing: normal;
-    letter-spacing: -.025em;
-    /* The title's halo is too wide for this smaller serif line. */
-    text-shadow: none;
-  }
-  .post .dek{
-    font-size: var(--fs-reading);
-    line-height: var(--leading);
-    letter-spacing: -.012em;
-    margin-top: var(--row-gap);
-    max-width: 36ch;
-    text-wrap: pretty;
-  }
   .post .sheet{
-    position: relative;
+    --frame: clamp(12px, 2vw, 36px);
+    --gutter: max(6%, (100% - 660px) / 2);
+    /* Keep focus and fragment jumps inside the sheet so they never
+       scroll the extra artwork above and below a phone's viewport. */
+    position: fixed;
+    inset: max(var(--frame), env(safe-area-inset-top, 0px))
+      max(var(--frame), env(safe-area-inset-right, 0px))
+      max(var(--frame), env(safe-area-inset-bottom, 0px))
+      max(var(--frame), env(safe-area-inset-left, 0px));
     z-index: 6;
     background: var(--oat);
     border-radius: var(--sheet-radius);
     box-shadow: var(--sheet-shadow);
   }
+  .post-back{
+    position: absolute;
+    z-index: 1;
+    top: 14px;
+    left: 26px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--quiet);
+    font: 400 var(--fs-meta)/1.45 var(--mono);
+  }
   .post .reader{
+    --reader-top: clamp(46px, 7vh, 86px);
+    --rule-ink: color-mix(in srgb, var(--accent) 62%, transparent);
     color: var(--text);
     font: 400 var(--fs-reading)/1.58 var(--serif);
-    --rule-ink: color-mix(in srgb, var(--accent) 62%, transparent);
     letter-spacing: -.004em;
     height: 100%;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #68472e55 transparent;
     border-radius: inherit;
-    padding: clamp(42px, 7vh, 84px) max(7%, (100% - 636px) / 2) 76px;
-    mask-image: linear-gradient(transparent, #000 26px, #000 calc(100% - 30px), transparent);
+    padding: var(--reader-top) var(--gutter) 74px;
+    scroll-padding-block: var(--reader-top) 32px;
+    mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 26px), transparent);
   }
   .post .sheet:has(.reader:focus-visible){ outline: 2px solid var(--text); outline-offset: 3px; }
-  #reading-start{ scroll-margin-top: 100px; }
-  .signoff a[href="#article-cover"]{ display: none; }
+  .post header{
+    color: var(--ink);
+    padding-bottom: 28px;
+    margin-bottom: 30px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .post .category{ color: var(--quiet); margin-bottom: 23px; }
+  .post h1.title{
+    font: 400 var(--fs-cover)/.97 var(--display);
+    word-spacing: .04em;
+    text-wrap: balance;
+    text-shadow: 0 0 .02em #0a0a0a, 0 0 .075em #0a0a0a6b, 0 0 .2em #0a0a0a33;
+    /* Expand the letterpress mask around overhanging glyphs without reflow. */
+    padding: .15em;
+    margin: -.15em;
+  }
+  .post h1.title em{
+    display: block;
+    margin-top: 12px;
+    font: italic 400 clamp(24px, 4.6vw, 34px)/1.2 var(--serif);
+    word-spacing: normal;
+    letter-spacing: -.025em;
+    color: var(--text);
+    text-shadow: none;
+  }
+  .post .dek{
+    color: var(--quiet);
+    font-size: clamp(21px, 3vw, 24px);
+    line-height: 1.37;
+    letter-spacing: -.012em;
+    margin-top: var(--row-gap);
+  }
   .reader::selection, .reader ::selection{ color: var(--text); background: #ffc560; }
   .reader a{ color: var(--accent); }
   .reader p{ margin-bottom: var(--row-gap); text-wrap: pretty; }
@@ -604,35 +596,23 @@
   .task-lifecycle img{ aspect-ratio: 600 / 54; }
   .context-architecture img{ aspect-ratio: 600 / 214; }
 
-  /* On narrow or short screens the return link scrolls with the cover. */
+  /* Once the side margin is too narrow, reserve a row for All posts. */
   @media (max-width: 1023px), (max-height: 600px){
-    :root{ --post-gutter: clamp(12px, 3.3vw, 30px); }
-    .post{ --fs-cover: clamp(44px, 12vw, 78px); }
-    /* The cover and text share a scroller in the single-column layout. */
-    .signoff a[href="#reading-start"]{ display: none; }
-    .signoff a[href="#article-cover"]{ display: block; }
-    .post-back{
-      top: calc(16px + env(safe-area-inset-top, 0px));
-      left: calc(5.8% + max(var(--post-gutter), env(safe-area-inset-left, 0px)));
+    .post .sheet{
+      top: max(12px, env(safe-area-inset-top, 0px));
+      padding-top: 46px;
     }
-    .post article{
-      display: block;
-      width: 100%;
-      max-width: 800px;
-      height: auto;
-      padding: 0 max(var(--post-gutter), env(safe-area-inset-right, 0px))
-        calc(24px + env(safe-area-inset-bottom, 0px)) max(var(--post-gutter), env(safe-area-inset-left, 0px));
-      margin: auto;
-    }
-    .post header{ max-height: none; margin: 0; padding: calc(84px + env(safe-area-inset-top, 0px)) 5.8% var(--group-gap); overflow: visible; }
-    .post h1.title em{ font-size: clamp(24px, 6vw, 36px); }
-    .post .dek{ max-width: 44ch; }
+    .post-back{ top: 5px; left: var(--gutter); }
     .post .reader{
-      padding: clamp(30px, 7vw, 54px) 6% 50px;
-      height: auto;
-      overflow: visible;
-      mask-image: none;
+      --reader-top: 28px;
+      mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 20px), transparent);
     }
+    .post .category{ font-size: 12px; margin-bottom: 16px; }
+    .post header{ padding-bottom: 20px; margin-bottom: 22px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape){
+    .post h1.title em{ font-size: 26px; }
+    .post .dek{ margin-top: 12px; font-size: 21px; }
   }
   @media (max-width: 680px){
     .reader h2{ font-size: 1.53em; }
@@ -692,7 +672,6 @@
     }
     body:not(.keyboard) .rail-dot{ transition: transform var(--dot-duration) var(--ease); }
     body:not(.keyboard) .scroll-cue{ transition: opacity var(--cue-duration) var(--ease); }
-    body:not(.keyboard) .post{ transition: --sheet-under var(--cue-duration) var(--ease); }
     body:not(.keyboard) :is(main a, .platform){
       transition: text-decoration-color var(--link-duration) ease, opacity var(--link-duration) ease;
     }
@@ -862,66 +841,7 @@
       position: absolute;
       inset-block: var(--bleed-top) var(--bleed-bottom);
     }
-    .full-bleed .post{
-      inset-inline: 0;
-      overflow-y: auto;
-    }
-    /* The scroller cuts a long sheet off at both ends of the viewport. Paint
-       the sheet from two backdrops that follow those cuts, so it always ends
-       in its own corners. The cap holds the top edge and the taller backdrop
-       holds the bottom; they overlap, and the gap above the tall one hides
-       its square top. Negative margins let each travel past the sheet, which
-       clips whatever rides beyond its own edges. */
-    @supports (overflow: clip){
-      /* The sheet's own fill shows only in the wedges outside the backdrops'
-         rounded corners. Tint it like the shadow around them. */
-      .full-bleed .post .sheet{ background: rgb(88 27 0 / .14); overflow: clip; }
-      .full-bleed .post .sheet::before, .full-bleed .post .sheet::after{
-        content: "";
-        display: block;
-        position: sticky;
-        z-index: -1;
-        background: var(--oat);
-        pointer-events: none;
-      }
-      .full-bleed .post .sheet::before{
-        top: 0;
-        height: 96px;
-        margin-bottom: -96px;
-        border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
-      }
-      .full-bleed .post .sheet::after{
-        bottom: 0;
-        height: calc(100dvh - 48px);
-        margin-top: calc(48px - 100dvh);
-        border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
-      }
-    }
-    /* The scroller also cuts the sheet's shadow off in a hard line. Its own
-       shadow casts what is missing: it only paints outside the scroller, and
-       a negative spread narrows it to the sheet. The router drives it.
-       Below: --sheet-under is 1 while the sheet's shadow reaches the bottom
-       edge, cast from the cut or from the sheet's end, --sheet-gap higher.
-       Above: --sheet-lift runs from 0 to 1 as the sheet scrolls further under
-       the top edge, so that shadow deepens with the distance.
-       A clip-path on a separate box would be simpler, but WebKit drops a
-       clipped shadow once the box is composited. */
-    .full-bleed .post{
-      --sheet-side: max(0px, (100vw - 800px) / 2);
-      --sheet-left: calc(var(--sheet-side) + max(var(--post-gutter), env(safe-area-inset-left, 0px)));
-      --sheet-right: calc(var(--sheet-side) + max(var(--post-gutter), env(safe-area-inset-right, 0px)));
-      --sheet-x: calc((var(--sheet-left) - var(--sheet-right)) / 2);
-      --sheet-in: calc((var(--sheet-left) + var(--sheet-right)) / -2);
-      --sheet-down: calc(0px - var(--sheet-in) - var(--sheet-gap, 0px));
-      box-shadow:
-        var(--sheet-x) calc(var(--sheet-down) + 1px) 3px var(--sheet-in) rgb(88 27 0 / calc(.14 * var(--sheet-under))),
-        var(--sheet-x) calc(var(--sheet-down) + 9px) 20px var(--sheet-in) rgb(97 25 0 / calc(.11 * var(--sheet-under))),
-        var(--sheet-x) calc(var(--sheet-down) + 34px) 76px var(--sheet-in) rgb(88 27 0 / calc(.25 * var(--sheet-under))),
-        var(--sheet-x) var(--sheet-down) 0 calc(var(--sheet-in) + 1px) rgb(83 22 0 / calc(.086 * var(--sheet-under))),
-        var(--sheet-x) calc(var(--sheet-in) - 1px) 3px var(--sheet-in) rgb(88 27 0 / calc(.14 * var(--sheet-lift))),
-        var(--sheet-x) calc(var(--sheet-in) - 9px) 20px var(--sheet-in) rgb(97 25 0 / calc(.11 * var(--sheet-lift))),
-        var(--sheet-x) calc(var(--sheet-in) - 34px) 76px var(--sheet-in) rgb(88 27 0 / calc(.25 * var(--sheet-lift)));
-    }
+    .full-bleed .post{ inset-inline: 0; }
 
     .scroll{
       padding-top: calc(var(--nav-top) + 98px);
@@ -1169,7 +1089,7 @@ const pageMotion = (() => {
     // Stagger whole sections within a fixed window. A longer list or a
     // late blog response never adds time to the entrance.
     const parts = main.querySelectorAll(
-      '.ben > span, :scope.scroll > div > *, :scope.post article > :is(header, .sheet)'
+      '.ben > span, :scope.scroll > div > *, :scope.post > .sheet'
     );
     const spread = parts.length > 1 ? ms('--page-stagger') : 0;
     const duration = ms('--page-duration') - spread;
@@ -1249,7 +1169,7 @@ const pageMotion = (() => {
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.f579c08e96a6450b.js"></script>
 <script defer src="/assets/pages.ca039c9e810b352f.js"></script>
-<script defer src="/assets/navigation.7068ec68f13736ca.js"></script>
+<script defer src="/assets/navigation.7ffaedec242bbc06.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>
