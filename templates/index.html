@@ -422,20 +422,22 @@
     height: 100dvh;
     overflow-wrap: anywhere;
   }
-  .post .sheet{
+  .post .sheet, .full-bleed .post::before{
     --frame: clamp(12px, 2vw, 36px);
-    --gutter: max(6%, (100% - 660px) / 2);
-    /* Keep focus and fragment jumps inside the sheet so they never
-       scroll the extra artwork above and below a phone's viewport. */
-    position: fixed;
     inset: max(var(--frame), env(safe-area-inset-top, 0px))
       max(var(--frame), env(safe-area-inset-right, 0px))
       max(var(--frame), env(safe-area-inset-bottom, 0px))
       max(var(--frame), env(safe-area-inset-left, 0px));
-    z-index: 6;
-    background: var(--oat);
     border-radius: var(--sheet-radius);
     box-shadow: var(--sheet-shadow);
+  }
+  .post .sheet{
+    --gutter: max(6%, (100% - 660px) / 2);
+    /* Keep focus and fragment jumps inside the sheet so they never
+       scroll the extra artwork above and below a phone's viewport. */
+    position: fixed;
+    z-index: 6;
+    background: var(--oat);
   }
   .post-back{
     position: absolute;
@@ -553,10 +555,8 @@
 
   /* Once the side margin is too narrow, reserve a row for All posts. */
   @media (max-width: 1023px), (max-height: 600px){
-    .post .sheet{
-      top: max(12px, env(safe-area-inset-top, 0px));
-      padding-top: 46px;
-    }
+    .post .sheet, .full-bleed .post::before{ top: max(12px, env(safe-area-inset-top, 0px)); }
+    .post .sheet{ padding-top: 46px; }
     .post-back{ top: 5px; left: var(--gutter); }
     .post .reader{
       --reader-top: 28px;
@@ -797,6 +797,14 @@
       inset-block: var(--bleed-top) var(--bleed-bottom);
     }
     .full-bleed .post{ inset-inline: 0; }
+    /* Safari clips fixed layers at the toolbar. Cast the shadow from the
+       full-bleed page so it fades into the artwork behind the controls. */
+    .full-bleed .post .sheet{ box-shadow: none; }
+    .full-bleed .post::before{
+      content: "";
+      position: absolute;
+      pointer-events: none;
+    }
 
     .scroll{
       padding-top: calc(var(--nav-top) + 98px);

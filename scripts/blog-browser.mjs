@@ -151,6 +151,14 @@ async function journey(width, verify, recordings, replayMs) {
       return sheet.width > innerWidth * .9 && sheet.left > 0 && sheet.right < innerWidth &&
         Math.abs(header.left - body.left) < 1 && body.width <= 661 && el.scrollWidth === el.clientWidth;
     }), 'The sheet should frame one readable column without horizontal scrolling');
+    if (mobile) assert.ok(await page.locator('main.post').evaluate(post => {
+      // Safari clips fixed shadows at the toolbar, outside the screenshot area.
+      const frame = getComputedStyle(post.querySelector('.sheet'));
+      const shadow = getComputedStyle(post, '::before');
+      return shadow.position === 'absolute' && shadow.content !== 'none' &&
+        shadow.boxShadow !== 'none' && frame.boxShadow === 'none' &&
+        shadow.inset === frame.inset && shadow.borderRadius === frame.borderRadius;
+    }), 'The page should cast a single shadow matching the mobile sheet');
     await page.keyboard.press('Tab');
     assert.ok(await page.locator('.post-back').evaluate(el => el === document.activeElement));
     if (mobile) await checkFullBleed(page);
