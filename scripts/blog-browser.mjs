@@ -72,7 +72,7 @@ async function journey(width, verify, recordings, replayMs) {
       const title = document.querySelector('#page ' + selector);
       const rect = title?.getBoundingClientRect();
       return rect && rect.top < innerHeight && rect.bottom > 0 &&
-        Number(getComputedStyle(title.closest('.entries, header') ?? title).opacity) > 0.5 &&
+        Number(getComputedStyle(title.closest('.entries, .sheet') ?? title).opacity) > 0.5 &&
         Number(getComputedStyle(title.closest('li') ?? title).opacity) > 0.5 &&
         Number(getComputedStyle(document.getElementById('page')).opacity) > 0.5;
     }, title);
@@ -138,10 +138,28 @@ async function journey(width, verify, recordings, replayMs) {
     await page.goBack();
     await page.waitForSelector('.reader');
     assert.equal(await page.evaluate(() => document.activeElement.matches('main.post')), true);
-    const position = () => page.locator(mobile ? 'main.post' : '.reader').evaluate(el => el.scrollTop);
+    const reader = page.locator('main.post .reader');
+    const position = () => reader.evaluate(el => el.scrollTop);
+    const backTop = () => page.locator('main.post .post-back').evaluate(el => el.getBoundingClientRect().top);
+    await page.locator('main.post .sheet').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+    const initialBack = await backTop();
+    assert.ok(initialBack >= 0);
+    assert.ok(await reader.evaluate(el => {
+      const sheet = el.closest('.sheet').getBoundingClientRect();
+      const header = el.querySelector('header').getBoundingClientRect();
+      const body = el.querySelector('.body').getBoundingClientRect();
+      return sheet.width > innerWidth * .9 && sheet.left > 0 && sheet.right < innerWidth &&
+        Math.abs(header.left - body.left) < 1 && body.width <= 661 && el.scrollWidth === el.clientWidth;
+    }), 'The sheet should frame one readable column without horizontal scrolling');
+    await page.keyboard.press('Tab');
+    assert.ok(await page.locator('.post-back').evaluate(el => el === document.activeElement));
+    if (mobile) await checkFullBleed(page);
     await page.keyboard.press('PageDown');
-    await page.waitForTimeout(400);
     const offset = await position();
+    if (await reader.evaluate(el => el.scrollHeight > el.clientHeight)) {
+      assert.ok(offset > 0, 'PageDown should scroll the article with All posts focused');
+    }
+    assert.ok(Math.abs(await backTop() - initialBack) < 1, 'All posts should stay in place');
     if (mobile) await checkFullBleed(page);
     await page.goBack();
     await page.waitForSelector('.blog .title');
@@ -158,7 +176,7 @@ async function journey(width, verify, recordings, replayMs) {
       assert.ok(src.startsWith(path + 'figures/'));
       assert.equal(src.endsWith('-mobile.svg'), mobile);
     }
-    const target = mobile ? '#article-cover' : '#reading-start';
+    const target = '#article-cover';
     const top = page.getByRole('link', { name: 'Back to top ↑' });
     assert.equal(await top.getAttribute('href'), target);
     await top.scrollIntoViewIfNeeded();
@@ -166,12 +184,17 @@ async function journey(width, verify, recordings, replayMs) {
     await top.click();
     await page.waitForURL('**/' + target);
     assert.ok(await position() < 2, 'Back to top should reset the active scroller');
+    assert.ok(await page.locator(target).evaluate(el => el === document.activeElement), 'Focus should follow the jump');
     if (mobile) {
       await checkFullBleed(page);
       assert.ok(await page.locator('.post-back').evaluate(el => el.getBoundingClientRect().top >= 0));
     }
     await page.goBack();
     assert.ok(Math.abs(await position() - end) < 2, 'Back should undo the jump to the top');
+    await page.goForward();
+    assert.ok(await position() < 2, 'Forward should return to the headline');
+    await page.goBack();
+    assert.ok(Math.abs(await position() - end) < 2, 'The footer position should survive repeated visits');
     await page.locator('.signoff a[href="/blog/"]').click();
     await page.waitForSelector('.blog .title');
     assert.equal(await page.locator('.rail-dot').count(), 1);
@@ -251,8 +274,9 @@ async function checkMotion(width) {
     const actual = await page.evaluate(() => window.entrance);
     assert.equal(Math.max(...actual.map(([, duration, delay]) => duration + delay)), 500,
       'Every page settles 500 ms after the first frame');
+    const spread = tags.length > 1 ? 100 : 0;
     assert.deepEqual(actual, tags.map((tag, i) => [
-      tag, 400, Math.round(100 * i / (tags.length - 1)),
+      tag, 500 - spread, Math.round(spread * i / Math.max(1, tags.length - 1)),
       'cubic-bezier(0.28, 0.08, 0.22, 1)', 'backwards', mobile ? 'translateY(7px)' : 'translateY(10px)', '0', '1',
     ]), selector);
   }
@@ -312,7 +336,7 @@ async function checkMotion(width) {
       if (key === 'blog') {
         await page.waitForSelector('.blog .title');
         await page.evaluate(() => document.fonts.ready);
-        assert.equal(await page.locator('.blog .entries li p').count(), 0, 'Keep summaries on the article cover');
+        assert.equal(await page.locator('.blog .entries li p').count(), 0, 'Keep summaries in the article header');
         const row = page.locator('.blog .title[href="/post/letting-agents-write-code/"]');
         if (!mobile && await row.count()) {
           await page.setViewportSize({ width: 1024, height: 768 });
@@ -328,10 +352,14 @@ async function checkMotion(width) {
     }
     await follow('.blog .title');
     await page.waitForSelector('.reader');
-    const cover = 'main.post header, main.post .sheet';
-    await check(cover);
+    await check('main.post .sheet');
     await page.reload();
-    await check(cover);
+    await check('main.post .sheet');
+    // Existing links to the first paragraph should leave the frame in place.
+    await page.evaluate(() => { location.hash = 'reading-start'; });
+    await page.waitForURL('**/#reading-start');
+    if (mobile) await checkFullBleed(page);
+    assert.ok(await page.locator('.post-back').evaluate(el => el.getBoundingClientRect().top >= 0));
     await page.locator('.post-back').press('Enter');
     await page.waitForSelector('main.blog');
     assert.deepEqual(await page.evaluate(() => window.entrance), [], 'Keyboard navigation settles immediately');

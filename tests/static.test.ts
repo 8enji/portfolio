@@ -241,7 +241,7 @@ test('static metadata and navigation point to the dynamic blog without embedding
   assert.match(context.Portfolio.render('blog'), /aria-live/);
 });
 
-test('the split reader keeps the title intact in metadata and escapes both display lines', () => {
+test('the reader serves the escaped title and body in one scrolling region', () => {
   const html = article({
     id: 'draft', entryId: 'entry', createdAt: new Date(), kind: 'blog_post', slug: 'sample',
     title: 'Paper & ink (a <test>)', tags: ['engineering'], summary: 'A short summary.',
@@ -252,7 +252,10 @@ test('the split reader keeps the title intact in metadata and escapes both displ
   assert.ok(html.includes('<p class="category">Engineering</p>'));
   assert.ok(!html.includes('<nav id="primary-nav"'));
   assert.ok(html.includes('<a class="post-back" href="/blog/">← All posts</a>'));
-  assert.match(html, /class="reader"[^>]*tabindex="0"[\s\S]*<p>Opening paragraph\.<\/p>/);
+  const reader = html.slice(html.indexOf('<article class="sheet">'), html.indexOf('</article>'));
+  assert.match(reader, /class="post-back"[\s\S]*class="reader"[^>]*tabindex="0">\s*<header id="article-cover"/);
+  assert.match(reader, /<h1 class="title">[\s\S]*<p class="dek">A short summary\.<\/p>\s*<\/header>\s*<div class="body" id="reading-start"><p>Opening paragraph\.<\/p>/);
+  assert.deepEqual(reader.match(/<a href="#[^"]+">Back to top ↑<\/a>/g), ['<a href="#article-cover">Back to top ↑</a>']);
   assert.doesNotMatch(html, /class="byline"|Private draft/);
   assert.ok(html.includes('<meta name="author" content="Ben Charest"'));
   assert.ok(html.includes('content="noindex, nofollow"'));

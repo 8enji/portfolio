@@ -76,10 +76,12 @@
   function connectReader(reader) {
     readerEvents = new AbortController();
     const { signal } = readerEvents;
+    const main = reader.closest('main');
+    const back = main.querySelector('.post-back');
     // Keep keyboard scrolling available before the reader receives focus.
     window.addEventListener('keydown', event => {
-      if ((event.target !== document.body && event.target !== reader.closest('main')) || event.altKey || event.ctrlKey || event.metaKey ||
-          reader.clientHeight >= reader.scrollHeight) return;
+      if (event.target !== document.body && event.target !== main && event.target !== back) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || reader.clientHeight >= reader.scrollHeight) return;
       const page = reader.clientHeight - 70;
       const delta = { ArrowDown: 48, ArrowUp: -48, PageDown: page, PageUp: -page,
         Home: -reader.scrollHeight, End: reader.scrollHeight, ' ': event.shiftKey ? -page : page };
@@ -88,46 +90,12 @@
         reader.scrollBy(0, delta[event.key]);
       }
     }, { signal });
-    // Allow scrolling over the cover as well as the sheet. On mobile
-    // the cover and sheet already scroll together.
+    // Forward wheel input from the frame and the fixed All posts link.
     window.addEventListener('wheel', event => {
       if (event.ctrlKey || reader.contains(event.target) || reader.clientHeight >= reader.scrollHeight) return;
-      const cover = event.target.closest('.post header');
-      if (cover && cover.scrollHeight > cover.clientHeight) return;
       const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? reader.clientHeight : 1;
       reader.scrollBy(0, event.deltaY * unit);
     }, { passive: true, signal });
-    reader.closest('main').addEventListener('scroll', updateSheetShadow, { passive: true, signal });
-    const resized = new ResizeObserver(updateSheetShadow);
-    resized.observe(reader);
-    signal.addEventListener('abort', () => resized.disconnect());
-  }
-
-  // On phones the page scroller cuts the sheet's shadow off in a hard line.
-  // The template casts the rest beyond its edges. Below, from wherever the
-  // sheet's bottom currently sits, once a cut sheet's rounded corners are
-  // clear of its top cap. Above, deepening over the first 200px that the
-  // sheet scrolls under the top edge.
-  const sheetShadow = { main: null };
-  function updateSheetShadow() {
-    const main = mount.firstElementChild;
-    const sheet = document.documentElement.classList.contains('full-bleed') && main?.matches('.post') && main.querySelector('.sheet');
-    if (!sheet) return;
-    // Measure the layout, so the entrance's transform never offsets the shadow.
-    let top = -main.scrollTop;
-    for (let box = sheet; box && box !== main; box = box.offsetParent) top += box.offsetTop;
-    const edge = main.clientHeight;
-    const gap = Math.max(0, Math.round(edge - top - sheet.offsetHeight));
-    const next = {
-      main,
-      '--sheet-gap': gap + 'px',
-      '--sheet-under': (gap ? gap < 120 : top < edge - 104) ? '1' : '0',
-      '--sheet-lift': String(Math.round(Math.min(1, Math.max(0, -top / 200)) * 50) / 50),
-    };
-    for (const name of ['--sheet-gap', '--sheet-under', '--sheet-lift']) {
-      if (sheetShadow.main !== main || sheetShadow[name] !== next[name]) main.style.setProperty(name, next[name]);
-    }
-    Object.assign(sheetShadow, next);
   }
 
   // Tabs can't use a web font, so swap in Unicode's math italic letters. The
@@ -282,7 +250,6 @@
       if (location.hash && !restore) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
     updateScrollCue();
-    updateSheetShadow();
   }
 
   function route(url) {
@@ -303,6 +270,12 @@
   function rememberPosition() {
     positions.set(activeId, position());
     if (positions.size > 50) positions.delete(positions.keys().next().value);
+  }
+
+  function pushPosition(url) {
+    rememberPosition();
+    activeId = newId();
+    history.pushState({ id: activeId }, '', url);
   }
 
   async function navigate(url, mode = 'push') {
@@ -331,9 +304,7 @@
       }
       // Retrying the same index should leave Back pointing at the previous page.
       if (mode === 'push' && !(loadingIndex && current === '/blog/')) {
-        rememberPosition();
-        activeId = newId();
-        history.pushState({ id: activeId }, '', url);
+        pushPosition(url);
       } else {
         activeId = history.state?.id ?? newId();
         history.replaceState({ id: activeId }, '', url);
@@ -367,6 +338,15 @@
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
         event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
     const url = new URL(link.href);
+    // Firefox and WebKit scroll to the fragment before popstate. Save the
+    // reading position first so Back can undo a jump to the headline.
+    if (link.matches('.signoff a[href="#article-cover"]')) {
+      event.preventDefault();
+      pushPosition(url);
+      link.closest('.reader').scrollTop = 0;
+      document.getElementById('article-cover').focus({ preventScroll: true });
+      return;
+    }
     if (url.origin !== location.origin || url.hash || route(url) === 'notfound') return;
     if (url.search && url.pathname !== '/blog/') return;
     event.preventDefault();
@@ -398,7 +378,6 @@
   function refreshLayout() {
     pointTo(dotTarget, false);
     updateScrollCue();
-    updateSheetShadow();
   }
   window.addEventListener('resize', refreshLayout);
   window.addEventListener('orientationchange', refreshLayout);
