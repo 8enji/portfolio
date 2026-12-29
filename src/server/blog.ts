@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { figures, photoPath, renderMarkdown } from '../lib/content/markdown.js';
+import { photoFiles } from '../lib/content/photo-assets.js';
+import { figures, renderMarkdown } from '../lib/content/markdown.js';
 import type { PublicEntry, PublicEntrySummary, Revision } from '../lib/content/validation.js';
 import { slugSchema } from '../lib/content/validation.js';
 import { getPublishedContent } from '../lib/content/server.js';
@@ -65,8 +66,8 @@ function articleMain(post: PublicEntry | Revision, body: string) {
   </article></main>`;
 }
 
-export function article(post: PublicEntry | Revision) {
-  return page('post', { post, main: articleMain(post, renderMarkdown(post.body)), noindex: !('publishedAt' in post) });
+export function article(post: PublicEntry | Revision, { offline = false } = {}) {
+  return page('post', { post, main: articleMain(post, renderMarkdown(post.body, offline)), noindex: !('publishedAt' in post) });
 }
 
 // The original index pairs a topic with a sentence-case title. Keep the
@@ -112,7 +113,7 @@ export async function blogResponse(url: URL, fragment = false): Promise<Response
   const match = /^\/post\/([^/]+)(?:\/(?:figures\/([^/]+))?)?$/.exec(path);
   if (!match || !slugSchema.safeParse(match[1]).success) return missing();
   const [, slug, figure] = match;
-  const photo = photoPath.test(`figures/${figure}`);
+  const photo = photoFiles.get(`figures/${figure}`);
   const name = figure?.match(/^([a-z-]+)\.svg$/)?.[1].replace(/-mobile$/, '');
   if (figure && !photo && (!name || !figures.has(name))) return missing();
   const result = await getPublishedContent().getBlogPost(slug, !figure && path.endsWith('/'));
@@ -123,7 +124,7 @@ export async function blogResponse(url: URL, fragment = false): Promise<Response
   }
   if (figure) {
     // Check the published revision before serving any bundled image.
-    if (!entry.body.includes(photo ? `figures/${figure}` : `figures/${name}.svg`)) return missing();
+    if (!entry.body.includes(photo ?? `figures/${name}.svg`)) return missing();
     try {
       return new Response(await readFile(`figures/${figure}`),
         { headers: { ...headers, 'Content-Type': photo ? 'image/webp' : 'image/svg+xml' } });

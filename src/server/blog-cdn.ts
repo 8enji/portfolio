@@ -1,7 +1,8 @@
 import { dangerouslyDeleteByTag, waitUntil } from '@vercel/functions';
 import { blogOrigin, refreshBlog } from '../lib/content/blog-refresh.js';
 import { getContentPool } from '../lib/content/pool.js';
-import { figures, photoPath } from '../lib/content/markdown.js';
+import { photoFiles } from '../lib/content/photo-assets.js';
+import { figures } from '../lib/content/markdown.js';
 
 const tag = 'portfolio-published-blog';
 const fragment = 'application/vnd.bencharest.page+json';
@@ -10,7 +11,7 @@ export function isBlogView(url: URL) {
   if (url.pathname === '/blog/') return !url.search || /^\?page=[1-9]\d*$/.test(url.search);
   if (url.search) return false;
   if (/^\/post\/[a-z0-9-]+\/$/.test(url.pathname)) return true;
-  if (photoPath.test(url.pathname.replace(/^\/post\/[a-z0-9-]+\//, ''))) return true;
+  if (photoFiles.has(url.pathname.replace(/^\/post\/[a-z0-9-]+\//, ''))) return true;
   const diagram = /^\/post\/[a-z0-9-]+\/figures\/([a-z-]+)\.svg$/.exec(url.pathname);
   return !!diagram && figures.has(diagram[1].replace(/-mobile$/, ''));
 }

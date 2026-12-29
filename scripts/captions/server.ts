@@ -25,7 +25,8 @@ const style = await readFile(new URL('./editor.css', import.meta.url), 'utf8');
 const script = await readFile(new URL('./editor.js', import.meta.url), 'utf8');
 
 function preview(draft: Revision) {
-  return article(draft).replace(/<script defer src="[^"]+"><\/script>/g, '')
+  // The offline copy and the caption editor ship just the original WebPs.
+  return article(draft, { offline: true }).replace(/<script defer src="[^"]+"><\/script>/g, '')
     .replaceAll('href="/blog/"', 'href="https://www.bencharest.com/blog/"')
     .replaceAll('href="/about/"', 'href="https://www.bencharest.com/about/"');
 }

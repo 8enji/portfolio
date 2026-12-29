@@ -106,7 +106,7 @@
       const photo = photos[index];
       const row = photo.closest('.photo-row');
       image.alt = photo.alt;
-      image.src = photo.currentSrc || photo.src;
+      image.src = photo.src;
       count.textContent = (index + 1) + ' / ' + photos.length;
       caption.textContent = [photo.closest('.photo'), row]
         .map(item => item.querySelector(':scope > figcaption')?.textContent)

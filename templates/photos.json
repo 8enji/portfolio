@@ -1,0 +1,470 @@
+{
+  "figures/gdmbr-0881-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-0881-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-0881-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-0881-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-1054-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-1054-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-1054-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-1309-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-1309-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-1309-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-1781-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-1781-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-1781-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-1781-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-1900-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-1900-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-1900-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-2893-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-2893-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-2893-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-2893-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-3043-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-3043-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-3043-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-3043-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4187-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4187-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4187-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4187-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4208-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4208-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4208-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4208-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4219-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4219-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4219-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4229-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4229-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4229-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4233-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4233-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4233-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4239-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4239-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4239-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4257-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4257-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4257-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4264-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4264-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4264-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4264-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4274-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4274-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4274-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4287-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4287-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4287-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4292-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4292-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4292-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4324-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4324-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4324-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4340-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4340-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4340-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4384-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4384-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4384-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4407-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4407-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4407-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4407-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4460-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4460-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4460-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4460-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4504-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4504-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4504-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4519-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4519-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4519-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4536-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4536-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4536-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4536-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4539-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4539-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4539-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4539-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4553-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4553-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4553-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4578-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4578-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4578-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4579-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4579-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4579-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4579-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4589-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4589-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4589-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4589-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4593-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4593-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4593-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4599-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4599-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4599-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4604-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4604-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4604-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4604-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4614-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4614-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4614-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4614-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4640-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4640-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4640-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4640-4x3-1024.webp"
+    }
+  ],
+  "figures/gdmbr-4647-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4647-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4647-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4664-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4664-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4664-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4692-3x4.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4692-3x4-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4692-3x4-720.webp"
+    }
+  ],
+  "figures/gdmbr-4693-4x3.webp": [
+    {
+      "width": 480,
+      "file": "figures/gdmbr-4693-4x3-480.webp"
+    },
+    {
+      "width": 720,
+      "file": "figures/gdmbr-4693-4x3-720.webp"
+    },
+    {
+      "width": 1024,
+      "file": "figures/gdmbr-4693-4x3-1024.webp"
+    }
+  ]
+}

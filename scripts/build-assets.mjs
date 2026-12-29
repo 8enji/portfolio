@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, parse } from 'node:path';
 import subsetFont from 'subset-font';
 
@@ -117,6 +117,16 @@ export async function buildAssets(root) {
       }
     }
   }
+  const photos = {};
+  const files = (await readdir(join(root, 'figures'))).sort();
+  for (const file of files.filter(name => /^[a-z0-9-]+-(4x3|3x4)\.webp$/.test(name))) {
+    const stem = file.slice(0, -5);
+    photos['figures/' + file] = [480, 720, 1024]
+      .map(width => ({ width, file: 'figures/' + stem + '-' + width + '.webp' }))
+      .filter(size => files.includes(size.file.slice(8)));
+  }
+  await writeFile(join(root, 'templates/photos.json'), JSON.stringify(photos, null, 2) + '\n');
+
   const manifest = { urls, fontFaces, latinFonts, drowner: drowner.toString('base64') };
   await writeFile(join(root, 'templates/assets.json'), JSON.stringify(manifest, null, 2) + '\n');
 }

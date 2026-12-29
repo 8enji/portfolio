@@ -729,9 +729,10 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     });
     const figure = path + "figures/task-lifecycle.svg";
     const mobile = path + "figures/task-lifecycle-mobile.svg";
+    const small = path + "figures/gdmbr-4187-4x3-480.webp";
     const photo = path + "figures/gdmbr-4187-4x3.webp";
     assert.equal((await fragment(path)).status, 404);
-    for (const route of [path, path + "?preview=1", figure, mobile, photo]) assert.equal((await get(route)).status, 404);
+    for (const route of [path, path + "?preview=1", figure, mobile, photo, small]) assert.equal((await get(route)).status, 404);
     for (const route of ["/blog/", "/sitemap.xml"]) assert.ok(!(await (await get(route)).text()).includes(path));
     post = await content.publishEntry(post.id, post.version);
     const index = await (await get("/blog/")).text();
@@ -758,6 +759,9 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     assert.match(html, /<picture class="diagram task-lifecycle">/);
     assert.match(html, /<figure class="photo-row"><figure class="photo"><img [^>]*loading="eager"[^>]*><figcaption>At the start<\/figcaption>/);
     assert.match(html, /<img [^>]*loading="lazy"[^>]*><\/figure><figcaption><em>An evening ride\.<\/em><\/figcaption>/);
+    assert.match(html, /srcset="figures\/gdmbr-4187-4x3-480\.webp 480w/);
+    assert.equal((await get(small)).headers.get("content-type"), "image/webp");
+    assert.equal((await get(path + "figures/gdmbr-4208-4x3-480.webp")).status, 404);
     const image = await get(photo);
     assert.equal(image.headers.get("content-type"), "image/webp");
     assert.deepEqual(Buffer.from(await image.arrayBuffer()), await readFile("figures/gdmbr-4187-4x3.webp"));

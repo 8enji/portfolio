@@ -5,11 +5,12 @@ import rehype from 'remark-rehype';
 import sanitize from 'rehype-sanitize';
 import stringify from 'rehype-stringify';
 import { visit } from 'unist-util-visit';
+import { responsivePhoto } from './photo-assets.js';
 import type { Root } from 'hast';
 
 export const figures = new Set(['task-lifecycle', 'context-architecture']);
 export const photoPath = /^figures\/[a-z0-9-]+-(4x3|3x4)\.webp$/;
-const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() => (tree: Root) => {
+const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() => (tree: Root, file) => {
   let firstPhoto = true;
   // Only add source elements for known local illustrations, after sanitizing user Markdown.
   visit(tree, 'element', (node, index, parent) => {
@@ -24,10 +25,13 @@ const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() 
       node.tagName = 'figure';
       node.properties.className = ['photo-row'];
       node.children = [];
+      const weight = (src: unknown) => String(src).endsWith('-4x3.webp') ? 16 : 9;
+      const total = items.reduce((sum, img) => sum + (img.type === 'element' ? weight(img.properties.src) : 0), 0);
       for (const img of items) {
         if (img.type !== 'element') continue;
         const wide = String(img.properties.src).endsWith('-4x3.webp');
         Object.assign(img.properties, {
+          ...(!file.data.offline && responsivePhoto(String(img.properties.src), weight(img.properties.src) / total)),
           width: wide ? 1600 : 960, height: wide ? 1200 : 1280,
           loading: firstPhoto ? 'eager' : 'lazy', decoding: 'async',
         });
@@ -60,6 +64,6 @@ const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() 
   });
 }).use(stringify);
 
-export function renderMarkdown(source: string) {
-  return String(markdown.processSync(source));
+export function renderMarkdown(source: string, offline = false) {
+  return String(markdown.processSync({ value: source, data: { offline } }));
 }
