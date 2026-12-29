@@ -22,7 +22,11 @@ export function cacheBlogView(url: URL, response: Response, cacheTag = tag) {
   // Keep published images on the same purge tag as the article.
   if (url.pathname.endsWith('.webp') && response.headers.get('content-type') !== 'image/webp') return;
   if (url.pathname.endsWith('.svg') && !response.headers.get('content-type')?.startsWith('image/svg+xml')) return;
-  response.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  // Versioned photos can be reused without a round trip. Bound browser
+  // freshness to the same hour as the CDN, since unpublishing cannot purge clients.
+  const photo = photoFiles.get(url.pathname.replace(/^\/post\/[a-z0-9-]+\//, ''));
+  response.headers.set('Cache-Control', photo?.versioned
+    ? 'public, max-age=3600, immutable' : 'public, max-age=0, must-revalidate');
   response.headers.set('Vercel-CDN-Cache-Control', 'max-age=3600, must-revalidate');
   response.headers.set('Vercel-Cache-Tag', cacheTag);
 }

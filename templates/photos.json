@@ -2,469 +2,629 @@
   "figures/gdmbr-0881-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-0881-4x3-480.webp"
+      "hash": "f0642ab8a077a529"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-0881-4x3-720.webp"
+      "hash": "6787db9995439b01"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-0881-4x3-1024.webp"
+      "hash": "ff704e8fc87e4163"
+    },
+    {
+      "width": 0,
+      "hash": "5b7c73ae57c841dc"
     }
   ],
   "figures/gdmbr-1054-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-1054-3x4-480.webp"
+      "hash": "9cb522e925af22a7"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-1054-3x4-720.webp"
+      "hash": "019d4fe9f7303ba7"
+    },
+    {
+      "width": 0,
+      "hash": "3ee402e8f35ecbe1"
     }
   ],
   "figures/gdmbr-1309-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-1309-3x4-480.webp"
+      "hash": "841884cddcadaeab"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-1309-3x4-720.webp"
+      "hash": "35e1108a34c4f435"
+    },
+    {
+      "width": 0,
+      "hash": "02c67a22e9bb60db"
     }
   ],
   "figures/gdmbr-1781-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-1781-4x3-480.webp"
+      "hash": "6e5d522e4ffe1884"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-1781-4x3-720.webp"
+      "hash": "d6e4de1c3a8d4f7d"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-1781-4x3-1024.webp"
+      "hash": "2737be3d00231706"
+    },
+    {
+      "width": 0,
+      "hash": "a2c593621446e7f4"
     }
   ],
   "figures/gdmbr-1900-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-1900-3x4-480.webp"
+      "hash": "2fad435964f84f6e"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-1900-3x4-720.webp"
+      "hash": "40a1b3a6a795ae22"
+    },
+    {
+      "width": 0,
+      "hash": "2c5e67653a31c489"
     }
   ],
   "figures/gdmbr-2893-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-2893-4x3-480.webp"
+      "hash": "524c85da65082fe2"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-2893-4x3-720.webp"
+      "hash": "d568683f9cea127d"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-2893-4x3-1024.webp"
+      "hash": "e5d10e26cfd34ca3"
+    },
+    {
+      "width": 0,
+      "hash": "887c87cad06e9669"
     }
   ],
   "figures/gdmbr-3043-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-3043-4x3-480.webp"
+      "hash": "8a6fbde80f5b049c"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-3043-4x3-720.webp"
+      "hash": "62022975fc1d92c5"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-3043-4x3-1024.webp"
+      "hash": "1a314c642c213c0a"
+    },
+    {
+      "width": 0,
+      "hash": "0abdd5fcff68328e"
     }
   ],
   "figures/gdmbr-4187-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4187-4x3-480.webp"
+      "hash": "ea4e57699d0bf3e6"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4187-4x3-720.webp"
+      "hash": "0fbc3d69bd684a61"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4187-4x3-1024.webp"
+      "hash": "85518ce68b818b64"
+    },
+    {
+      "width": 0,
+      "hash": "8f43a1f78ee98eb1"
     }
   ],
   "figures/gdmbr-4208-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4208-4x3-480.webp"
+      "hash": "22089770f17e3918"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4208-4x3-720.webp"
+      "hash": "617d3168a5e0a4dc"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4208-4x3-1024.webp"
+      "hash": "fbc71ab6dfba3f57"
+    },
+    {
+      "width": 0,
+      "hash": "4d1ab3bfb1861f20"
     }
   ],
   "figures/gdmbr-4219-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4219-3x4-480.webp"
+      "hash": "2cea5f1b1eae5737"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4219-3x4-720.webp"
+      "hash": "dd65792f97036447"
+    },
+    {
+      "width": 0,
+      "hash": "40824edf27ef8568"
     }
   ],
   "figures/gdmbr-4229-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4229-3x4-480.webp"
+      "hash": "6ea97aa7563671d9"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4229-3x4-720.webp"
+      "hash": "3f37309a9c6b799d"
+    },
+    {
+      "width": 0,
+      "hash": "52325055afaa393f"
     }
   ],
   "figures/gdmbr-4233-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4233-3x4-480.webp"
+      "hash": "42633da777d768ce"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4233-3x4-720.webp"
+      "hash": "8453496e2a3efd30"
+    },
+    {
+      "width": 0,
+      "hash": "139dac3593154f69"
     }
   ],
   "figures/gdmbr-4239-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4239-3x4-480.webp"
+      "hash": "405af648c69a9b4f"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4239-3x4-720.webp"
+      "hash": "7395295219576131"
+    },
+    {
+      "width": 0,
+      "hash": "8af12caeaefa1218"
     }
   ],
   "figures/gdmbr-4257-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4257-3x4-480.webp"
+      "hash": "1d8bcf5d4b9a7ae6"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4257-3x4-720.webp"
+      "hash": "eebe1a2f37d7f230"
+    },
+    {
+      "width": 0,
+      "hash": "0f0d5a24b07d7294"
     }
   ],
   "figures/gdmbr-4264-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4264-4x3-480.webp"
+      "hash": "39ea64ba0b62e8d2"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4264-4x3-720.webp"
+      "hash": "62b06e2612210ada"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4264-4x3-1024.webp"
+      "hash": "d56a705515a60438"
+    },
+    {
+      "width": 0,
+      "hash": "f154c04d9fc64aea"
     }
   ],
   "figures/gdmbr-4274-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4274-3x4-480.webp"
+      "hash": "391b2813fb5b4adf"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4274-3x4-720.webp"
+      "hash": "f41fdf082c8295a8"
+    },
+    {
+      "width": 0,
+      "hash": "584ba858d68aa1a4"
     }
   ],
   "figures/gdmbr-4287-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4287-3x4-480.webp"
+      "hash": "110621ecd2cd429d"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4287-3x4-720.webp"
+      "hash": "efbc566051241389"
+    },
+    {
+      "width": 0,
+      "hash": "0820cf599d2e68c4"
     }
   ],
   "figures/gdmbr-4292-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4292-3x4-480.webp"
+      "hash": "740c9d18b73285ec"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4292-3x4-720.webp"
+      "hash": "5fdf9e97beadf2ef"
+    },
+    {
+      "width": 0,
+      "hash": "3b48f05ad8de4b70"
     }
   ],
   "figures/gdmbr-4324-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4324-3x4-480.webp"
+      "hash": "7de45a11c8505297"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4324-3x4-720.webp"
+      "hash": "95b4d2fa983125eb"
+    },
+    {
+      "width": 0,
+      "hash": "94fa52cfb618ded7"
     }
   ],
   "figures/gdmbr-4340-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4340-3x4-480.webp"
+      "hash": "02679eb512a99626"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4340-3x4-720.webp"
+      "hash": "5857d9fb264f3497"
+    },
+    {
+      "width": 0,
+      "hash": "5a555a5d0987e83b"
     }
   ],
   "figures/gdmbr-4384-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4384-3x4-480.webp"
+      "hash": "5ac33776e7b03ad4"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4384-3x4-720.webp"
+      "hash": "0fe96465f43e5549"
+    },
+    {
+      "width": 0,
+      "hash": "a5ba4e296958346c"
     }
   ],
   "figures/gdmbr-4407-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4407-4x3-480.webp"
+      "hash": "f976f6b4050b2917"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4407-4x3-720.webp"
+      "hash": "499671bb1039604e"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4407-4x3-1024.webp"
+      "hash": "e0a1dc062d62df9f"
+    },
+    {
+      "width": 0,
+      "hash": "4c9c5dd2c8ebe559"
     }
   ],
   "figures/gdmbr-4460-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4460-4x3-480.webp"
+      "hash": "195d8ead748c79ac"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4460-4x3-720.webp"
+      "hash": "da64219239a71c3d"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4460-4x3-1024.webp"
+      "hash": "c6c60cd5b3fd3d80"
+    },
+    {
+      "width": 0,
+      "hash": "40bd42fb3628f5c3"
     }
   ],
   "figures/gdmbr-4504-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4504-3x4-480.webp"
+      "hash": "a0a0bc83cbc23c13"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4504-3x4-720.webp"
+      "hash": "7103501d3839012f"
+    },
+    {
+      "width": 0,
+      "hash": "c92b6ee6400369f9"
     }
   ],
   "figures/gdmbr-4519-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4519-3x4-480.webp"
+      "hash": "1fa0ff10d51fb476"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4519-3x4-720.webp"
+      "hash": "8d55857d792ff400"
+    },
+    {
+      "width": 0,
+      "hash": "ecbf4f4aa41a5445"
     }
   ],
   "figures/gdmbr-4536-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4536-4x3-480.webp"
+      "hash": "e35dd14bc0178151"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4536-4x3-720.webp"
+      "hash": "6afc63367a3ad045"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4536-4x3-1024.webp"
+      "hash": "06f6db4e24ace7e7"
+    },
+    {
+      "width": 0,
+      "hash": "6cd8078ffd336885"
     }
   ],
   "figures/gdmbr-4539-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4539-4x3-480.webp"
+      "hash": "5713b574c457c846"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4539-4x3-720.webp"
+      "hash": "2935731f2f2b4449"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4539-4x3-1024.webp"
+      "hash": "5b6bf9a2c149e576"
+    },
+    {
+      "width": 0,
+      "hash": "0793196aad44bad1"
     }
   ],
   "figures/gdmbr-4553-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4553-3x4-480.webp"
+      "hash": "7928d189e9d6b27b"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4553-3x4-720.webp"
+      "hash": "32b79bc11ace3d63"
+    },
+    {
+      "width": 0,
+      "hash": "697a10bafdba8399"
     }
   ],
   "figures/gdmbr-4578-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4578-3x4-480.webp"
+      "hash": "b5ae7afec7422560"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4578-3x4-720.webp"
+      "hash": "a330124feefe1099"
+    },
+    {
+      "width": 0,
+      "hash": "d6ba36a27d189369"
     }
   ],
   "figures/gdmbr-4579-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4579-4x3-480.webp"
+      "hash": "d0f548fbca1b65a4"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4579-4x3-720.webp"
+      "hash": "2269a5ed1a013467"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4579-4x3-1024.webp"
+      "hash": "8e080d11c79e01a8"
+    },
+    {
+      "width": 0,
+      "hash": "b5d363a362105c63"
     }
   ],
   "figures/gdmbr-4589-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4589-4x3-480.webp"
+      "hash": "7df46d3f51407b2d"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4589-4x3-720.webp"
+      "hash": "418ba706c1f70fa6"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4589-4x3-1024.webp"
+      "hash": "d324982c12c63f52"
+    },
+    {
+      "width": 0,
+      "hash": "e1f4c9a2c422c903"
     }
   ],
   "figures/gdmbr-4593-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4593-3x4-480.webp"
+      "hash": "6dd908547bc92e6e"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4593-3x4-720.webp"
+      "hash": "bf97439a018321f7"
+    },
+    {
+      "width": 0,
+      "hash": "29f3a96923bc37f4"
     }
   ],
   "figures/gdmbr-4599-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4599-3x4-480.webp"
+      "hash": "44549e2bb79a8556"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4599-3x4-720.webp"
+      "hash": "fdae5540919667cc"
+    },
+    {
+      "width": 0,
+      "hash": "3869e81ea4856e45"
     }
   ],
   "figures/gdmbr-4604-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4604-4x3-480.webp"
+      "hash": "a7b44a123b694006"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4604-4x3-720.webp"
+      "hash": "dcca3f41ddc15104"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4604-4x3-1024.webp"
+      "hash": "c97db400482a8978"
+    },
+    {
+      "width": 0,
+      "hash": "21b8362422ec7df4"
     }
   ],
   "figures/gdmbr-4614-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4614-4x3-480.webp"
+      "hash": "0653f562c2ee9fd2"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4614-4x3-720.webp"
+      "hash": "d48ae85d3f9b9380"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4614-4x3-1024.webp"
+      "hash": "06db7e944e2fb7ac"
+    },
+    {
+      "width": 0,
+      "hash": "bee0f2c661c4f6fa"
     }
   ],
   "figures/gdmbr-4640-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4640-4x3-480.webp"
+      "hash": "f42a45ba6cfe0148"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4640-4x3-720.webp"
+      "hash": "0ce5470acf395d6e"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4640-4x3-1024.webp"
+      "hash": "6f054c60f6245b87"
+    },
+    {
+      "width": 0,
+      "hash": "7df98dc3daa67b59"
     }
   ],
   "figures/gdmbr-4647-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4647-3x4-480.webp"
+      "hash": "308fa748471a852f"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4647-3x4-720.webp"
+      "hash": "b62e53d6462ddfa1"
+    },
+    {
+      "width": 0,
+      "hash": "ba7e020a5f860d47"
     }
   ],
   "figures/gdmbr-4664-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4664-3x4-480.webp"
+      "hash": "2ed4047c35471e76"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4664-3x4-720.webp"
+      "hash": "d8fd7ad09e527164"
+    },
+    {
+      "width": 0,
+      "hash": "e37336ec6c338bd5"
     }
   ],
   "figures/gdmbr-4692-3x4.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4692-3x4-480.webp"
+      "hash": "e2463751eb726e55"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4692-3x4-720.webp"
+      "hash": "2484d94bcd0733ce"
+    },
+    {
+      "width": 0,
+      "hash": "4df01cbc69052b5f"
     }
   ],
   "figures/gdmbr-4693-4x3.webp": [
     {
       "width": 480,
-      "file": "figures/gdmbr-4693-4x3-480.webp"
+      "hash": "fe8cc7825bb4541f"
     },
     {
       "width": 720,
-      "file": "figures/gdmbr-4693-4x3-720.webp"
+      "hash": "c290bf4958c614cd"
     },
     {
       "width": 1024,
-      "file": "figures/gdmbr-4693-4x3-1024.webp"
+      "hash": "208a96f060c034bb"
+    },
+    {
+      "width": 0,
+      "hash": "8af60a2ce0c22974"
     }
   ]
 }

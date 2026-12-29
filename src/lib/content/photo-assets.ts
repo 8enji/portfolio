@@ -1,21 +1,31 @@
 import { readFileSync } from 'node:fs';
 
-type Size = { file: string; width: number };
+type Size = { width: number; hash: string };
 const catalog: Record<string, Size[]> = JSON.parse(readFileSync('templates/photos.json', 'utf8'));
+const variants = new Map<string, { src: string; srcSet: string }>();
 
-// Only the original filename is stored in the editor's Markdown. A derivative
-// must pass the very same publication check as its original.
-export const photoFiles = new Map<string, string>();
+// Only the original filename is stored in Markdown. Every variant must pass
+// the same publication check, and hashes must match the current build.
+export const photoFiles = new Map<string, { source: string; file: string; versioned: boolean }>();
 for (const [source, sizes] of Object.entries(catalog)) {
-  photoFiles.set(source, source);
-  for (const size of sizes) photoFiles.set(size.file, source);
+  photoFiles.set(source, { source, file: source, versioned: false });
+  const candidates = [];
+  let src = source;
+  for (const {width, hash} of sizes) {
+    const stem = source.slice(0, -5) + (width ? '-' + width : '');
+    const url = stem + '.' + hash + '.webp';
+    photoFiles.set(url, { source, file: stem + '.webp', versioned: true });
+    if (width) candidates.push(url + ' ' + width + 'w');
+    else src = url;
+  }
+  if (candidates.length) variants.set(source, { src, srcSet: candidates.join(', ') });
 }
 
 export function responsivePhoto(source: string, share: number) {
-  const sizes = catalog[source];
-  if (!sizes?.length) return {};
+  const variant = variants.get(source);
+  if (!variant) return undefined;
   return {
-    srcSet: sizes.map(size => size.file + ' ' + size.width + 'w').join(', '),
+    ...variant,
     // Stacked on phones. The row is at most 800px wide on larger screens.
     sizes: `(max-width: 680px) 85vw, min(${Math.ceil(85 * share)}vw, ${Math.ceil(800 * share)}px)`,
   };

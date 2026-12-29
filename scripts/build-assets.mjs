@@ -121,9 +121,15 @@ export async function buildAssets(root) {
   const files = (await readdir(join(root, 'figures'))).sort();
   for (const file of files.filter(name => /^[a-z0-9-]+-(4x3|3x4)\.webp$/.test(name))) {
     const stem = file.slice(0, -5);
-    photos['figures/' + file] = [480, 720, 1024]
-      .map(width => ({ width, file: 'figures/' + stem + '-' + width + '.webp' }))
-      .filter(size => files.includes(size.file.slice(8)));
+    const sizes = [];
+    for (const width of [480, 720, 1024, 0]) {
+      const name = width ? stem + '-' + width + '.webp' : file;
+      if (!files.includes(name)) continue;
+      const bytes = await readFile(join(root, 'figures', name));
+      const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+      sizes.push({ width, hash });
+    }
+    photos['figures/' + file] = sizes;
   }
   await writeFile(join(root, 'templates/photos.json'), JSON.stringify(photos, null, 2) + '\n');
 

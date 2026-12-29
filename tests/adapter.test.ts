@@ -125,7 +125,13 @@ test('only canonical published blog views opt into the shared CDN tag', async ()
   cached(view(diagram + '-mobile.svg', 200, svg));
   const photo = '/post/sample/figures/gdmbr-4187-4x3.webp';
   cached(view(photo, 200, { 'Content-Type': 'image/webp' }));
+  const { responsivePhoto } = await import('../src/lib/content/photo-assets.js');
+  const versioned = '/post/sample/' + responsivePhoto('figures/gdmbr-4187-4x3.webp', 1)!.src;
+  const imageHeaders = view(versioned, 200, { 'Content-Type': 'image/webp' });
+  assert.equal(imageHeaders.get('cache-control'), 'public, max-age=3600, immutable');
+  assert.equal(imageHeaders.get('vercel-cache-tag'), 'portfolio-published-blog');
   for (const headers of [
+    view(versioned.replace(/\.[a-f0-9]{16}\./, '.0000000000000000.'), 200, { 'Content-Type': 'image/webp' }),
     view('/post/sample/figures/ride-4x3.webp', 200, { 'Content-Type': 'image/webp' }),
     view(photo, 200, { 'Content-Type': 'text/html' }), view(photo, 404, { 'Content-Type': 'image/webp' }),
     view(diagram + '.svg?preview=1', 200, svg), view('/post/sample/figures/private.svg', 200, svg),
