@@ -33,6 +33,7 @@ const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() 
         Object.assign(img.properties, {
           ...(!file.data.offline && responsivePhoto(String(img.properties.src), weight(img.properties.src) / total)),
           width: wide ? 1600 : 960, height: wide ? 1200 : 1280,
+          fetchpriority: firstPhoto ? 'high' : undefined,
           loading: firstPhoto ? 'eager' : 'lazy', decoding: 'async',
         });
         firstPhoto = false;

@@ -101,7 +101,45 @@
     let index;
     let start;
 
+    const connection = navigator.connection;
+    const lookAhead = !connection?.saveData && !connection?.effectiveType?.endsWith('2g');
+    const upcoming = lookAhead && window.IntersectionObserver && new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        upcoming.unobserve(target);
+        target.loading = 'eager';
+      }
+    }, { root: reader, rootMargin: '1200px 0px' });
+
+    // Keep two full-size photos decoded in the direction of travel. Wait for
+    // the selected image first so speculation doesn't slow down opening it.
+    const nearby = new Map();
+    function discardPreloads(keep = new Set()) {
+      for (const [src, preload] of nearby) {
+        if (keep.has(src)) continue;
+        preload.removeAttribute('src');
+        nearby.delete(src);
+      }
+    }
+    let direction;
+    image.onload = () => {
+      if (!viewer.open || !lookAhead) return;
+      const urls = new Set();
+      for (let i = 1; i <= Math.min(2, photos.length - 1); i++) {
+        const src = photos[(index + i * direction + photos.length) % photos.length].src;
+        urls.add(src);
+        if (nearby.has(src)) continue;
+        const preload = new Image();
+        preload.fetchPriority = 'low';
+        preload.src = src;
+        nearby.set(src, preload);
+        preload.decode().catch(() => {});
+      }
+      discardPreloads(urls);
+    };
+
     function showPhoto(position) {
+      direction = viewer.open ? Math.sign(position - index) : 1;
       index = (position + photos.length) % photos.length;
       const photo = photos[index];
       const row = photo.closest('.photo-row');
@@ -111,11 +149,6 @@
       caption.textContent = [photo.closest('.photo'), row]
         .map(item => item.querySelector(':scope > figcaption')?.textContent)
         .filter(Boolean).join('\n');
-      // Warm only the two neighbors, reusing the article's lazy images.
-      if (!navigator.connection?.saveData) {
-        photos.at(index - 1).loading = 'eager';
-        photos[(index + 1) % photos.length].loading = 'eager';
-      }
     }
 
     photos.forEach((photo, i) => {
@@ -125,6 +158,7 @@
       trigger.setAttribute('aria-label', 'View photo ' + (i + 1) + ': ' + photo.alt);
       photo.replaceWith(trigger);
       trigger.append(photo);
+      if (upcoming && photo.loading === 'lazy') upcoming.observe(photo);
       trigger.addEventListener('click', () => {
         showPhoto(i);
         document.body.append(viewer);
@@ -167,8 +201,16 @@
       start = null;
       image.style.translate = '';
     };
-    viewer.onclose = () => { if (!viewer.open) viewer.remove(); };
-    signal.addEventListener('abort', () => viewer.remove());
+    function removeViewer() {
+      discardPreloads();
+      image.removeAttribute('src');
+      viewer.remove();
+    }
+    viewer.onclose = () => { if (!viewer.open) removeViewer(); };
+    signal.addEventListener('abort', () => {
+      if (upcoming) upcoming.disconnect();
+      removeViewer();
+    });
   }
 
   function connectReader(reader) {
