@@ -598,6 +598,48 @@
   .task-lifecycle img{ aspect-ratio: 600 / 54; }
   .context-architecture img{ aspect-ratio: 600 / 214; }
 
+  /* Photo essays use the reader's margins, with extra room for pairs. */
+  .post .sheet:has(.photo-row){ --gutter: max(6%, (100% - 800px) / 2); }
+  @media (min-width: 1024px) and (min-height: 601px){
+    .post .sheet:has(.photo-row){ --gutter: max(154px, (100% - 800px) / 2); }
+  }
+  .reader .body:has(.photo-row) h2{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 18px;
+    margin: 2em 0 .6em;
+    font-size: clamp(25px, 3vw, 32px);
+  }
+  .reader .body:has(.photo-row) h2:first-child{ margin-top: 0; }
+  .reader .body:has(.photo-row) h2 em{
+    font: 400 13px/1.5 var(--mono);
+    letter-spacing: 0;
+    color: var(--quiet);
+  }
+  .photo-row{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-block: 12px;
+  }
+  .photo-row .photo{ min-width: 0; flex: 16 1 0; }
+  .photo-row .photo:has(img[width="960"]){ flex-grow: 9; }
+  .photo-row img{ width: 100%; height: auto; }
+  .photo > figcaption{ margin-top: 12px; font-style: italic; }
+  .photo-row figcaption{
+    flex-basis: 100%;
+    color: var(--quiet);
+    font-size: 18px;
+    line-height: 1.35;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 680px){
+    .photo-row .photo{ flex-basis: 100%; }
+    .reader .body:has(.photo-row) h2{ flex-direction: column; }
+  }
+
   /* Once the side margin is too narrow, reserve a row for All posts. */
   @media (max-width: 1023px), (max-height: 600px){
     .post .sheet, .full-bleed .post::before{ top: max(12px, env(safe-area-inset-top, 0px)); }

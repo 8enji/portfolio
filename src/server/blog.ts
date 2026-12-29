@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { figures, renderMarkdown } from '../lib/content/markdown.js';
+import { figures, photoPath, renderMarkdown } from '../lib/content/markdown.js';
 import type { PublicEntry, PublicEntrySummary, Revision } from '../lib/content/validation.js';
 import { slugSchema } from '../lib/content/validation.js';
 import { getPublishedContent } from '../lib/content/server.js';
@@ -109,22 +109,28 @@ export async function blogResponse(url: URL, fragment = false): Promise<Response
     if (number > 1 && !result.items.length) return missing();
     return view(fragment, 'blog', { pageNumber: number, main: blogIndex(result.items, number, result.nextOffset !== null) });
   }
-  const match = /^\/post\/([^/]+)(?:\/(?:figures\/([a-z-]+)\.svg)?)?$/.exec(path);
+  const match = /^\/post\/([^/]+)(?:\/(?:figures\/([^/]+))?)?$/.exec(path);
   if (!match || !slugSchema.safeParse(match[1]).success) return missing();
   const [, slug, figure] = match;
-  const name = figure?.replace(/-mobile$/, '');
-  if (name && !figures.has(name)) return missing();
+  const photo = photoPath.test(`figures/${figure}`);
+  const name = figure?.match(/^([a-z-]+)\.svg$/)?.[1].replace(/-mobile$/, '');
+  if (figure && !photo && (!name || !figures.has(name))) return missing();
   const result = await getPublishedContent().getBlogPost(slug, !figure && path.endsWith('/'));
   if (!result) return missing();
   const { entry } = result;
   if (result.redirect || (!figure && !path.endsWith('/'))) {
-    return redirect(entry.path + (figure ? 'figures/' + figure + '.svg' : '') + url.search);
+    return redirect(entry.path + (figure ? 'figures/' + figure : '') + url.search);
   }
   if (figure) {
-    // Keep even the illustrations private until the referring revision goes live.
-    if (!entry.body.includes(`figures/${name}.svg`)) return missing();
-    return new Response(await readFile(`figures/${figure}.svg`, 'utf8'),
-      { headers: { ...headers, 'Content-Type': 'image/svg+xml' } });
+    // Check the published revision before serving any bundled image.
+    if (!entry.body.includes(photo ? `figures/${figure}` : `figures/${name}.svg`)) return missing();
+    try {
+      return new Response(await readFile(`figures/${figure}`),
+        { headers: { ...headers, 'Content-Type': photo ? 'image/webp' : 'image/svg+xml' } });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return missing();
+      throw error;
+    }
   }
   return view(fragment, 'post', { post: entry, main: articleMain(entry, result.html) });
 }

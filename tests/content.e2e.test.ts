@@ -719,7 +719,8 @@ test("the static site contains no legacy posts and an old placeholder imports pr
 test("blog HTML, diagrams and sitemap follow only the published revision", async () => {
     const slug = prefix + "-article";
     const input = { kind: "blog_post" as const, title: "example & notes", slug, summary: "A short summary.", tags: ["engineering"], metadata: { writtenOn: "2024-02-29" },
-        body: "## A heading\n\n**Hello** [bad](javascript:alert) <script>forbidden()</script>\n\n![Steps](figures/task-lifecycle.svg)" };
+        body: "## A heading\n\n**Hello** [bad](javascript:alert) <script>forbidden()</script>\n\n![Steps](figures/task-lifecycle.svg)" +
+            '\n\n![Bikes](figures/gdmbr-4187-4x3.webp "At the start")\n![Trees](figures/gdmbr-4219-3x4.webp)\n*An evening ride.*' };
     let post = await createContent(input);
     const get = (path: string) => fetch(baseUrl + path, { redirect: "manual" });
     const path = post.path;
@@ -728,8 +729,9 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     });
     const figure = path + "figures/task-lifecycle.svg";
     const mobile = path + "figures/task-lifecycle-mobile.svg";
+    const photo = path + "figures/gdmbr-4187-4x3.webp";
     assert.equal((await fragment(path)).status, 404);
-    for (const route of [path, path + "?preview=1", figure, mobile]) assert.equal((await get(route)).status, 404);
+    for (const route of [path, path + "?preview=1", figure, mobile, photo]) assert.equal((await get(route)).status, 404);
     for (const route of ["/blog/", "/sitemap.xml"]) assert.ok(!(await (await get(route)).text()).includes(path));
     post = await content.publishEntry(post.id, post.version);
     const index = await (await get("/blog/")).text();
@@ -754,6 +756,12 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     assert.ok(html.includes(`"datePublished":"${published.toISOString()}"`));
     assert.ok(html.includes('"dateCreated":"2024-02-29"'));
     assert.match(html, /<picture class="diagram task-lifecycle">/);
+    assert.match(html, /<figure class="photo-row"><figure class="photo"><img [^>]*loading="eager"[^>]*><figcaption>At the start<\/figcaption>/);
+    assert.match(html, /<img [^>]*loading="lazy"[^>]*><\/figure><figcaption><em>An evening ride\.<\/em><\/figcaption>/);
+    const image = await get(photo);
+    assert.equal(image.headers.get("content-type"), "image/webp");
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), await readFile("figures/gdmbr-4187-4x3.webp"));
+    assert.equal((await get(path + "figures/gdmbr-4208-4x3.webp")).status, 404);
     assert.match(html, /loading="lazy"/);
     for (const [route, full] of [["/blog/", index], [path, html]]) {
         const response = await fragment(route);
@@ -779,6 +787,7 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     assert.equal(new URL(renamed.url).pathname, post.path);
     assert.match((await renamed.json()).main, /Unpublished edits/);
     assert.equal((await get(post.path + "figures/task-lifecycle.svg")).status, 404);
+    assert.equal((await get(post.path + "figures/gdmbr-4187-4x3.webp")).status, 404);
     await content.unpublishEntry(post.id, post.version);
     assert.equal((await get(post.path)).status, 404);
     const hidden = await fragment(post.path);

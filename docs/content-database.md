@@ -98,6 +98,30 @@ The blog reads only through `getPublishedContent()`. The index requests 20 publi
 
 The Markdown renderer supports GFM, drops raw HTML and sanitizes the generated markup. For paired desktop and mobile illustrations use a relative Markdown image like `![Description](figures/task-lifecycle.svg)`. Register its basename in `src/lib/content/markdown.ts` and store both SVGs (including the `-mobile.svg` variant) under `figures/`. The server checks that the published article references the illustration before serving it. Draft previews must stay outside the public output.
 
+For photo rows, put one to three Markdown images on consecutive lines, with a blank line between rows. An optional italic line directly below the last image becomes the shared caption. Removing that line leaves the alt text intact. Use a level-two heading with the date in italics for each stop.
+
+```md
+## Place name *June 1–2*
+
+![A road through the hills](figures/road-4x3.webp "On the way up.")
+![A bike at the summit](figures/summit-3x4.webp)
+*June 2, at the summit.*
+```
+
+Use 1600 × 1200 landscape or 960 × 1280 portrait WebP files with the corresponding suffix under `figures/`. Strip GPS metadata before sharing. Photo routes follow the same publication checks as diagrams. The Git repository is public, so pushing the image files makes them accessible there even if the article is a draft.
+
+### Local caption editor
+
+The image title in quotes above becomes the individual caption. Use each photo once per article. After building the site, run the local editor with `DATABASE_URL` set in the environment and `DRAFT_ID` set to the blog entry UUID. Keep the local preview URL private.
+
+```sh
+export PREVIEW_KEY=$(openssl rand -hex 16)
+echo "http://127.0.0.1:43371/$PREVIEW_KEY/"
+node --import tsx scripts/captions/server.ts
+```
+
+Click a caption or an empty field to edit it. Clear the field to remove it. Save draft (Cmd/Ctrl+S) checks the revision version and saves the changed captions only. Preview hides empty fields. This loopback-only server is separate from the deployed app. Optional `PREVIEW_FOLDER` points to an offline preview directory with a matching Markdown copy and relative assets. Save refreshes the HTML and Markdown there unless the Markdown has independent edits.
+
 `003_publication_cache.sql` adds a singleton bigint generation. Publish, unpublish, archive, and restore increment it inside the existing content transaction; the new generation becomes visible with the commit. Draft saves and draft history restoration leave it unchanged. The repository and `getContent()` remain compatible and uncached; `getPublishedContent()` exposes cached published lists, topics, aggregate indices, and aggregate detail/graph results. Writers from a CLI or another server process need no framework action context or invalidation webhook.
 
 Each public read checks the database generation before using an in-memory result. Cache keys include that generation and normalized validated arguments. A miss checks the generation again after its complete load, retrying up to three times rather than retaining mixed publication data. A later generation evicts older results, including cached 404s, so renames, aliases, tags, search, and links to other entries refresh together. One reader belongs to one database/pool. Each instance retains at most 128 results and approximately 8 MiB of serialized values for 15 minutes, with at most 16 pending distinct loads; concurrent identical misses share a load. Callers receive cloned values. Oversized results are returned without retention. Failures are never cached, and a failed/missing database fence fails closed instead of serving stale unpublished content.

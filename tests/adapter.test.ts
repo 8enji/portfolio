@@ -123,7 +123,10 @@ test('only canonical published blog views opt into the shared CDN tag', async ()
   const svg = { 'Content-Type': 'image/svg+xml' };
   cached(view(diagram + '.svg', 200, svg));
   cached(view(diagram + '-mobile.svg', 200, svg));
+  const photo = '/post/sample/figures/ride-4x3.webp';
+  cached(view(photo, 200, { 'Content-Type': 'image/webp' }));
   for (const headers of [
+    view(photo, 200, { 'Content-Type': 'text/html' }), view(photo, 404, { 'Content-Type': 'image/webp' }),
     view(diagram + '.svg?preview=1', 200, svg), view('/post/sample/figures/private.svg', 200, svg),
     ...[308, 404, 503].map(status => view(diagram + '.svg', status, svg)),
     view(diagram + '.svg', 200, { 'Content-Type': 'text/html' }),
