@@ -627,6 +627,14 @@
   .photo-row .photo{ min-width: 0; flex: 16 1 0; }
   .photo-row .photo:has(img[width="960"]){ flex-grow: 9; }
   .photo-row img{ width: 100%; height: auto; }
+  .photo > button{
+    display: block;
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: zoom-in;
+  }
+  .photo > button:focus-visible{ outline: 2px solid var(--accent); outline-offset: 3px; }
   .photo > figcaption{ margin-top: 12px; font-style: italic; }
   .photo-row figcaption{
     flex-basis: 100%;
@@ -638,6 +646,76 @@
   @media (max-width: 680px){
     .photo-row .photo{ flex-basis: 100%; }
     .reader .body:has(.photo-row) h2{ flex-direction: column; }
+  }
+
+  .photo-viewer{
+    --edge: clamp(12px, 2vw, 28px);
+    --left: max(var(--edge), env(safe-area-inset-left));
+    --right: max(var(--edge), env(safe-area-inset-right));
+    --top: max(var(--edge), env(safe-area-inset-top));
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border: none;
+    overflow: hidden;
+    overscroll-behavior: none;
+    color: #fff5df;
+    background: #15120f;
+  }
+  .photo-viewer[open]{ display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  .photo-viewer::backdrop{ background: #15120f; }
+  .photo-viewer img{
+    width: 100%; height: 100%; object-fit: contain;
+    touch-action: pan-y pinch-zoom;
+    user-select: none; -webkit-user-select: none;
+  }
+  .photo-viewer .photo-caption{
+    padding: 16px var(--right) max(16px, env(safe-area-inset-bottom)) var(--left);
+    max-height: 26dvh;
+    overflow-y: auto;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-wrap: pretty;
+    font: italic 400 18px/1.35 var(--serif);
+  }
+  .photo-viewer .photo-caption:empty{ display: none; }
+  .photo-viewer button, .photo-viewer [role=status]{
+    position: absolute;
+    color: inherit;
+    background: #18130dc2;
+    border: none;
+    border-radius: 24px;
+  }
+  .photo-viewer [role=status]{
+    top: calc(var(--top) + 6px); left: var(--left);
+    font: 400 13px/32px var(--mono); padding-inline: 13px;
+  }
+  .photo-viewer button{
+    width: 46px; height: 46px;
+    top: var(--top); right: var(--right);
+    cursor: pointer; touch-action: manipulation;
+  }
+  .photo-viewer button:focus-visible{ outline: 2px solid currentColor; }
+  .photo-viewer button svg{ display: block; margin: auto; width: 22px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+  .photo-viewer :is(.previous, .next){ top: calc(50% - 23px); }
+  .photo-viewer .previous{ left: var(--left); right: auto; }
+  @media (hover: hover){
+    .photo-viewer button:hover{ background: #fff5df; color: #15120f; }
+  }
+  @media (max-width: 680px) and (orientation: portrait){
+    .photo-viewer{ padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    .photo-viewer :is(.previous, .next, [role=status]){
+      top: auto; bottom: calc(10px + env(safe-area-inset-bottom));
+    }
+    .photo-viewer .previous{ left: calc(50% - 109px); }
+    .photo-viewer .next{ right: calc(50% - 109px); }
+    .photo-viewer [role=status]{ left: 50%; translate: -50% -7px; }
+    .photo-viewer .photo-caption{ padding-block: 12px; }
   }
 
   /* Once the side margin is too narrow, reserve a row for All posts. */
@@ -1219,7 +1297,7 @@ const pageMotion = (() => {
 <!-- ==================== ROUTER ==================== -->
 <script defer src="/assets/content.f579c08e96a6450b.js"></script>
 <script defer src="/assets/pages.ca039c9e810b352f.js"></script>
-<script defer src="/assets/navigation.7ffaedec242bbc06.js"></script>
+<script defer src="/assets/navigation.bc05ad3dbd1d2359.js"></script>
 
 <!-- ==================== TWEAK PANEL ==================== -->
 <script>

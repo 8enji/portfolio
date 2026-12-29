@@ -73,11 +73,110 @@
     updateScrollCue();
   }
 
+  function connectPhotos(reader, signal) {
+    const photos = [...reader.querySelectorAll('.photo-row .photo > img')];
+    if (!photos.length || !window.HTMLDialogElement) return;
+
+    const viewer = document.createElement('dialog');
+    viewer.className = 'photo-viewer';
+    viewer.setAttribute('aria-label', 'Photo viewer');
+    viewer.innerHTML = `
+      <img draggable="false" alt="">
+      <div class="photo-caption"></div>
+      <span role="status" aria-atomic="true"></span>
+      <button type="button" aria-label="Close photo viewer" autofocus>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg>
+      </button>
+      <button type="button" aria-label="Previous photo" class="previous">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg>
+      </button>
+      <button type="button" aria-label="Next photo" class="next">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg>
+      </button>`;
+    const image = viewer.querySelector('img');
+    const caption = viewer.querySelector('.photo-caption');
+    const count = viewer.querySelector('[role=status]');
+    const [close, previous, next] = viewer.querySelectorAll('button');
+    previous.hidden = next.hidden = photos.length === 1;
+    let index;
+    let start;
+
+    function showPhoto(position) {
+      index = (position + photos.length) % photos.length;
+      const photo = photos[index];
+      const row = photo.closest('.photo-row');
+      image.alt = photo.alt;
+      image.src = photo.currentSrc || photo.src;
+      count.textContent = (index + 1) + ' / ' + photos.length;
+      caption.textContent = [photo.closest('.photo'), row]
+        .map(item => item.querySelector(':scope > figcaption')?.textContent)
+        .filter(Boolean).join('\n');
+      // Warm only the two neighbors, reusing the article's lazy images.
+      if (!navigator.connection?.saveData) {
+        photos.at(index - 1).loading = 'eager';
+        photos[(index + 1) % photos.length].loading = 'eager';
+      }
+    }
+
+    photos.forEach((photo, i) => {
+      const trigger = document.createElement('button');
+      trigger.type = 'button';
+      trigger.setAttribute('aria-haspopup', 'dialog');
+      trigger.setAttribute('aria-label', 'View photo ' + (i + 1) + ': ' + photo.alt);
+      photo.replaceWith(trigger);
+      trigger.append(photo);
+      trigger.addEventListener('click', () => {
+        showPhoto(i);
+        document.body.append(viewer);
+        viewer.showModal();
+      }, { signal });
+    });
+
+    close.onclick = () => viewer.close();
+    previous.onclick = () => showPhoto(index - 1);
+    next.onclick = () => showPhoto(index + 1);
+    viewer.onkeydown = event => {
+      if (event.metaKey || event.altKey || event.ctrlKey) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      showPhoto(index + (event.key === 'ArrowRight' ? 1 : -1));
+    };
+    // Leave vertical gestures and pinch zoom to the browser.
+    image.onpointerdown = event => {
+      if (!event.isPrimary || event.button !== 0 || photos.length < 2) return;
+      image.getAnimations().forEach(animation => animation.cancel());
+      image.setPointerCapture(event.pointerId);
+      start = event;
+    };
+    image.onpointermove = event => {
+      if (start?.pointerId !== event.pointerId) return;
+      image.style.translate = (event.clientX - start.clientX) + 'px';
+    };
+    image.onpointerup = event => {
+      if (start?.pointerId !== event.pointerId) return;
+      const dx = event.clientX - start.clientX;
+      const dy = event.clientY - start.clientY;
+      const swipe = Math.abs(dx) > Math.max(40, Math.abs(dy));
+      if (swipe) showPhoto(index - Math.sign(dx));
+      if (dx && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const offset = swipe ? -Math.sign(dx) * 32 : dx;
+        image.animate([{ translate: offset + 'px' }, { translate: '0px' }], { duration: 160, easing: 'ease-out' });
+      }
+    };
+    image.onlostpointercapture = () => {
+      start = null;
+      image.style.translate = '';
+    };
+    viewer.onclose = () => { if (!viewer.open) viewer.remove(); };
+    signal.addEventListener('abort', () => viewer.remove());
+  }
+
   function connectReader(reader) {
     readerEvents = new AbortController();
     const { signal } = readerEvents;
     const main = reader.closest('main');
     const back = main.querySelector('.post-back');
+    connectPhotos(reader, signal);
     // Keep keyboard scrolling available before the reader receives focus.
     window.addEventListener('keydown', event => {
       if (event.target !== document.body && event.target !== main && event.target !== back) return;
@@ -92,7 +191,8 @@
     }, { signal });
     // Forward wheel input from the frame and the fixed All posts link.
     window.addEventListener('wheel', event => {
-      if (event.ctrlKey || reader.contains(event.target) || reader.clientHeight >= reader.scrollHeight) return;
+      if (event.ctrlKey || reader.contains(event.target) || event.target.closest('.photo-viewer') ||
+          reader.clientHeight >= reader.scrollHeight) return;
       const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? reader.clientHeight : 1;
       reader.scrollBy(0, event.deltaY * unit);
     }, { passive: true, signal });
