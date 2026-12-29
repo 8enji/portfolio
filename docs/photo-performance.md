@@ -21,7 +21,7 @@ At 3 Mbps and 150 ms, fast scrolling exposed 36 empty slots per phone in phase 3
 
 | Profile | Viewport | DPR | Photo Mbps | Added delay |
 |---|---|---:|---:|---:|
-| Pixel 7, Chromium | 412 × 839 | 2.625 | 10 | 85 ms |
+| Pixel 7, Chromium | 412 × 915 | 2.625 | 10 | 85 ms |
 | iPhone 13, WebKit | 390 × 664 | 3 | 10 | 85 ms |
 | iPad Mini, WebKit | 768 × 1024 | 2 | 20 | 50 ms |
 | Desktop, Firefox | 1366 × 768 | 1 | 30 | 35 ms |
