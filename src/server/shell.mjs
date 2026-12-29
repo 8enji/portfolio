@@ -10,8 +10,25 @@ for (const file of ['content.js', 'pages.js']) {
   vm.runInContext(readFileSync(file, 'utf8'), context, { filename: file });
 }
 export const { SITE, Portfolio: P } = context;
+
+// Render the same 22px arrow for every native cursor. The 24px canvas leaves
+// room for the pulse. Scale around the tip at (7, 5), pinned to hotspot (4, 3).
+function cursorImage(_, state, scale) {
+  const path = 'M7 6 Q6.3 3.7 8.6 4.9 L32 19 Q34 20.4 31.7 21 L22.7 22.2 L28 31.1 Q28.7 32.4 27.4 33.2 L24.5 34.9 Q23.1 35.6 22.3 34.2 L17.1 25.1 L11.8 32 Q10.3 33.8 10 31.7 Z';
+  const [fill, stroke] = state === 'link' ? ['#fff6d6', '#0a0a0a'] : ['#0a0a0a', '#fff6d6'];
+  const factor = (22 * Number(scale) / 40).toFixed(6);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">
+    <g transform="translate(4 3) scale(${factor}) translate(-7 -5)" stroke-linejoin="round">
+      <path d="${path}" transform="translate(2 2)" fill="#ef3914" stroke="#ef3914" stroke-width="3"/>
+      <path d="${path}" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+    </g>
+  </svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 4 3`;
+}
+
 const template = readFileSync('templates/index.html', 'utf8')
   .replace('{{drowner}}', drowner)
+  .replace(/\{\{cursor:(default|link):([\d.]+)\}\}/g, cursorImage)
   .replace('/* LOCAL_FONTS */', fontFaces.join('\n  '))
   .replace(/\{\{asset:([^}]+)\}\}/g, (_, file) => {
     if (!urls[file]) throw new Error('Missing asset ' + file);
