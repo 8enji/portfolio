@@ -507,7 +507,6 @@
     border-radius: inherit;
     padding: var(--reader-top) var(--gutter) 74px;
     scroll-padding-block: var(--reader-top) 32px;
-    mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 26px), transparent);
   }
   .post .sheet:has(.reader:focus-visible){ outline: 2px solid var(--text); outline-offset: 3px; }
   .post header{
@@ -722,10 +721,7 @@
     .post .sheet, .full-bleed .post::before{ top: max(12px, env(safe-area-inset-top, 0px)); }
     .post .sheet{ padding-top: 46px; }
     .post-back{ top: 5px; left: var(--gutter); }
-    .post .reader{
-      --reader-top: 28px;
-      mask-image: linear-gradient(transparent, #000 18px, #000 calc(100% - 20px), transparent);
-    }
+    .post .reader{ --reader-top: 28px; }
     .post .category{ font-size: 12px; margin-bottom: 16px; }
     .post header{ padding-bottom: 20px; margin-bottom: 22px; }
   }
