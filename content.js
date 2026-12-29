@@ -20,6 +20,7 @@ window.SITE = {
   url: 'https://www.bencharest.com',
   name: 'Ben Charest',
   profile: {
+    alternateName: 'Benjamin Charest',
     jobTitle: 'Backend Software Engineer',
     employer: 'Netflix',
     school: 'Georgia Institute of Technology',

@@ -32,6 +32,7 @@
   function structuredData(key, slug, post, meta = metadata(key, slug, post)) {
     const person = {
       '@type': 'Person', '@id': SITE.url + '/#person', name: SITE.name,
+      alternateName: SITE.profile.alternateName,
       url: SITE.url + path('about'), jobTitle: SITE.profile.jobTitle,
       worksFor: { '@type': 'Organization', name: SITE.profile.employer },
       alumniOf: { '@type': 'CollegeOrUniversity', name: SITE.profile.school },

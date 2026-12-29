@@ -175,6 +175,8 @@ test('About identifies the portfolio author and the homepage stays minimal', asy
   assert.match(about, /<title>Ben Charest - About<\/title>/);
   const [person, website, profile] = graph(about);
   assert.deepEqual(person, graph(home)[0]);
+  assert.equal(person.name, 'Ben Charest');
+  assert.equal(person.alternateName, 'Benjamin Charest');
   assert.equal(person.url, profile.url);
   assert.deepEqual(graph(home)[2].mainEntity, profile.mainEntity);
   assert.equal(person.worksFor.name, 'Netflix');
