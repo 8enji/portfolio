@@ -171,6 +171,27 @@
     opacity: .45;
   }
 
+  /* Native cursors keep tracking independent of page paint and pointer events. */
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none){
+    html{ cursor: {{cursor:default:1}}, auto; }
+    :where(p, li, h2, h3, pre, figcaption, .category, .signoff, dialog, #tweak){ cursor: auto; }
+    a[href]{ cursor: {{cursor:link:1}}, pointer; }
+    #page[aria-busy="true"] a[href]{ cursor: progress !important; }
+  }
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-reduced-motion: no-preference){
+    /* The browser switches images discretely. Keep the tip fixed in every frame. */
+    @keyframes invert-pulse{
+      7%, 75%{ cursor: {{cursor:link:1.0275}}, pointer; }
+      14%, 59%{ cursor: {{cursor:link:1.055}}, pointer; }
+      22%, 48%{ cursor: {{cursor:link:1.0825}}, pointer; }
+      36%{ cursor: {{cursor:link:1.11}}, pointer; }
+    }
+    a[href]:hover{ animation: invert-pulse 240ms linear; }
+    html:active{ cursor: {{cursor:default:0.84}}, auto; }
+    /* Override the current frame without restarting the pulse on release. */
+    a[href]:active{ cursor: {{cursor:link:0.84}}, pointer !important; }
+  }
+
   /* Persistent rotated right-rail nav. */
   .rail, .rail a{
     font-family: 'Archivo Black', system-ui, sans-serif;
