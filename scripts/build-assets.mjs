@@ -118,6 +118,7 @@ export async function buildAssets(root) {
     }
   }
   const photos = {};
+  const previews = JSON.parse(await readFile(join(root, 'figures/previews.json'), 'utf8'));
   const files = (await readdir(join(root, 'figures'))).sort();
   for (const file of files.filter(name => /^[a-z0-9-]+-(4x3|3x4)\.webp$/.test(name))) {
     const stem = file.slice(0, -5);
@@ -129,7 +130,7 @@ export async function buildAssets(root) {
       const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
       sizes.push({ width, hash });
     }
-    photos['figures/' + file] = sizes;
+    photos['figures/' + file] = { sizes, preview: previews[file] };
   }
   await writeFile(join(root, 'templates/photos.json'), JSON.stringify(photos, null, 2) + '\n');
 

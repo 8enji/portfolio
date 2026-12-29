@@ -763,6 +763,7 @@ test("blog HTML, diagrams and sitemap follow only the published revision", async
     assert.match(html, /<figure class="photo-row"><figure class="photo"><img [^>]*loading="eager"[^>]*><figcaption>At the start<\/figcaption>/);
     assert.match(html, /<img [^>]*loading="lazy"[^>]*><\/figure><figcaption><em>An evening ride\.<\/em><\/figcaption>/);
     assert.match(html, /srcset="figures\/gdmbr-4187-4x3-480\.[a-f0-9]{16}\.webp 480w/);
+    assert.ok(html.includes('background-image:url(data:image/webp;base64,'));
     assert.equal((await get(small)).headers.get("content-type"), "image/webp");
     assert.equal((await get(path + smallUrl('gdmbr-4208-4x3'))).status, 404);
     assert.deepEqual(Buffer.from(await (await get(path + fullUrl)).arrayBuffer()), await readFile("figures/gdmbr-4187-4x3.webp"));

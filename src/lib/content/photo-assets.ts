@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 
 type Size = { width: number; hash: string };
-const catalog: Record<string, Size[]> = JSON.parse(readFileSync('templates/photos.json', 'utf8'));
-const variants = new Map<string, { src: string; srcSet: string }>();
+const catalog: Record<string, { sizes: Size[]; preview?: string }> = JSON.parse(readFileSync('templates/photos.json', 'utf8'));
+const variants = new Map<string, { src: string; srcSet: string; style?: string }>();
 
 // Only the original filename is stored in Markdown. Every variant must pass
 // the same publication check, and hashes must match the current build.
 export const photoFiles = new Map<string, { source: string; file: string; versioned: boolean }>();
-for (const [source, sizes] of Object.entries(catalog)) {
+for (const [source, { sizes, preview }] of Object.entries(catalog)) {
   photoFiles.set(source, { source, file: source, versioned: false });
   const candidates = [];
   let src = source;
@@ -18,7 +18,10 @@ for (const [source, sizes] of Object.entries(catalog)) {
     if (width) candidates.push(url + ' ' + width + 'w');
     else src = url;
   }
-  if (candidates.length) variants.set(source, { src, srcSet: candidates.join(', ') });
+  if (candidates.length) variants.set(source, {
+    src, srcSet: candidates.join(', '),
+    style: preview ? 'background-image:url(data:image/webp;base64,' + preview + ')' : undefined,
+  });
 }
 
 export function responsivePhoto(source: string, share: number) {
