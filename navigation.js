@@ -162,6 +162,9 @@
       trigger.addEventListener('click', () => {
         showPhoto(i);
         document.body.append(viewer);
+        // Safari can leave the reader focused after a tap. Clear it before
+        // the dialog saves focus, leaving keyboard focus on the photo button.
+        reader.blur();
         viewer.showModal();
       }, { signal });
     });
