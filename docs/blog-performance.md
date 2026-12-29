@@ -46,7 +46,7 @@ the matching invocation logged 55 ms to first byte and 5,145 ms total.
 ### Reproduction
 
 Run the browser check with Node 24 and the Chromium installation from the
-[README](../README.md#blog-navigation-and-measurements).
+[development guide](development.md#blog-navigation-and-measurements).
 
 ```sh
 export BLOG_ORIGIN=https://www.bencharest.com LATENCY_MS=0
@@ -146,7 +146,7 @@ available through the JSON API.
 
 ### Reproducing the comparison
 
-Follow [the browser check instructions](../README.md#blog-navigation-and-measurements)
+Follow [the browser check instructions](development.md#blog-navigation-and-measurements)
 with the two builds on different local ports. Use the same database for both
 and keep it unchanged during the runs. Browser caches start empty for each
 journey. Server and database processes stay alive between runs.
