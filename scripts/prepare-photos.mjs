@@ -1,4 +1,4 @@
-// One-time local export. Use the original JPEGs, never recompress the WebPs.
+// One-time local export. Use the original JPEGs for both article formats.
 // node scripts/prepare-photos.mjs "/path/to/GDMBr Favorites"
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -21,6 +21,8 @@ async function exportPhoto(name) {
     await run('sips', ['-m', '/System/Library/ColorSync/Profiles/sRGB Profile.icc',
       '--resampleWidth', String(width), '-s', 'format', 'png', input, '--out', png]);
     const output = 'figures/' + stem + '-' + width;
+    await run('avifenc', ['-s', '6', '-j', '1', '-q', '54', '-y', '420',
+      '--ignore-exif', '--ignore-icc', '--ignore-xmp', png, output + '.avif']);
     await run('cwebp', ['-quiet', '-q', '81', '-metadata', 'none', png, '-o', output + '.webp']);
   }
   const { stdout } = await run('cwebp', ['-quiet', '-resize', '8', '0', '-q', '28', '-metadata', 'none',

@@ -30,8 +30,12 @@ const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() 
       for (const img of items) {
         if (img.type !== 'element') continue;
         const wide = String(img.properties.src).endsWith('-4x3.webp');
+        const asset = file.data.offline ? undefined : responsivePhoto(String(img.properties.src), weight(img.properties.src) / total);
+        if (asset) {
+          const { src, srcSet, sizes, style } = asset;
+          Object.assign(img.properties, { src, srcSet, sizes, style });
+        }
         Object.assign(img.properties, {
-          ...(!file.data.offline && responsivePhoto(String(img.properties.src), weight(img.properties.src) / total)),
           width: wide ? 1600 : 960, height: wide ? 1200 : 1280,
           fetchpriority: firstPhoto ? 'high' : undefined,
           loading: firstPhoto ? 'eager' : 'lazy', decoding: 'async',
@@ -40,7 +44,16 @@ const markdown = unified().use(parse).use(gfm).use(rehype).use(sanitize).use(() 
         // A Markdown image title captions just that photo, even in a shared row.
         const title = img.properties.title;
         delete img.properties.title;
-        const photo: typeof node = { type: 'element', tagName: 'figure', properties: { className: ['photo'] }, children: [img] };
+        const media: typeof node = asset?.avif ? {
+          type: 'element', tagName: 'picture', properties: {},
+          children: [
+            { type: 'element', tagName: 'source', properties: {
+              type: 'image/avif', srcSet: asset.avif, sizes: asset.sizes,
+            }, children: [] },
+            img,
+          ],
+        } : img;
+        const photo: typeof node = { type: 'element', tagName: 'figure', properties: { className: ['photo'] }, children: [media] };
         if (typeof title === 'string' && title) {
           photo.children.push({ type: 'element', tagName: 'figcaption', properties: {},
             children: [{ type: 'text', value: title }] });

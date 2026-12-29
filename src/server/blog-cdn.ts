@@ -20,6 +20,7 @@ export function cacheBlogView(url: URL, response: Response, cacheTag = tag) {
   if (!isBlogView(url) || response.status !== 200 || response.headers.has('set-cookie')) return;
   if (response.headers.get('vary') !== 'Accept') return;
   // Keep published images on the same purge tag as the article.
+  if (url.pathname.endsWith('.avif') && response.headers.get('content-type') !== 'image/avif') return;
   if (url.pathname.endsWith('.webp') && response.headers.get('content-type') !== 'image/webp') return;
   if (url.pathname.endsWith('.svg') && !response.headers.get('content-type')?.startsWith('image/svg+xml')) return;
   // Versioned photos can be reused without a round trip. Bound browser

@@ -124,11 +124,13 @@ export async function buildAssets(root) {
     const stem = file.slice(0, -5);
     const sizes = [];
     for (const width of [480, 720, 1024, 0]) {
-      const name = width ? stem + '-' + width + '.webp' : file;
-      if (!files.includes(name)) continue;
-      const bytes = await readFile(join(root, 'figures', name));
-      const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
-      sizes.push({ width, hash });
+      for (const format of width ? ['webp', 'avif'] : ['webp']) {
+        const name = width ? stem + '-' + width + '.' + format : file;
+        if (!files.includes(name)) continue;
+        const bytes = await readFile(join(root, 'figures', name));
+        const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+        sizes.push({ width, format, hash });
+      }
     }
     photos['figures/' + file] = { sizes, preview: previews[file] };
   }

@@ -126,8 +126,9 @@ export async function blogResponse(url: URL, fragment = false): Promise<Response
     // Check the published revision before serving any bundled image.
     if (!entry.body.includes(photo?.source ?? `figures/${name}.svg`)) return missing();
     try {
+      const type = !photo ? 'image/svg+xml' : photo.file.endsWith('.avif') ? 'image/avif' : 'image/webp';
       return new Response(await readFile(photo?.file ?? `figures/${figure}`),
-        { headers: { ...headers, 'Content-Type': photo ? 'image/webp' : 'image/svg+xml' } });
+        { headers: { ...headers, 'Content-Type': type } });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return missing();
       throw error;

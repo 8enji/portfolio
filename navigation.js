@@ -74,7 +74,7 @@
   }
 
   function connectPhotos(reader, signal) {
-    const photos = [...reader.querySelectorAll('.photo-row .photo > img')];
+    const photos = [...reader.querySelectorAll('.photo-row .photo img')];
     if (!photos.length || !window.HTMLDialogElement) return;
 
     const viewer = document.createElement('dialog');
@@ -156,15 +156,27 @@
       trigger.type = 'button';
       trigger.setAttribute('aria-haspopup', 'dialog');
       trigger.setAttribute('aria-label', 'View photo ' + (i + 1) + ': ' + photo.alt);
-      photo.replaceWith(trigger);
-      trigger.append(photo);
-      if (upcoming && photo.loading === 'lazy') upcoming.observe(photo);
+      const media = photo.closest('picture') || photo;
+      media.replaceWith(trigger);
+      trigger.append(media);
       trigger.addEventListener('click', () => {
         showPhoto(i);
         document.body.append(viewer);
         viewer.showModal();
       }, { signal });
     });
+
+    // Leave the initial connection to the lead photo before looking ahead.
+    if (upcoming) {
+      const observe = () => {
+        for (const photo of photos) if (photo.loading === 'lazy') upcoming.observe(photo);
+      };
+      if (photos[0].complete) observe();
+      else {
+        photos[0].addEventListener('load', observe, { once: true, signal });
+        photos[0].addEventListener('error', observe, { once: true, signal });
+      }
+    }
 
     close.onclick = () => viewer.close();
     previous.onclick = () => showPhoto(index - 1);

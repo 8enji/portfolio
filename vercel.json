@@ -83,7 +83,7 @@
   ],
   "functions": {
     "api/router.ts": {
-      "includeFiles": "{templates/index.html,templates/assets.json,templates/photos.json,content.js,pages.js,figures/*.svg,figures/*.webp}"
+      "includeFiles": "{templates/index.html,templates/assets.json,templates/photos.json,content.js,pages.js,figures/*.svg,figures/*.webp,figures/*.avif}"
     }
   }
 }
